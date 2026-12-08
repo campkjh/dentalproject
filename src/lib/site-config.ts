@@ -2,7 +2,7 @@ export const siteConfig = {
   companyName: process.env.NEXT_PUBLIC_COMPANY_NAME || '메디니티',
   representative: process.env.NEXT_PUBLIC_COMPANY_REPRESENTATIVE || '정태라',
   businessNumber: process.env.NEXT_PUBLIC_COMPANY_BUSINESS_NUMBER || '889-29-02076',
-  mailOrderNumber: process.env.NEXT_PUBLIC_COMPANY_MAIL_ORDER_NUMBER || '',
+  mailOrderNumber: process.env.NEXT_PUBLIC_COMPANY_MAIL_ORDER_NUMBER || '제2026-서울송파-2763호',
   postalCode: process.env.NEXT_PUBLIC_COMPANY_POSTAL_CODE || '',
   address:
     process.env.NEXT_PUBLIC_COMPANY_ADDRESS ||
