@@ -1,4 +1,5 @@
-import { createClient } from '@/lib/supabase/server';
+import { OWN_PROFILE_COLUMNS } from '@/lib/own-profile';
+import { createAdminClient, createClient } from '@/lib/supabase/server';
 
 export async function getCurrentUser() {
   const sb = await createClient();
@@ -7,9 +8,11 @@ export async function getCurrentUser() {
   } = await sb.auth.getUser();
   if (!user) return null;
 
-  const { data: profile } = await sb
+  // 본인 비공개 컬럼은 0033 이후 세션 클라이언트로 읽을 수 없다 — 확인된 본인 id 로만 서버 권한으로 읽는다
+  const admin = await createAdminClient();
+  const { data: profile } = await admin
     .from('profiles')
-    .select('*')
+    .select(OWN_PROFILE_COLUMNS)
     .eq('id', user.id)
     .maybeSingle();
 

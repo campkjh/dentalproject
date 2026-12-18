@@ -16,15 +16,15 @@ async function requireAdmin() {
 export async function GET() {
   const check = await requireAdmin();
   if (check.error) return check.error;
-  const sb = check.sb!;
 
-  const { data, error } = await sb
+  // 회원 전화번호·성별 등은 0033 이후 세션 클라이언트로 읽을 수 없다 — 관리자 확인 뒤 서버 권한으로 읽는다
+  const admin = await createAdminClient();
+  const { data, error } = await admin
     .from('profiles')
     .select('id, name, phone, login_type, gender, country, is_doctor, is_admin, points, created_at')
     .order('created_at', { ascending: false });
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
 
-  const admin = await createAdminClient();
   const { data: authList, error: authError } = await admin.auth.admin.listUsers({ perPage: 1000 });
   if (authError) return NextResponse.json({ error: authError.message }, { status: 500 });
   const authMap = new Map<string, { email: string; bannedUntil: string | null }>();

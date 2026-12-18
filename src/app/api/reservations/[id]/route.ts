@@ -9,6 +9,8 @@ import { cancelExpiredPendingReservations, completePastConfirmedReservations } f
 import { normalizeProductImageUrl } from '@/lib/images';
 import { broadcastReservationChange } from '@/lib/realtime/server';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
+// 병원 대표 또는 병원장이 수락한 소속 의사만 — 가입 신청(pending)만 한 계정은 고객 연락처를 볼 수 없다
+import { canManageHospital } from '@/lib/owned-hospital';
 import { cancelTossPayment } from '@/lib/toss-server';
 import { isHospitalVisitAvailable, parseHospitalSchedule } from '@/lib/hospital-schedule';
 
@@ -72,26 +74,6 @@ async function updateReservationWithSchemaFallback(
   }
 
   return { error: null, skippedColumns };
-}
-
-async function canManageHospital(admin: Awaited<ReturnType<typeof createAdminClient>>, userId: string, hospitalId: string) {
-  const { data: ownedHospital } = await admin
-    .from('hospitals')
-    .select('id')
-    .eq('id', hospitalId)
-    .eq('owner_id', userId)
-    .maybeSingle();
-
-  if (ownedHospital) return true;
-
-  const { data: doctorMember } = await admin
-    .from('doctors')
-    .select('id')
-    .eq('hospital_id', hospitalId)
-    .eq('user_id', userId)
-    .maybeSingle();
-
-  return Boolean(doctorMember);
 }
 
 export async function GET(

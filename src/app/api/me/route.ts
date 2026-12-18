@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { attachScheduleHistory } from '@/lib/db/reservation-history';
 import { cancelExpiredPendingReservations, completePastConfirmedReservations } from '@/lib/db/reservation-status';
 import { normalizeProductImageUrl } from '@/lib/images';
+import { OWN_PROFILE_COLUMNS } from '@/lib/own-profile';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
@@ -20,7 +21,8 @@ export async function GET() {
 
   const [profile, wishlist, postPockets, recentlyViewed, reservations, coupons, notifications, pointHistory, interestedCats, recentSearches, reviewBlocks] =
     await Promise.all([
-      sb.from('profiles').select('*').eq('id', user.id).maybeSingle(),
+      // 본인 비공개 컬럼(phone·points 등)은 0033 이후 세션 클라이언트로 읽을 수 없다 — 확인된 본인 id 로만 서버 권한으로 읽는다
+      admin.from('profiles').select(OWN_PROFILE_COLUMNS).eq('id', user.id).maybeSingle(),
       sb.from('wishlists').select('product_id').eq('user_id', user.id),
       // 커뮤니티 글 포켓(0021) — 표가 아직 없으면 data 가 비어 빈 목록이 된다
       sb.from('post_pockets').select('post_id').eq('user_id', user.id).order('created_at', { ascending: false }),

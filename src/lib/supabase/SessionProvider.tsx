@@ -66,6 +66,24 @@ function withTimeout<T>(promise: Promise<T>, fallback: T, ms = AUTH_SYNC_TIMEOUT
   });
 }
 
+type OwnProfileResult = { data: Record<string, unknown> | null; error: unknown };
+
+/**
+ * 내 profiles 행 전체(전화번호·성별·생년·포인트 같은 비공개 컬럼 포함).
+ * 0033 부터 비공개 컬럼은 본인도 테이블에서 직접 select 할 수 없어서 get_my_profile()(security definer, 본인 행만)로 읽는다.
+ * 함수가 아직 없을 때(코드 배포 → 0033 실행 사이, PGRST202)만 예전처럼 직접 읽는다.
+ */
+async function readOwnProfile(supabase: ReturnType<typeof createClient>, userId: string): Promise<OwnProfileResult> {
+  const rpc = await supabase.rpc('get_my_profile');
+  if (rpc.error?.code === 'PGRST202') {
+    const legacy = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle();
+    return { data: (legacy.data as Record<string, unknown> | null) ?? null, error: legacy.error };
+  }
+  if (rpc.error) return { data: null, error: rpc.error };
+  const rows = Array.isArray(rpc.data) ? rpc.data : rpc.data ? [rpc.data] : [];
+  return { data: (rows[0] as Record<string, unknown> | undefined) ?? null, error: null };
+}
+
 function shouldClearSession(error: unknown) {
   const status = (error as { status?: number } | null)?.status;
   const message = String((error as { message?: string } | null)?.message ?? '').toLowerCase();
@@ -103,11 +121,11 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     if (!supabase) return { hasHospitalAccess: false, isAdmin: false };
     const userId = authUser.id;
     const [profileRes, hospitalRes] = await Promise.all([
-      supabase.from('profiles').select('*').eq('id', userId).maybeSingle(),
+      readOwnProfile(supabase, userId),
       supabase.from('hospitals').select('id').eq('owner_id', userId).limit(1).maybeSingle(),
     ]);
 
-    let p = profileRes.error ? null : profileRes.data as Record<string, unknown> | null;
+    let p = profileRes.error ? null : profileRes.data;
     const hospitalQuerySucceeded = !hospitalRes.error;
 
     // Auto-create profile if missing (trigger may not have fired for old accounts)
@@ -119,8 +137,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         country: '대한민국',
         profile_image: pickCustomerProfileAvatarBySeed(userId),
       });
-      const { data: created } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle();
-      p = (created as Record<string, unknown> | null) ?? { id: userId };
+      const { data: created } = await readOwnProfile(supabase, userId);
+      p = created ?? { id: userId };
     }
 
     const loginType = resolveLoginType(authUser.app_metadata?.provider, p?.login_type);

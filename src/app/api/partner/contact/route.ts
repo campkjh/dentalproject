@@ -22,7 +22,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: '로그인이 필요합니다.' }, { status: 401 });
   }
 
-  const { data: profile } = await sb
+  // 본인 연락처(phone)는 0033 이후 세션 클라이언트로 읽을 수 없다 — 확인된 본인 id 로만 서버 권한으로 읽는다
+  const admin = await createAdminClient();
+  const { data: profile } = await admin
     .from('profiles')
     .select('name, phone')
     .eq('id', user.id)
@@ -51,14 +53,8 @@ export async function POST(req: NextRequest) {
     link: '/partner/contact',
   };
 
-  const adminKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!adminKey) {
-    const { error } = await writeNotifications(ownNotice);
-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-    return NextResponse.json({ ok: true });
-  }
-
-  const admin = await createAdminClient();
+  // (예전의 'SUPABASE_SERVICE_ROLE_KEY 가 없으면 내게만 알림' 분기는 없앴다 — writeNotifications 도 서버 권한이 필요해서
+  //  키가 없으면 어차피 동작하지 않았다. 이 라우트는 위에서 서버 권한으로 연락처를 읽으므로 키가 반드시 있어야 한다.)
   const { data: admins } = await admin.from('profiles').select('id').eq('is_admin', true);
   const adminNotices =
     admins?.map((row: { id: string }) => ({
