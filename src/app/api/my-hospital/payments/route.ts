@@ -21,7 +21,7 @@ export async function GET() {
     .from('reservations')
     .select(
       `id, status, amount, payment_type, payment_method, customer_name, created_at, visit_at,
-       user:profiles!reservations_user_id_fkey (name, phone),
+       user:profiles!reservations_user_id_fkey (name),
        product:products (title)`
     )
     .eq('hospital_id', hospital.id)

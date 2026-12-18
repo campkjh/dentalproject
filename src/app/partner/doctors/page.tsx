@@ -27,6 +27,10 @@ type Doctor = {
   member_status?: MemberStatus | null;
 };
 
+type DoctorDocument = { kind: string; url: string };
+
+const DOCUMENT_LABEL: Record<string, string> = { license: '의사 면허증', specialist: '전문의 자격증' };
+
 function isMissingDoctorColumn(error: { message?: string; details?: string | null; hint?: string | null } | null, column: string) {
   const text = `${error?.message ?? ''} ${error?.details ?? ''} ${error?.hint ?? ''}`.toLowerCase();
   return text.includes(column.toLowerCase()) || text.includes(`doctors.${column.toLowerCase()}`);
@@ -49,6 +53,8 @@ export default function PartnerDoctorsPage() {
   const [currentDoctorId, setCurrentDoctorId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [actingId, setActingId] = useState<string | null>(null);
+  // 가입 신청 서류(면허증 등) — 서버 전용 표에 있어 병원장 확인 뒤 API 로만 받는다
+  const [documentsById, setDocumentsById] = useState<Partial<Record<string, DoctorDocument[] | 'loading'>>>({});
 
   const setHospitalState = async (sb: ReturnType<typeof createClient>, hospital: any, ownerMode: boolean, selfDoctorId?: string | null) => {
     const nextDoctors = ((hospital?.doctors ?? []) as Doctor[]).filter(Boolean);
@@ -121,6 +127,24 @@ export default function PartnerDoctorsPage() {
       }
     })();
   }, [authUser]);
+
+  const loadDocuments = async (doctor: Doctor) => {
+    setDocumentsById((current) => ({ ...current, [doctor.id]: 'loading' }));
+    try {
+      const res = await fetch(`/api/my-hospital/doctors/${doctor.id}/documents`, { cache: 'no-store' });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error((j as any).error || '서류를 불러오지 못했습니다.');
+      const documents = Array.isArray((j as any).documents) ? ((j as any).documents as DoctorDocument[]) : [];
+      setDocumentsById((current) => ({ ...current, [doctor.id]: documents }));
+    } catch (error) {
+      setDocumentsById((current) => {
+        const next = { ...current };
+        delete next[doctor.id];
+        return next;
+      });
+      showToast(error instanceof Error ? error.message : '서류를 불러오지 못했습니다.');
+    }
+  };
 
   const patchMembership = async (doctor: Doctor, action: 'accept' | 'reject') => {
     setActingId(doctor.id);
@@ -284,6 +308,41 @@ export default function PartnerDoctorsPage() {
                           <p className="mt-0.5 truncate text-[14px] text-[#8B95A1]">{specialtyLabel(doctor.specialty) || doctor.bio || '전문분야 미등록'}</p>
                         </div>
                       </div>
+                      {(() => {
+                        const documents = documentsById[doctor.id];
+                        if (documents === undefined) {
+                          return (
+                            <button
+                              type="button"
+                              onClick={() => loadDocuments(doctor)}
+                              className="mt-3 inline-flex h-9 items-center rounded-[10px] bg-[#F2F4F6] px-3 text-[14px] font-semibold text-[#333D4B]"
+                            >
+                              제출 서류 보기
+                            </button>
+                          );
+                        }
+                        if (documents === 'loading') {
+                          return <p className="mt-3 text-[14px] text-[#8B95A1]">서류를 불러오는 중...</p>;
+                        }
+                        if (documents.length === 0) {
+                          return <p className="mt-3 text-[14px] text-[#8B95A1]">제출된 서류가 없어요.</p>;
+                        }
+                        return (
+                          <div className="mt-3 flex flex-wrap gap-1.5">
+                            {documents.map((doc, i) => (
+                              <a
+                                key={`${doc.kind}-${i}`}
+                                href={doc.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex h-9 items-center rounded-[10px] bg-[#E8F3FF] px-3 text-[14px] font-semibold text-[#3180F7]"
+                              >
+                                {DOCUMENT_LABEL[doc.kind] ?? '제출 서류'}
+                              </a>
+                            ))}
+                          </div>
+                        );
+                      })()}
                       <div className="mt-3 flex gap-2">
                         <button
                           type="button"

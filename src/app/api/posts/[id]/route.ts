@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
+import { createAdminClient, createClient } from '@/lib/supabase/server';
 import { getPost } from '@/lib/db/posts';
 import { communityPostFromRow, isDoctorOnlyBoard, selectedCustomerTags, TIP_TAG } from '@/lib/community';
 import { canSeeSecretPost, getCommunityViewer } from '@/lib/community-viewer';
@@ -65,14 +65,17 @@ export async function PATCH(
       const tags = selectedCustomerTags(body.tags);
       if (!tags) return NextResponse.json({ error: '카테고리 하나를 선택해주세요.' }, { status: 400 });
       patch.tags = tags;
-    } else patch.tags = body.tags;
+    } else patch.tags = body.tags.filter((tag: unknown): tag is string => typeof tag === 'string');
   }
   if (typeof body.imageUrl === 'string' || body.imageUrl === null) {
     patch.image_url = body.imageUrl;
     patch.thumbnail_url = body.imageUrl;
   }
 
-  const { error } = await sb.from('posts').update(patch).eq('id', id);
+  // 0033 부터 클라이언트 UPDATE 정책(update_own_post)이 없다 — 작성자 확인 뒤 위 허용 컬럼(제목·내용·태그·이미지)만
+  // 서버 권한으로 바꾼다. board_type·is_secret·카운터 등은 여기서도 바꾸지 않는다.
+  const admin = await createAdminClient();
+  const { error } = await admin.from('posts').update(patch).eq('id', id).eq('author_id', user.id);
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
   return NextResponse.json({ ok: true });
 }

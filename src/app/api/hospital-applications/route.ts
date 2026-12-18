@@ -45,6 +45,40 @@ function cleanString(value: unknown) {
   return typeof value === 'string' ? value.trim() : '';
 }
 
+type DoctorDocument = { kind: 'license' | 'specialist'; url: string };
+
+// 표 자체가 없을 때만 true — 제약 위반 등 다른 오류에서는 예전 자리(공개 표)로 서류를 옮기지 않는다
+function isMissingTable(error: { code?: string; message?: string } | null, table: string) {
+  if (!error) return false;
+  if (error.code === 'PGRST205' || error.code === '42P01') return true;
+  const message = `${error.message ?? ''}`;
+  return message.includes(table) && /could not find the table|does not exist/i.test(message);
+}
+
+/**
+ * 의사 면허증·전문의 자격증 이미지 URL 은 서버 전용 표 doctor_documents 에 둔다(anon·authenticated 권한 없음, 0033).
+ * 예전처럼 공개 표 doctors.certifications 에 넣으면 anon 키로 누구나 URL 을 읽을 수 있다.
+ * 0033 실행 전(표가 아직 없을 때)만 서류를 잃지 않도록 예전 자리(certifications)에 두고, 0033 이 doctor_documents 로 옮긴다.
+ */
+async function saveDoctorDocuments(admin: any, doctorId: string | undefined, documents: DoctorDocument[]) {
+  if (!doctorId || documents.length === 0) return null;
+  const { error } = await admin
+    .from('doctor_documents')
+    .upsert(
+      documents.map((doc) => ({ doctor_id: doctorId, kind: doc.kind, url: doc.url })),
+      { onConflict: 'doctor_id,url', ignoreDuplicates: true }
+    );
+  if (!error) return null;
+  if (isMissingTable(error, 'doctor_documents')) {
+    const { error: legacyError } = await admin
+      .from('doctors')
+      .update({ certifications: documents.map((doc) => doc.url) })
+      .eq('id', doctorId);
+    return legacyError ?? null;
+  }
+  return error;
+}
+
 export type ApplicationStatus = 'none' | 'pending' | 'approved' | 'rejected';
 
 /** 내 병원 신청 상태 — 마이페이지 '병원 신청' 줄(신청중 태그)·신청 화면에서 본다 */
@@ -103,7 +137,15 @@ export async function POST(req: NextRequest) {
   const profileImage = cleanString(doctorInfo.profileImage);
   const licenseImage = cleanString(doctorInfo.licenseImage);
   const certificationImage = cleanString(doctorInfo.certificationImage);
-  const certifications = [licenseImage, certificationImage].filter(Boolean);
+  // 서류 이미지 URL 은 공개 표 doctors(certifications)에 넣지 않는다 — 아래 saveDoctorDocuments 로 서버 전용 표에 둔다.
+  // 병원장·관리자 화면이 링크로 여는 값이라 https 주소만 받는다.
+  const isHttpsUrl = (value: string) => /^https:\/\/\S+$/i.test(value);
+  const doctorDocuments: DoctorDocument[] = [
+    ...(isHttpsUrl(licenseImage) ? [{ kind: 'license' as const, url: licenseImage }] : []),
+    ...(isHttpsUrl(certificationImage) && certificationImage !== licenseImage
+      ? [{ kind: 'specialist' as const, url: certificationImage }]
+      : []),
+  ];
 
   if (registerType === 'doctor') {
     const hospitalId = cleanString(doctorInfo.hospitalId);
@@ -111,6 +153,7 @@ export async function POST(req: NextRequest) {
     if (!doctorName) return NextResponse.json({ error: '원장 이름을 입력해 주세요.' }, { status: 400 });
     if (!profileImage) return NextResponse.json({ error: '프로필 사진을 첨부해 주세요.' }, { status: 400 });
     if (!licenseImage) return NextResponse.json({ error: '의사면허 이미지를 첨부해 주세요.' }, { status: 400 });
+    if (!isHttpsUrl(licenseImage)) return NextResponse.json({ error: '의사면허 이미지를 다시 첨부해 주세요.' }, { status: 400 });
 
     const { data: hospital } = await admin
       .from('hospitals')
@@ -142,10 +185,17 @@ export async function POST(req: NextRequest) {
       is_owner: false,
       is_active: false,
       member_status: 'pending',
-      certifications,
     });
 
     if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+
+    const documentsError = await saveDoctorDocuments(admin, doctor?.id, doctorDocuments);
+    if (documentsError) {
+      // 면허증 없이 신청이 남지 않게 방금 만든 신청을 되돌린다(같은 화면에서 다시 신청할 수 있다)
+      console.error('[hospital-applications] 의사 서류 저장 실패', documentsError.message ?? documentsError);
+      if (doctor?.id) await admin.from('doctors').delete().eq('id', doctor.id);
+      return NextResponse.json({ error: '신청 서류 저장에 실패했습니다. 다시 시도해 주세요.' }, { status: 500 });
+    }
 
     if (hospital.owner_id) {
       await writeNotifications({
@@ -186,9 +236,14 @@ export async function POST(req: NextRequest) {
   if (!ownerName) return NextResponse.json({ error: '대표자명을 입력해 주세요.' }, { status: 400 });
   if (!doctorName) return NextResponse.json({ error: '병원장 이름을 입력해 주세요.' }, { status: 400 });
 
-  const submittedDocs =
+  // 관리자 화면이 링크로 여는 값이라 업로드가 돌려준 https 주소만 남긴다
+  const submittedDocs: Record<string, string> =
     body.documents && typeof body.documents === 'object' && !Array.isArray(body.documents)
-      ? (body.documents as Record<string, string>)
+      ? Object.fromEntries(
+          Object.entries(body.documents as Record<string, unknown>)
+            .map(([title, value]) => [title, cleanString(value)] as const)
+            .filter(([, value]) => isHttpsUrl(value))
+        )
       : {};
   const missingDocs = REQUIRED_HOSPITAL_DOCS.filter((title) => !cleanString(submittedDocs[title]));
   if (missingDocs.length) {
@@ -257,10 +312,15 @@ export async function POST(req: NextRequest) {
     is_owner: true,
     is_active: true,
     member_status: 'active',
-    certifications,
   });
 
   if (doctorError) return NextResponse.json({ error: doctorError.message }, { status: 400 });
+
+  // 병원장 서류는 hospitals.submitted_documents 에도 있으므로 여기서 실패해도 신청은 그대로 진행한다
+  const ownerDocumentsError = await saveDoctorDocuments(admin, doctor?.id, doctorDocuments);
+  if (ownerDocumentsError) {
+    console.error('[hospital-applications] 병원장 서류 저장 실패', ownerDocumentsError.message ?? ownerDocumentsError);
+  }
 
   await admin
     .from('profiles')

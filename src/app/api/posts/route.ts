@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
+import { createAdminClient, createClient } from '@/lib/supabase/server';
 import { communityPostFromRow, selectedCustomerTags, TIP_TAG, type CommunityPostRow } from '@/lib/community';
 import { canSeeSecretPost, getCommunityViewer, isMissingSecretColumn } from '@/lib/community-viewer';
 import { autoTags } from '@/lib/community-auto-tag';
@@ -83,18 +83,24 @@ export async function POST(req: NextRequest) {
   if (!tags) return NextResponse.json({ error: '자유수다, 병원추천, 시술질문 중 카테고리 하나를 선택해주세요.' }, { status: 400 });
   // 비밀 상담글 = 고객이 쓰는 질문만(꿀팁·의사 라운지는 비밀 없음)
   const secret = body.isSecret === true && requestedBoard === 'question' && !profile?.is_doctor;
+  // 익명 번호는 댓글처럼 서버가 만든다 — 요청 본문 값을 받으면 다른 사람의 익명 번호를 흉내 낼 수 있다
+  const anonymous = body.isAnonymous === true;
+  const anonymousId = anonymous ? String(Math.floor(1000 + Math.random() * 9000)) : null;
 
-  const { data, error } = await sb
+  // 0033 부터 클라이언트 INSERT 정책(insert_own_post)이 없다 — 위 검사(본인인증·게시판·태그·비밀글)를 통과한 뒤에만
+  // 서버 권한으로 쓴다. 작성자는 세션의 user.id 로 고정하고, 카운터·답변 상태·작성 시각은 DB 기본값에 맡긴다.
+  const admin = await createAdminClient();
+  const { data, error } = await admin
     .from('posts')
     .insert({
       author_id: user.id,
       board_type: requestedBoard,
-      title: body.title ?? '',
-      content: body.content ?? '',
-      is_anonymous: body.isAnonymous ?? false,
-      anonymous_id: body.anonymousId ?? null,
-      image_url: body.imageUrl ?? null,
-      thumbnail_url: body.thumbnailUrl ?? null,
+      title: typeof body.title === 'string' ? body.title : '',
+      content: typeof body.content === 'string' ? body.content : '',
+      is_anonymous: anonymous,
+      anonymous_id: anonymousId,
+      image_url: typeof body.imageUrl === 'string' ? body.imageUrl : null,
+      thumbnail_url: typeof body.thumbnailUrl === 'string' ? body.thumbnailUrl : null,
       tags,
       ...(secret ? { is_secret: true } : {}),
     })
@@ -105,5 +111,5 @@ export async function POST(req: NextRequest) {
     if (secret && isMissingSecretColumn(error)) return NextResponse.json({ error: '비밀글 기능을 준비하고 있어요. 잠시 뒤 다시 시도해 주세요.' }, { status: 503 });
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
-  return NextResponse.json({ id: data.id, tags });
+  return NextResponse.json({ id: data.id, tags, anonymousId });
 }

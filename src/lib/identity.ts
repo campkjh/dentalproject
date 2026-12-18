@@ -118,16 +118,22 @@ export async function fetchIdentityVerification(
     return { ok: false, message: '본인인증이 완료되지 않았어요.' };
   }
 
-  // 우리 본인인증 채널에서 끝난 건인지(채널 정보가 있을 때만 — 포트원 스펙상 선택 필드)
+  // 우리 본인인증 채널에서 끝난 건인지 — fail-closed: 채널 정보나 채널 키가 없거나, 설정한 채널 키와 다르면 거부한다
   const channel = data?.channel as { type?: string; key?: string } | undefined;
   const expectedChannelKey = process.env.NEXT_PUBLIC_PORTONE_IDV_CHANNEL_KEY;
-  if (channel?.key && expectedChannelKey && channel.key !== expectedChannelKey) {
-    console.error('[identity] 다른 채널의 인증 건', channel.type ?? '');
+  if (!expectedChannelKey || !channel?.key || channel.key !== expectedChannelKey) {
+    console.error('[identity] 채널 확인 실패', channel?.key ? '다른 채널' : '채널 정보 없음', channel?.type ?? '');
     return { ok: false, message: '본인인증을 다시 진행해 주세요.' };
   }
-  // 테스트 채널 건은 기본 거부 — 별도 DB를 쓰는 로컬·프리뷰에서만 IDENTITY_ALLOW_TEST_CHANNEL=true 로 허용
-  if (channel?.type === 'TEST' && process.env.IDENTITY_ALLOW_TEST_CHANNEL !== 'true') {
-    console.error('[identity] 테스트 채널 인증 건 거부');
+  // 실연동(LIVE) 채널 건만 받는다 — 채널 종류가 없거나 모르는 값이면 거부한다(fail-closed).
+  // 테스트 채널(TEST)은 운영과 다른 DB를 쓰는 로컬·프리뷰에서 IDENTITY_ALLOW_TEST_CHANNEL=true 일 때만 허용한다.
+  // 운영(Vercel VERCEL_ENV=production, 또는 Vercel 밖에서 NODE_ENV=production 으로 VERCEL_ENV 없이 실행)에서는 설정과 상관없이 거부한다.
+  const isProductionRuntime =
+    process.env.VERCEL_ENV === 'production' || (!process.env.VERCEL_ENV && process.env.NODE_ENV === 'production');
+  const allowTestChannel = process.env.IDENTITY_ALLOW_TEST_CHANNEL === 'true' && !isProductionRuntime;
+  const channelAccepted = channel.type === 'LIVE' || (channel.type === 'TEST' && allowTestChannel);
+  if (!channelAccepted) {
+    console.error('[identity] 채널 종류 거부', channel.type ?? '(없음)');
     return { ok: false, message: '본인인증을 다시 진행해 주세요.' };
   }
 

@@ -1,6 +1,6 @@
 import { writeNotifications } from '@/lib/push/delivery';
 import { NextResponse } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
+import { createAdminClient, createClient } from '@/lib/supabase/server';
 import { communityCommentNotifications } from '@/lib/community-comment-notification';
 import { isDoctorOnlyBoard } from '@/lib/community';
 import { canSeeSecretPost, getCommunityViewer, isMissingSecretColumn, viewerCanSeeDoctorBoards } from '@/lib/community-viewer';
@@ -88,7 +88,10 @@ export async function POST(request: Request, { params }: Context) {
     }
     const anonymous = post.board_type === 'free';
     const secret = body.isSecret === true;
-    const { data, error } = await sb.from('comments').insert({
+    // 0033 부터 클라이언트 INSERT 정책(insert_own_comment)이 없다 — 위 검사(본인인증·글 열람 권한·의사 게시판·답글 깊이)를
+    // 세션 권한으로 마친 뒤에만 서버 권한으로 쓴다. 작성자는 세션의 user.id 로 고정한다.
+    const admin = await createAdminClient();
+    const { data, error } = await admin.from('comments').insert({
       ...(secret ? { is_secret: true } : {}),
       post_id: id, author_id: user.id, content, is_anonymous: anonymous,
       anonymous_id: anonymous ? String(Math.floor(1000 + Math.random() * 9000)) : null,

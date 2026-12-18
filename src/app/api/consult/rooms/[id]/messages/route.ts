@@ -1,9 +1,11 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
+import { createAdminClient, createClient } from '@/lib/supabase/server';
 import { writeNotifications } from '@/lib/push/delivery';
 import { identityRequiredResponse } from '@/lib/identity';
 
 export const dynamic = 'force-dynamic';
+
+const MAX_MESSAGE_LENGTH = 5000;
 
 export async function GET(
   _req: NextRequest,
@@ -42,6 +44,7 @@ export async function POST(
   const hospital = Array.isArray(room.hospitals) ? room.hospitals[0] : room.hospitals;
   if (room.user_id !== user.id && hospital?.owner_id !== user.id) return NextResponse.json({ error: '채팅방에 접근할 수 없습니다.' }, { status: 403 });
 
+  // 보낸 사람 구분은 서버가 방 정보로만 정한다 — 방의 고객이면 'user', 방 병원의 대표(hospitals.owner_id)면 'hospital'.
   const senderType = room.user_id === user.id ? 'user' : 'hospital';
   // 고객 메시지만 본인인증(만 19세 이상)을 확인한다 — 병원 쪽 답장은 그대로 보낸다
   if (senderType === 'user') {
@@ -49,24 +52,32 @@ export async function POST(
     if (blocked) return blocked;
   }
 
-  const { data, error } = await sb
+  const content = typeof body?.content === 'string' ? body.content.trim() : '';
+  if (!content || content.length > MAX_MESSAGE_LENGTH) {
+    return NextResponse.json({ error: '메시지는 1~5,000자로 입력해주세요.' }, { status: 400 });
+  }
+
+  // 0033 부터 클라이언트 INSERT 정책(insert_consult_msg)이 없다 — 위 참여자 확인을 통과한 뒤에만 서버 권한으로 쓴다.
+  // room_id·sender_type·sender_id 는 요청 본문이 아니라 위에서 확인한 방·세션 값으로 고정한다.
+  // (image_url 은 화면에서 보내지 않으므로 받지 않는다.)
+  const admin = await createAdminClient();
+  const { data, error } = await admin
     .from('consultation_messages')
     .insert({
       room_id: roomId,
       sender_type: senderType,
       sender_id: user.id,
-      content: body.content ?? '',
-      image_url: body.imageUrl ?? null,
+      content,
     })
     .select('id, created_at')
     .single();
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
 
-  // Touch room.last_message + last_at
-  await sb
+  // Touch room.last_message + last_at — 상담방에는 클라이언트 UPDATE 정책이 없어 서버 권한으로 갱신한다
+  await admin
     .from('consultation_rooms')
-    .update({ last_message: body.content ?? '', last_at: new Date().toISOString() })
+    .update({ last_message: content, last_at: new Date().toISOString() })
     .eq('id', roomId);
 
   const recipient = senderType === 'user' ? hospital?.owner_id : room.user_id;

@@ -65,7 +65,10 @@ export function normalizeHospital(row: any): Hospital {
       isOwner: d.is_owner ?? false,
       bio: d.bio ?? undefined,
       careers: d.careers ?? [],
-      certifications: d.certifications ?? [],
+      // 자격증 '이름'만 공개 화면에 보인다 — 예전 신청이 넣어 둔 서류 이미지 URL(0033 이 서버 전용 표로 옮김)은 걸러낸다
+      certifications: ((d.certifications ?? []) as unknown[]).filter(
+        (cert): cert is string => typeof cert === 'string' && !/^\s*https?:\/\//i.test(cert)
+      ),
     })),
     rating: Number(row.rating ?? 0),
     reviewCount: row.review_count ?? 0,

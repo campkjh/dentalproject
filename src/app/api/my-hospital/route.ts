@@ -50,6 +50,7 @@ function normalizeProductRow(product: any) {
   };
 }
 
+// submitted_documents 는 아래 GET 에서 응답 전에 뺀다
 const hospitalSelect = `
   *,
   doctors (*),
@@ -235,7 +236,13 @@ export async function GET() {
   let hospital: any = null;
   if (owned.hospital) {
     const { data } = await admin.from('hospitals').select(hospitalSelect).eq('id', owned.hospital.id).maybeSingle();
-    hospital = data;
+    if (data) {
+      // 입점 서류(사업자등록증·면허증·대표자 신분증 사본 URL)는 관리자 화면(/api/admin/hospitals)에서만 본다 —
+      // 병원 대시보드 응답에는 넣지 않는다(소속 의사도 이 API 를 쓴다). 운영 DB 마다 컬럼이 달라 '*' 로 읽고 여기서 뺀다.
+      const { submitted_documents: _submittedDocuments, ...rest } = data as Record<string, any>;
+      void _submittedDocuments;
+      hospital = rest;
+    }
   }
 
   if (!hospital) return NextResponse.json({ hospital: null });
