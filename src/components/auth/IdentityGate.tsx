@@ -13,7 +13,7 @@ import { useStore } from '@/store';
 // 예약 내역·결제 결과·고객센터는 인증할 수 없는 회원(중복 명의, 본인 명의 휴대폰 없음 등)도 이미 한 예약을 취소·문의할 수 있게 연다.
 // 새 예약·상담·글쓰기는 서버(identityRequiredResponse)가 계속 막는다.
 const OPEN_PATHS = [
-  '/verify-identity', '/login', '/terms', '/withdraw', '/partner', '/admin', '/hospital/register',
+  '/verify-identity', '/login', '/terms', '/withdraw', '/partner/login', '/admin', '/hospital/register',
   '/payment/success', '/payment/fail', '/reservations', '/mypage/payments', '/mypage/support', '/mypage/faq',
 ];
 
@@ -26,7 +26,7 @@ export default function IdentityGate() {
 
   useEffect(() => {
     if (!isLoggedIn) { verifiedRef.current = null; return; }
-    // 의사·병원 운영자 면제는 서버(/api/identity/status)가 판단한다 — 심사 중인 병원 계정은 면제되지 않는다
+    // 병원 계정(승인된 병원 운영자·소속 의사)도 인증한다 — 누가 병원 계정인지는 서버(/api/identity/status)가 판단한다
     if (isAdmin) return;
     if (OPEN_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return;
     if (verifiedRef.current === 'ok') return;
@@ -34,10 +34,12 @@ export default function IdentityGate() {
     let cancelled = false;
     fetch('/api/identity/status', { cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : null))
-      .then((s: { required?: boolean; verified?: boolean; loggedIn?: boolean } | null) => {
+      .then((s: { required?: boolean; verified?: boolean; loggedIn?: boolean; hospital?: boolean } | null) => {
         // 서버가 로그인을 확인하지 못했으면 '확인됨'으로 기억하지 않고 다음 화면 이동 때 다시 묻는다
         if (cancelled || !s || s.loggedIn === false) return;
         if (!s.required || s.verified) { verifiedRef.current = 'ok'; return; }
+        // 입점 심사 중인 계정은 병원 화면에서 심사 상태를 볼 수 있어야 한다 — 고객 화면으로 가면 인증을 요구한다
+        if (pathname.startsWith('/partner') && !s.hospital) return;
         const next = `${pathname}${window.location.search}`;
         router.replace(`/verify-identity?next=${encodeURIComponent(next)}`);
       })

@@ -166,6 +166,15 @@ export function hashCi(ci: string) {
   return createHash('sha256').update(ci).digest('hex');
 }
 
+/**
+ * 병원 계정(승인된 병원 운영자·소속 의사)용 CI 해시. 계정 ID 를 섞어 이 계정에서만 같은 값이 나온다 —
+ * 원장·의사가 고객 계정에서 이미 인증했거나 병원 계정이 둘이어도 '중복 명의'로 병원 관리 화면이 막히지 않게 한다.
+ * 고객 계정끼리의 중복 가입 방지(hashCi 의 unique)는 그대로다.
+ */
+export function hashHospitalCi(ci: string, userId: string) {
+  return createHash('sha256').update(`hospital:${userId}:${ci}`).digest('hex');
+}
+
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /**
  * 인증 여부를 판단할 조회가 실패했다. '미인증'으로 처리하면 이미 인증한 회원과 면제 계정까지 인증 화면으로 쫓겨나므로
@@ -179,7 +188,7 @@ function assertLookup(what: string, error: { code?: string } | null | undefined)
   throw new IdentityLookupError(what);
 }
 
-/** 의사 계정이 '승인된' 병원에 소속돼 있는지 — 입점 심사 중인 병원이 스스로 의사 권한을 만든 경우를 면제에서 뺀다 */
+/** 의사 계정이 '승인된' 병원에 소속돼 있는지 — 입점 심사 중인 병원이 스스로 의사 권한을 만든 경우를 뺀다 */
 async function isDoctorAtApprovedHospital(admin: any, userId: string) {
   let { data: doctors, error } = await admin
     .from('doctors')
@@ -205,6 +214,21 @@ async function isDoctorAtApprovedHospital(admin: any, userId: string) {
   return Boolean(approved);
 }
 
+/**
+ * '승인된' 병원의 운영자이거나 소속 의사인 계정인지. 입점 신청만 한 계정(심사 중·반려·정지)은 아니다.
+ * (is_doctor 는 0032 트리거로 서버만 바꿀 수 있다.) 조회가 실패하면 IdentityLookupError 를 던진다.
+ */
+export async function isHospitalAccount(admin: any, userId: string): Promise<boolean> {
+  const [profileRes, hospitalRes] = await Promise.all([
+    admin.from('profiles').select('is_doctor').eq('id', userId).maybeSingle(),
+    admin.from('hospitals').select('id').eq('owner_id', userId).eq('status', 'approved').limit(1).maybeSingle(),
+  ]);
+  assertLookup('hospitals', hospitalRes.error);
+  if (hospitalRes.data) return true;
+  assertLookup('profiles', profileRes.error);
+  return Boolean(profileRes.data?.is_doctor) && (await isDoctorAtApprovedHospital(admin, userId));
+}
+
 /** 예전 안드로이드 앱은 새 버전이 퍼질 때까지 인증을 미룬다 — 인증 창이 외부 브라우저로 나가 끝낼 수 없어 앱에 갇힌다. */
 async function isDeferredLegacyAndroid() {
   if (process.env.IDENTITY_ENFORCE_LEGACY_ANDROID === 'true') return false;
@@ -213,32 +237,24 @@ async function isDeferredLegacyAndroid() {
 
 /**
  * 이 사용자가 지금 본인인증을 해야 하는지. 언제 가입했는지와 상관없이 인증 기록이 없으면 요구한다.
- * 관리자, '승인된' 병원 운영자, '승인된' 병원 소속 의사는 별도 심사를 거친 계정이라 고객 본인인증을 요구하지 않는다.
- * (입점 신청만 한 계정 — 심사 중·반려·정지 — 은 면제하지 않는다. is_doctor/is_admin 은 0032 트리거로 서버만 바꿀 수 있다.)
+ * 고객뿐 아니라 병원 계정(승인된 병원 운영자·소속 의사)도 인증한다. 관리자와 심사용 계정만 면제한다(is_admin 은 0032 트리거로 서버만 바꿀 수 있다).
+ * hospital: 병원 계정이면 true — IdentityGate 가 병원 화면(/partner)에서도 인증 화면으로 보낼지 정하는 값(인증이 필요할 때만 조회한다).
  * 판단에 필요한 조회가 실패하면 IdentityLookupError 를 던진다.
  */
 export async function getIdentityStatus(admin: any, userId: string) {
-  if (!isIdentityVerificationRequired()) return { required: false, verified: false, exempt: false };
-  const [profileRes, hospitalRes, verificationRes] = await Promise.all([
-    admin.from('profiles').select('is_doctor, is_admin').eq('id', userId).maybeSingle(),
-    admin.from('hospitals').select('id').eq('owner_id', userId).eq('status', 'approved').limit(1).maybeSingle(),
+  if (!isIdentityVerificationRequired()) return { required: false, verified: false, exempt: false, hospital: false };
+  const [profileRes, verificationRes] = await Promise.all([
+    admin.from('profiles').select('is_admin').eq('id', userId).maybeSingle(),
     admin.from('identity_verifications').select('verified_at').eq('user_id', userId).maybeSingle(),
   ]);
   // 인증 기록이 있으면 면제 조회가 실패했어도 통과다
-  if (verificationRes.data) return { required: true, verified: true, exempt: false };
+  if (verificationRes.data) return { required: true, verified: true, exempt: false, hospital: false };
   assertLookup('identity_verifications', verificationRes.error);
   assertLookup('profiles', profileRes.error);
-  assertLookup('hospitals', hospitalRes.error);
 
-  const profile = profileRes.data;
-  const exempt = Boolean(
-    profile?.is_admin ||
-      hospitalRes.data ||
-      isListedUserId(process.env.IDENTITY_EXEMPT_USER_IDS, userId) ||
-      (profile?.is_doctor && (await isDoctorAtApprovedHospital(admin, userId)))
-  );
-  const required = !exempt && !(await isDeferredLegacyAndroid());
-  return { required, verified: false, exempt };
+  const exempt = Boolean(profileRes.data?.is_admin) || isListedUserId(process.env.IDENTITY_EXEMPT_USER_IDS, userId);
+  if (exempt || (await isDeferredLegacyAndroid())) return { required: false, verified: false, exempt, hospital: false };
+  return { required: true, verified: false, exempt: false, hospital: await isHospitalAccount(admin, userId) };
 }
 
 /**

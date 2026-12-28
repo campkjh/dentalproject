@@ -41,6 +41,7 @@ function VerifyIdentityPage() {
   const hideModal = useStore((s) => s.hideModal);
   const showToast = useStore((s) => s.showToast);
   const storeLogout = useStore((s) => s.logout);
+  const isHospitalView = useStore((s) => s.isDoctor); // 병원 화면으로 쓰는 계정이면 문구만 병원용으로
   const [phase, setPhase] = useState<Phase>('idle');
   const [message, setMessage] = useState('');
   const [doneNext, setDoneNext] = useState('/');
@@ -181,7 +182,8 @@ function VerifyIdentityPage() {
 
   // 인증하지 않은(또는 만 19세 미만) 계정도 앱 안에서 바로 탈퇴할 수 있어야 한다
   const withdraw = () => {
-    showModal('회원탈퇴', '정말 탈퇴하시겠습니까? 모든 데이터가 영구 삭제됩니다.', async () => {
+    const warning = isHospitalView ? '정말 탈퇴하시겠습니까? 병원 관리 권한이 해제되고 모든 데이터가 영구 삭제됩니다.' : '정말 탈퇴하시겠습니까? 모든 데이터가 영구 삭제됩니다.';
+    showModal('회원탈퇴', warning, async () => {
       hideModal();
       // 앱 푸시 기기 연결은 세션이 살아 있을 때 먼저 끊는다(계정을 지운 뒤에는 서버가 401을 돌려줘 로그아웃이 막힌다)
       const { unregisterNativePush, requestNativePushRegistration } = await import('@/lib/push/native-client');
@@ -212,7 +214,7 @@ function VerifyIdentityPage() {
   // 인증할 수 없는 회원도 이미 한 예약을 취소하거나 문의할 수 있게 한다(IdentityGate 의 OPEN_PATHS 와 짝)
   const helpLinks = (
     <div className="mb-2 flex items-center justify-center gap-4 text-[14px] text-[#4E5968]">
-      <Link href="/reservations" className="underline">예약 내역</Link>
+      {!isHospitalView && <Link href="/reservations" className="underline">예약 내역</Link>}
       <Link href="/mypage/support" className="underline">고객센터</Link>
     </div>
   );
@@ -239,7 +241,7 @@ function VerifyIdentityPage() {
         ) : (
           <>
             <h1 className="text-[24px] font-bold leading-[32px] text-[#191F28]">
-              시술 예약을 위해
+              {isHospitalView ? '병원 관리를 위해' : '시술 예약을 위해'}
               <br />
               본인인증이 필요해요
             </h1>
