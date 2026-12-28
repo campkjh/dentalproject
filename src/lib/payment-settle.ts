@@ -63,6 +63,13 @@ export async function settleApprovedPayment(
   if (readError || !latest) return 'error';
   if (latest.status !== 'cancelled' && ['paid', 'waiting_deposit'].includes(latest.payment_status)) return 'already';
 
+  // 병원이 이미 확정했거나 진료를 마친 예약이면 돌려주지 않고 결제됨으로 바로잡는다(예전에 실패로 잘못 적힌 예약)
+  if (!waiting && ['confirmed', 'completed'].includes(latest.status)) {
+    const fix = admin.from('reservations').update({ ...record, payment_status: 'paid' }).eq('id', reservation.id).eq('status', latest.status);
+    const { data: fixed, error: fixError } = await matchValue(fix, 'payment_status', latest.payment_status).select('id');
+    return fixError || !fixed?.length ? 'error' : 'paid';
+  }
+
   const paymentKey = payment.paymentKey ?? latest.payment_key;
   // 입금이 끝난 무통장 결제는 환불받을 계좌가 있어야 해서 자동으로 돌려줄 수 없다
   const refundable = Boolean(paymentKey) && (waiting || payment.method !== '가상계좌');

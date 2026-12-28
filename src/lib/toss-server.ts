@@ -41,6 +41,8 @@ export async function fetchTossPayment(target: { paymentKey: string } | { orderI
     const res = await fetch(`https://api.tosspayments.com/v1/payments/${path}`, {
       headers: { Authorization: authorization(secretKey) },
       cache: 'no-store',
+      // 예약 화면들이 이 조회를 기다린다 — 토스가 답하지 않으면 '확인 못 함'으로 두고 다음에 다시 본다
+      signal: AbortSignal.timeout(3000),
     });
     if (!res.ok) return { ok: false, notFound: res.status === 404 };
     return { ok: true, payment: (await res.json()) as TossPayment };
@@ -61,6 +63,7 @@ export async function cancelTossPayment(paymentKey: string, cancelReason: string
   try {
     const res = await fetch(`https://api.tosspayments.com/v1/payments/${encodeURIComponent(paymentKey)}/cancel`, {
       method: 'POST',
+      signal: AbortSignal.timeout(10000),
       headers: {
         Authorization: authorization(secretKey),
         'Content-Type': 'application/json',

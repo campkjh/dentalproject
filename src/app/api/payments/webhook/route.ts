@@ -3,7 +3,7 @@ import { after, NextResponse, type NextRequest } from 'next/server';
 import { broadcastReservationChange } from '@/lib/realtime/server';
 import { createAdminClient } from '@/lib/supabase/server';
 import { fetchTossPayment } from '@/lib/toss-server';
-import { settleApprovedPayment } from '@/lib/payment-settle';
+import { matchValue, settleApprovedPayment } from '@/lib/payment-settle';
 
 export const dynamic = 'force-dynamic';
 
@@ -38,7 +38,7 @@ export async function POST(req: NextRequest) {
   const admin = await createAdminClient();
   const { data: reservation, error: readError } = await admin
     .from('reservations')
-    .select('id, user_id, hospital_id, order_id, status, payment_status, amount')
+    .select('id, user_id, hospital_id, order_id, status, payment_status, payment_key, amount')
     .eq('order_id', orderId)
     .maybeSingle();
   if (readError) return NextResponse.json({ error: '예약 조회 실패' }, { status: 503 });
@@ -64,10 +64,14 @@ export async function POST(req: NextRequest) {
     }
   } else if (
     (payment.status === 'EXPIRED' || payment.status === 'CANCELED' || payment.status === 'ABORTED') &&
-    reservation.payment_status !== 'canceled'
+    // 현장결제 예약은 결제 상태가 비어 있다 — 결제 만료·취소로 예약을 취소하지 않는다
+    reservation.payment_status &&
+    reservation.payment_status !== 'canceled' &&
+    // 이미 결제된 예약은 그 결제가 취소됐을 때만 바꾼다
+    (!reservation.payment_key || reservation.payment_key === payment.paymentKey)
   ) {
     const expired = payment.status === 'EXPIRED';
-    const { error } = await admin
+    const query = admin
       .from('reservations')
       .update({
         payment_status: 'canceled',
@@ -81,8 +85,11 @@ export async function POST(req: NextRequest) {
             : '결제가 취소되어 예약이 취소되었습니다.',
         }),
       })
-      .eq('id', reservation.id);
-    if (error) return NextResponse.json({ error: '예약 갱신 실패' }, { status: 503 });
+      .eq('id', reservation.id)
+      .eq('payment_status', reservation.payment_status);
+    // 그 사이 예약이 바뀌었으면 토스가 다시 보낼 때 새 상태로 처리한다
+    const { data: changed, error } = await matchValue(query, 'status', reservation.status).select('id');
+    if (error || !changed?.length) return NextResponse.json({ error: '예약 갱신 실패' }, { status: 503 });
 
     if (reservation.user_id && reservation.status !== 'cancelled') {
       await writeNotifications({
