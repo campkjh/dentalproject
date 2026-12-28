@@ -3,6 +3,8 @@
 --  profiles  본인 행만. 후기·글의 작성자 이름은 서버 API 가 붙인다.
 --  doctors   승인된 병원의 수락된 의사(나간 의사 포함 — 예전 후기에 이름이 남는다). 신청 중·거절은 본인과 그 병원 대표만.
 --  posts·comments  익명 글·댓글은 본인만. 다른 의사에게는 서버 API 가 작성자를 지우고 내려 준다.
+--                  비밀 댓글에 단 답글은 비밀로 맞춘다(새 답글은 서버 API 가 비밀로 저장한다).
+--  profiles.profile_image  본인이 직접 바꿀 때도 우리 사이트에 올린 사진만(/api/profile 과 같은 규칙).
 --
 -- 실행 순서: 이 규칙에 맞춘 코드를 먼저 배포(READY)한 뒤 SQL Editor 에서 파일 전체를 한 번에 실행한다.
 --   먼저 실행하면 예전 코드에서 작성자 이름이 '익명'으로 나오고 의사 라운지의 익명 글이 보이지 않는다.
@@ -55,18 +57,65 @@ create policy "read_visible_comments" on public.comments
     )
   );
 
--- 자체 점검 — 실제로 비로그인·로그인 권한이 되어 읽어 본다. 이름을 모르는 다른 조회 정책이 남아 있어도 여기서 걸린다.
+update public.comments r set is_secret = true
+  from public.comments p
+ where p.id = r.parent_comment_id and p.is_secret and not r.is_secret;
+
+-- 검사 대상을 정하는 방식은 0032(protect_profile_privileges)와 같다. 서버 권한·가입 트리거·SQL Editor 는 통과한다.
+create or replace function public.protect_profile_image()
+returns trigger
+language plpgsql
+set search_path = public, pg_temp
+as $$
+declare
+  jwt_role text := coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb->>'role', '');
+begin
+  if current_user::text not in ('anon', 'authenticated') and jwt_role not in ('anon', 'authenticated') then
+    return new;
+  end if;
+  if tg_op = 'UPDATE' then
+    if new.profile_image is not distinct from old.profile_image then return new; end if;
+  end if;
+  if coalesce(new.profile_image, '') = ''
+     or new.profile_image ~ '^/profile-avatars/[A-Za-z0-9_-]+[.]png$'
+     or new.profile_image ~ '^https://4ipmgcqyzk6ysqa7[.]public[.]blob[.]vercel-storage[.]com/(profile-images|images)/[A-Za-z0-9._%-]+$' then
+    return new;
+  end if;
+  if tg_op = 'INSERT' then
+    new.profile_image := null;
+    return new;
+  end if;
+  raise exception '프로필 사진은 마이닥에 올린 사진만 쓸 수 있습니다.' using errcode = '42501';
+end $$;
+
+drop trigger if exists protect_profile_image on public.profiles;
+create trigger protect_profile_image
+  before insert or update on public.profiles
+  for each row execute function public.protect_profile_image();
+
+-- 자체 점검 — 정책 이름을 대조한 뒤, 실제로 비로그인·로그인 권한이 되어 읽어 본다.
 do $$
 declare
   expected_doctors bigint;
   expected_posts bigint;
   sample record;
+  unknown_policies text;
   n bigint;
 begin
   if (select count(*) from pg_class
        where oid in ('public.profiles'::regclass, 'public.doctors'::regclass, 'public.posts'::regclass, 'public.comments'::regclass)
          and relrowsecurity) <> 4 then
     raise exception '0034: RLS 가 꺼진 표가 있습니다.';
+  end if;
+  -- 조회 정책은 서로 OR 로 합쳐진다. 저장소에 없는 정책이 하나라도 있으면 위에서 좁힌 범위가 다시 열린다
+  select string_agg(tablename || '.' || policyname, ', ') into unknown_policies from pg_policies
+   where schemaname = 'public' and permissive = 'PERMISSIVE' and cmd in ('SELECT', 'ALL')
+     and (tablename, policyname) not in (
+       ('profiles', 'read_own_profile'), ('doctors', 'read_visible_doctors'),
+       ('posts', 'read_visible_posts'), ('comments', 'read_visible_comments'))
+     and tablename in ('profiles', 'doctors', 'posts', 'comments');
+  if unknown_policies is not null then
+    raise exception '0034: 저장소에 없는 조회 정책이 있습니다: %', unknown_policies;
   end if;
   select count(*) into expected_doctors from public.doctors d
    where d.member_status in ('active', 'left')
@@ -109,6 +158,13 @@ begin
     if n <> expected_posts then raise exception '0034: % 권한에 보이는 질문글 % (예상 %)', sample.kind, n, expected_posts; end if;
     perform 1 from public.products limit 1;
     perform 1 from public.reservations limit 1;
+    if sample.kind = '고객' then
+      begin
+        update public.profiles set profile_image = 'https://example.invalid/x.png' where id = sample.id;
+        if found then raise exception '0034: 바깥 주소가 프로필 사진으로 저장됩니다.' using errcode = 'P0001'; end if;
+      exception when insufficient_privilege then null; -- 막힌 것이 정상
+      end;
+    end if;
     reset role;
   end loop;
 
@@ -124,4 +180,5 @@ commit;
 -- create policy "read_all_profiles" on public.profiles for select using (true);
 -- drop policy if exists "read_visible_doctors" on public.doctors;
 -- create policy "read_all_doctors" on public.doctors for select using (true);
+-- drop trigger if exists protect_profile_image on public.profiles;
 -- commit;

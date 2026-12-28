@@ -42,6 +42,8 @@ type DoctorRow = {
   id: string;
   name: string;
   title?: string | null;
+  member_status?: string | null;
+  is_active?: boolean | null;
 };
 
 type HospitalData = {
@@ -1132,7 +1134,7 @@ export default function PartnerReservationsPage() {
 
   const memoName = memoTarget ? memoTarget.user?.name ?? memoTarget.customer_name ?? '환자' : '';
   const assignName = assignTarget ? assignTarget.user?.name ?? assignTarget.customer_name ?? '환자' : '';
-  const doctorOptions = [{ id: '', name: '미지정', title: null as string | null | undefined }, ...doctors];
+  const doctorOptions = [{ id: '', name: '미지정', title: null as string | null | undefined }, ...doctors.filter((d) => d.member_status === 'active' && d.is_active)];
 
   return (
     <div className="partner-mobile-screen has-fixed-title page-enter">

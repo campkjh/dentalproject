@@ -7,13 +7,14 @@ type CommentEvent = {
   actorId: string;
   postAuthorId: string;
   parentAuthorId?: string;
+  parentSecret?: boolean;
   secret: boolean;
 };
 
 export function communityCommentNotifications(event: CommentEvent) {
   const recipients = new Set([event.postAuthorId]);
-  // A secret reply is only visible to its writer and the post author.
-  if (!event.secret && event.parentAuthorId) recipients.add(event.parentAuthorId);
+  // A secret reply is only visible to its writer and the post author, unless it answers a secret comment (then its writer sees it too).
+  if (event.parentAuthorId && (!event.secret || event.parentSecret)) recipients.add(event.parentAuthorId);
   recipients.delete(event.actorId);
   return [...recipients].map(userId => {
     const hash = createHash('sha256').update(`community-comment:${event.commentId}:${userId}`).digest('hex');

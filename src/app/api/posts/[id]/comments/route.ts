@@ -13,15 +13,21 @@ function one<T>(value: T | T[] | null | undefined): T | undefined {
   return Array.isArray(value) ? value[0] : value ?? undefined;
 }
 
-/** 비밀 댓글은 댓글 쓴이와 글 작성자만 본다 */
-function canSeeComment(comment: { is_secret?: boolean | null; author_id: string }, postAuthorId: string, viewerId: string | null) {
-  return !comment.is_secret || comment.author_id === viewerId || postAuthorId === viewerId;
+type CommentAccess = { id: string; author_id: string; parent_comment_id: string | null; is_secret?: boolean | null };
+
+/** 비밀 댓글은 댓글 쓴이와 글 작성자만 본다. 비밀 댓글에 단 답글도 비밀이고, 원댓글 쓴이에게도 보인다 */
+function visibleComments<T extends CommentAccess>(rows: T[], postAuthorId: string | undefined, viewerId: string | null) {
+  const byId = new Map(rows.map(row => [row.id, row]));
+  return rows.filter(row => {
+    const parent = row.parent_comment_id ? byId.get(row.parent_comment_id) : undefined;
+    if (!row.is_secret && !parent?.is_secret) return true;
+    return viewerId !== null && [row.author_id, postAuthorId, parent?.is_secret ? parent.author_id : undefined].includes(viewerId);
+  });
 }
 
 async function visibleCommentCount(admin: SupabaseClient, postId: string, postAuthorId: string | undefined, viewerId: string) {
-  let query = admin.from('comments').select('id', { count: 'exact', head: true }).eq('post_id', postId);
-  if (postAuthorId !== viewerId) query = query.or(`is_secret.eq.false,author_id.eq.${viewerId}`);
-  return (await query).count;
+  const { data } = await admin.from('comments').select('id, author_id, parent_comment_id, is_secret').eq('post_id', postId);
+  return visibleComments((data ?? []) as CommentAccess[], postAuthorId, viewerId).length;
 }
 
 export async function GET(_request: Request, { params }: Context) {
@@ -41,8 +47,7 @@ export async function GET(_request: Request, { params }: Context) {
       .select('id, post_id, author_id, parent_comment_id, content, is_anonymous, anonymous_id, is_secret, like_count, created_at, author:profiles!comments_author_id_fkey(name, is_doctor, profile_image)')
       .eq('post_id', id).order('created_at', { ascending: true });
     if (error) throw error;
-    const comments = (rows ?? [])
-      .filter(row => canSeeComment(row, parentPost.author_id, viewer.id))
+    const comments = visibleComments(rows ?? [], parentPost.author_id, viewer.id)
       .map(row => ({ ...row, author: one(row.author) }));
     const user = viewer.id ? { id: viewer.id } : null;
     const doctorIds = [...new Set(comments.filter(c => c.author?.is_doctor && !c.is_anonymous).map(c => c.author_id))];
@@ -92,13 +97,15 @@ export async function POST(request: Request, { params }: Context) {
       return NextResponse.json({ error: '의사 회원만 댓글을 남길 수 있어요.' }, { status: 403 });
     }
     let parentAuthorId: string | undefined;
+    let parentSecret = false;
     if (body.parentCommentId) {
       const { data: parent } = await admin.from('comments').select('id, author_id, parent_comment_id, is_secret').eq('id', body.parentCommentId).eq('post_id', id).single();
-      if (!parent || parent.parent_comment_id || !canSeeComment(parent, post.author_id, user.id)) return NextResponse.json({ error: '답글을 작성할 댓글을 찾을 수 없습니다.' }, { status: 400 });
+      if (!parent || parent.parent_comment_id || !visibleComments([parent], post.author_id, user.id).length) return NextResponse.json({ error: '답글을 작성할 댓글을 찾을 수 없습니다.' }, { status: 400 });
       parentAuthorId = parent.author_id;
+      parentSecret = Boolean(parent.is_secret);
     }
     const anonymous = post.board_type === 'free';
-    const secret = body.isSecret === true;
+    const secret = body.isSecret === true || parentSecret; // 비밀 댓글에 단 답글은 늘 비밀
     // 0033 부터 클라이언트 INSERT 정책(insert_own_comment)이 없다 — 위 검사(본인인증·글 열람 권한·의사 게시판·답글 깊이)를
     // 마친 뒤에만 서버 권한으로 쓴다. 작성자는 세션의 user.id 로 고정한다.
     const { data, error } = await admin.from('comments').insert({
@@ -115,7 +122,7 @@ export async function POST(request: Request, { params }: Context) {
     // Use the service client only after the authorized comment has been saved.
     const notifications = communityCommentNotifications({
       commentId: data.id, postId: id, board: post.board_type,
-      actorId: user.id, postAuthorId: post.author_id, parentAuthorId, secret,
+      actorId: user.id, postAuthorId: post.author_id, parentAuthorId, parentSecret, secret,
     });
     let notificationsDelivered = true;
     if (notifications.length) {

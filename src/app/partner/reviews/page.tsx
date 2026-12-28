@@ -22,6 +22,7 @@ type ReviewRow = {
   created_at: string;
   author?: { name?: string; profile_image?: string } | null;
   doctor?: { name?: string; profile_image?: string } | null;
+  hidden?: boolean | null;
 };
 
 type ReviewTab = 'image' | 'text';
@@ -64,7 +65,7 @@ export default function PartnerReviewsPage() {
 
   const imageReviews = items.filter((r) => reviewImageUrl(r.before_image) || reviewImageUrl(r.after_image));
   const textReviews = items.filter((r) => !reviewImageUrl(r.before_image) && !reviewImageUrl(r.after_image));
-  const displayList = (tab === 'image' ? imageReviews : textReviews).filter((r) => !hiddenIds.has(r.id));
+  const displayList = tab === 'image' ? imageReviews : textReviews;
 
   // Check if hospital can add initial reviews (within 1 month of registration)
   const canAddInitial = useMemo(() => {
@@ -77,32 +78,23 @@ export default function PartnerReviewsPage() {
   const initialImageCount = imageReviews.filter((review) => review.author_id === authUser?.id).length;
   const initialTextCount = textReviews.filter((review) => review.author_id === authUser?.id).length;
 
-  const toggleHide = async (id: string) => {
-    const willHide = !hiddenIds.has(id);
+  const hideReview = async (id: string) => {
     // 낙관적 업데이트
-    if (willHide) {
-      setHiddenIds((prev) => new Set([...prev, id]));
-    } else {
-      setHiddenIds((prev) => { const next = new Set(prev); next.delete(id); return next; });
-    }
+    setHiddenIds((prev) => new Set([...prev, id]));
     // 서버 API (admin client: reviews RLS는 author만 수정 가능)
     const res = await fetch('/api/my-hospital/reviews', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ reviewId: id, hidden: willHide }),
+      body: JSON.stringify({ reviewId: id, hidden: true }),
     });
     if (!res.ok) {
       // 롤백
-      if (willHide) {
-        setHiddenIds((prev) => { const next = new Set(prev); next.delete(id); return next; });
-      } else {
-        setHiddenIds((prev) => new Set([...prev, id]));
-      }
+      setHiddenIds((prev) => { const next = new Set(prev); next.delete(id); return next; });
       const j = await res.json().catch(() => ({}));
       showToast((j as any).error || '저장에 실패했습니다.');
       return;
     }
-    showToast(willHide ? '리뷰를 숨겼어요.' : '리뷰를 다시 보여 드려요.');
+    showToast('리뷰를 숨겼어요.');
   };
 
 
@@ -179,7 +171,7 @@ export default function PartnerReviewsPage() {
             {displayList.map((r, i) => {
               const before = reviewImageUrl(r.before_image);
               const after = reviewImageUrl(r.after_image);
-              const hidden = hiddenIds.has(r.id);
+              const hidden = Boolean(r.hidden) || hiddenIds.has(r.id);
               return (
                 <li key={r.id} className="qd-a-item py-4 transition-opacity" style={{ opacity: hidden ? 0.4 : 1, animationDelay: `${Math.min(i, 6) * 0.04}s` }}>
                   <div className="flex items-center gap-3">
@@ -194,15 +186,15 @@ export default function PartnerReviewsPage() {
                       <MonoIcon name="star" size={15} color="#FFC342" />
                       {Number(r.rating).toFixed(1)}
                     </span>
-                    <button
+                    {hidden ? <span className="shrink-0 text-[13.5px] font-semibold text-[#4E5968]">숨김</span> : <button
                       type="button"
-                      onClick={() => toggleHide(r.id)}
-                      title={hidden ? '표시하기' : '숨기기'}
-                      aria-label={hidden ? '리뷰 표시하기' : '리뷰 숨기기'}
+                      onClick={() => hideReview(r.id)}
+                      title="숨기기"
+                      aria-label="리뷰 숨기기"
                       className="-mr-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] transition-colors active:bg-[#F2F4F6]"
                     >
-                      <MonoIcon name={hidden ? 'eye-on' : 'eye-off'} size={18} color="#B0B8C1" />
-                    </button>
+                      <MonoIcon name="eye-off" size={18} color="#B0B8C1" />
+                    </button>}
                   </div>
 
                   {r.treatment_name && (

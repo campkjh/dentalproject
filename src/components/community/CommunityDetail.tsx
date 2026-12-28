@@ -178,6 +178,7 @@ export default function CommunityDetail({ postId, commentsOnly = false, onClose,
   function startReply(comment: CommunityComment) {
     if (!user) { showToast('로그인이 필요합니다.'); return; }
     setReply(comment);
+    if (comment.isSecret) setSecret(true); // 비밀 댓글의 답글은 비밀로 저장된다
     input.current?.focus({ preventScroll: true });
     if (!commentsOnly) composer.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }

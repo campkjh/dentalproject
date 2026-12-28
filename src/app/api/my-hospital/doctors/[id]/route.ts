@@ -1,6 +1,7 @@
 import { writeNotifications } from '@/lib/push/delivery';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse, type NextRequest } from 'next/server';
+import { isOwnBlobUrl } from '@/lib/blob-url';
 import { createClient, createAdminClient } from '@/lib/supabase/server';
 import { sanitizeCareers } from '@/lib/doctor-careers';
 import { getOwnedHospital } from '@/lib/owned-hospital';
@@ -15,6 +16,7 @@ type DoctorMembershipRow = {
   is_owner?: boolean | null;
   member_status?: 'pending' | 'active' | 'rejected' | 'left' | null;
   is_active?: boolean | null;
+  profile_image?: string | null;
 };
 
 async function ownerHospitalId() {
@@ -30,7 +32,7 @@ function isMissingDoctorColumn(error: { message?: string; details?: string | nul
 async function getDoctorMembership(sb: any, id: string): Promise<DoctorMembershipRow | null> {
   const full = await sb
     .from('doctors')
-    .select('id, user_id, hospital_id, is_owner, member_status, is_active')
+    .select('id, user_id, hospital_id, is_owner, member_status, is_active, profile_image')
     .eq('id', id)
     .maybeSingle();
 
@@ -41,7 +43,7 @@ async function getDoctorMembership(sb: any, id: string): Promise<DoctorMembershi
 
   const fallback = await sb
     .from('doctors')
-    .select('id, user_id, hospital_id, is_owner')
+    .select('id, user_id, hospital_id, is_owner, profile_image')
     .eq('id', id)
     .maybeSingle();
 
@@ -139,7 +141,13 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (body.title !== undefined) patch.title = body.title;
   if (body.specialty !== undefined) patch.specialty = body.specialty;
   if (body.bio !== undefined) patch.bio = body.bio;
-  if (body.profileImage !== undefined) patch.profile_image = body.profileImage;
+  if (body.profileImage !== undefined) {
+    // 병원장·고객 화면에 뜨는 사진이라 우리 저장소에 올린 것만 받는다. 수정 화면이 그대로 다시 보내는 기존 값은 통과
+    if (body.profileImage && body.profileImage !== doc.profile_image && !isOwnBlobUrl(body.profileImage, ['doctor-profiles', 'images'])) {
+      return NextResponse.json({ error: '프로필 사진을 다시 첨부해 주세요.' }, { status: 400 });
+    }
+    patch.profile_image = body.profileImage;
+  }
   const careers = sanitizeCareers(body.careers);
   if (careers) patch.careers = careers;
 
@@ -167,10 +175,12 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
   }
 
   const admin = await createAdminClient();
+  // 수락된 적 없는 신청은 '나간 의사'로 남기지 않는다(나간 의사는 예전 후기의 이름 때문에 공개된다)
+  const neverAccepted = doc.member_status === 'pending' || doc.member_status === 'rejected';
   const error = await updateDoctorMembership(
     admin,
     id,
-    { member_status: 'left', is_active: false, hospital_id: null },
+    { member_status: neverAccepted ? 'rejected' : 'left', is_active: false, hospital_id: null },
     { hospital_id: null }
   );
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });

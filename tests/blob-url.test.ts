@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { isOwnBlobUrl } from '../src/lib/blob-url';
+import { isOwnBlobUrl, isProfileImageUrl } from '../src/lib/blob-url';
 
 const HOST = 'https://4ipmgcqyzk6ysqa7.public.blob.vercel-storage.com';
 
@@ -25,6 +25,11 @@ test('바깥 사이트이거나 우리 주소처럼 꾸민 값은 받지 않는�
     `${HOST}/hospital-docs/1.pdf\n`,
     '/api/live-questions', 'javascript:alert(1)', 'data:image/png;base64,AA', '', null, undefined, 1, {},
   ]) assert.equal(isOwnBlobUrl(value, ['hospital-docs']), false, String(value));
+});
+
+test('프로필 사진은 기본 그림이나 프로필로 올린 사진만', () => {
+  for (const value of ['', '/profile-avatars/avatar-01.png', `${HOST}/profile-images/1-a.jpg`, `${HOST}/images/1.png`]) assert.equal(isProfileImageUrl(value), true, value);
+  for (const value of ['blob:https://my-doc.co.kr/1', 'https://evil.example/p.png', `${HOST}/hospital-docs/1.png`, '/profile-avatars/../api/me', '//evil.example/p.png', '/api/me']) assert.equal(isProfileImageUrl(value), false, value);
 });
 
 test('토큰이 가리키는 저장소가 있으면 그 저장소만 받는다', () => {

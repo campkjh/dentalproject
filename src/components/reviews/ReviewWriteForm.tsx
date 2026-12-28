@@ -22,7 +22,7 @@ export default function ReviewWriteForm({ partner = false }: { partner?: boolean
 }
 
 type PartnerProduct = { id: string; title: string; price: number; image_url?: string; discount?: number; approval_status?: string; pending_changes?: { title?: string }; status?: string };
-type PartnerHospital = { id: string; name: string; created_at: string; products?: PartnerProduct[]; doctors?: { id: string; name: string; profile_image?: string; is_owner?: boolean }[] };
+type PartnerHospital = { id: string; name: string; created_at: string; status?: string; products?: PartnerProduct[]; doctors?: { id: string; name: string; profile_image?: string; is_owner?: boolean; member_status?: string; is_active?: boolean }[] };
 
 type ExtraAspect = 'kindness' | 'cleanliness' | 'price' | 'revisit';
 const ASPECTS: { key: ExtraAspect; label: string; emoji: string }[] = [
@@ -50,12 +50,12 @@ function ReviewWritePage({ partner }: { partner: boolean }) {
   const ownHospital = partnerData?.hospital;
 
   const treatmentOptions = partner
-    ? (ownHospital?.products ?? []).filter((p) => p.status !== 'removed' && p.approval_status !== 'pending_delete').map((p) => ({ id: p.id, title: p.pending_changes?.title || p.title, price: p.price, imageUrl: p.image_url || '', discount: p.discount, hospitalId: ownHospital!.id, hospitalName: ownHospital!.name }))
+    ? (ownHospital?.products ?? []).filter((p) => p.status !== 'removed' && p.approval_status === 'approved').map((p) => ({ id: p.id, title: p.pending_changes?.title || p.title, price: p.price, imageUrl: p.image_url || '', discount: p.discount, hospitalId: ownHospital!.id, hospitalName: ownHospital!.name }))
     : products.filter(p => p.hospitalId === baseProduct?.hospitalId && reservations.some(r => r.productId === p.id && r.paymentStatus === 'paid' && ['confirmed', 'completed'].includes(r.status)));
   const product = treatmentOptions.find((p) => p.id === (selectedProductId || productId || reservation?.productId));
   const hospital = hospitals.find((h) => h.id === product?.hospitalId);
   const doctors: Pick<Doctor, 'id' | 'name' | 'profileImage' | 'isOwner'>[] = partner
-    ? (ownHospital?.doctors ?? []).map((d) => ({ id: d.id, name: d.name, profileImage: d.profile_image, isOwner: d.is_owner }))
+    ? (ownHospital?.doctors ?? []).filter((d) => d.member_status === 'active' && d.is_active).map((d) => ({ id: d.id, name: d.name, profileImage: d.profile_image, isOwner: d.is_owner }))
     : hospital?.doctors ?? [];
   const productImage = product ? resolveProductImageUrl(product.imageUrl, product.id) : '';
   const autoPaidAmount = reservation?.amount ?? product?.price ?? 0;
@@ -149,6 +149,7 @@ function ReviewWritePage({ partner }: { partner: boolean }) {
 
   if (partner && (partnerLoading || !partnerData)) return <div className="min-h-screen bg-white"><TopBar title="초기 리뷰 등록" /><p className="px-5 py-10 text-[#8B95A1]">{partnerError || '병원 정보를 불러오고 있어요.'}</p></div>;
   if (partner && (!ownHospital || now - new Date(ownHospital.created_at).getTime() >= 30 * 86400000)) return <div className="min-h-screen bg-white"><TopBar title="초기 리뷰 등록" /><p className="px-5 py-10 text-[#8B95A1]">초기 리뷰는 병원 등록 후 30일 안에 등록할 수 있어요.</p></div>;
+  if (partner && ownHospital?.status !== 'approved') return <div className="min-h-screen bg-white"><TopBar title="초기 리뷰 등록" /><p className="px-5 py-10 text-[#8B95A1]">병원 승인이 끝난 뒤에 초기 리뷰를 등록할 수 있어요.</p></div>;
   if (!partner && !reservation) return <div className="min-h-screen bg-white"><TopBar title="리뷰 쓰기" /><p className="px-5 py-10 text-[#8B95A1]">결제가 완료된 확정 또는 완료 예약에서만 후기를 작성할 수 있어요.</p></div>;
   if (!partner && !baseProduct) return <div className="min-h-screen bg-white"><TopBar title="리뷰 쓰기" /><p className="px-5 py-10 text-[#8B95A1]">리뷰를 작성할 예약이나 상품을 먼저 선택해 주세요.</p></div>;
 
@@ -169,7 +170,7 @@ function ReviewWritePage({ partner }: { partner: boolean }) {
             <option value="">시술을 선택해 주세요</option>
             {treatmentOptions.map((option) => <option key={option.id} value={option.id}>{option.title}</option>)}
           </select>
-          {treatmentOptions.length === 0 && <p className="mt-2 text-[14px] text-[#8B95A1]">등록된 시술이 없어요. 상품을 등록한 뒤 리뷰를 작성해 주세요.</p>}
+          {treatmentOptions.length === 0 && <p className="mt-2 text-[14px] text-[#8B95A1]">{partner ? '승인된 시술이 없어요. 상품이 승인되면 리뷰를 작성할 수 있어요.' : '등록된 시술이 없어요. 상품을 등록한 뒤 리뷰를 작성해 주세요.'}</p>}
         </Section>
         {/* 상품 요약 줄 — 예약 카드 결 */}
         <div className="qd-a-item px-5 pt-2 pb-6" style={{ animationDelay: '.05s' }}>

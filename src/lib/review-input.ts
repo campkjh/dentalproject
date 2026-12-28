@@ -1,6 +1,7 @@
 import { z } from 'zod';
+import { isOwnBlobUrl } from './blob-url';
 
-const image = z.string().url().refine((url) => /^https:\/\//.test(url), '사진을 다시 업로드해주세요.').nullish();
+const image = z.string().refine((url) => isOwnBlobUrl(url, ['review-images', 'images']), '사진을 다시 업로드해주세요.').nullish();
 export const reviewInput = z.object({
   rating: z.number().int().min(1).max(5),
   content: z.string().trim().min(50, '리뷰는 최소 50자 이상 작성해주세요.').max(2000),

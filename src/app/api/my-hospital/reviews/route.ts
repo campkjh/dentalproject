@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { createClient, createAdminClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/server';
 import { getOwnedHospital } from '@/lib/owned-hospital';
 import { reviewInput, initialReviewLimitError } from '@/lib/review-input';
 import { identityRequiredResponse } from '@/lib/identity';
@@ -13,20 +13,21 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: 'reviewId, hidden 필드가 필요합니다.' }, { status: 400 });
   }
 
+  // 관리자가 신고를 보고 숨긴 리뷰와 구분되지 않아서, 다시 공개하는 것은 관리자만 한다
+  if (!hidden) return NextResponse.json({ error: '숨긴 리뷰를 다시 공개하려면 고객센터로 문의해 주세요.' }, { status: 403 });
+
   // 요청자가 해당 리뷰의 병원 오너인지 확인
-  const sb = await createClient();
   const { hospital, error: ownedError } = await getOwnedHospital({ ownerOnly: true });
   if (ownedError) return ownedError;
 
-  // 리뷰가 해당 병원 것인지 확인
-  const { data: review } = await sb
+  // 리뷰가 해당 병원 것인지 확인 (이미 숨긴 리뷰는 로그인 권한으로 읽히지 않는다)
+  const admin = await createAdminClient();
+  const { data: review } = await admin
     .from('reviews').select('hospital_id').eq('id', reviewId).maybeSingle();
   if (!review || review.hospital_id !== hospital.id) {
     return NextResponse.json({ error: '해당 리뷰를 찾을 수 없습니다.' }, { status: 404 });
   }
 
-  // admin client로 hidden 컬럼 업데이트 (RLS: author만 수정 가능 → 우회)
-  const admin = await createAdminClient();
   const { error } = await admin.from('reviews').update({ hidden }).eq('id', reviewId);
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
 
@@ -48,7 +49,7 @@ export async function POST(req: NextRequest) {
   if (productError || !product || product.status === 'removed') return NextResponse.json({ error: '내 병원에 등록된 시술을 선택해주세요.' }, { status: 400 });
   if (product.approval_status !== 'approved') return NextResponse.json({ error: '승인된 시술에만 리뷰를 등록할 수 있어요.' }, { status: 403 });
   if (body.doctorId) {
-    const { data: doctor } = await admin.from('doctors').select('id').eq('id', body.doctorId).eq('hospital_id', hospital.id).maybeSingle();
+    const { data: doctor } = await admin.from('doctors').select('id').eq('id', body.doctorId).eq('hospital_id', hospital.id).eq('member_status', 'active').eq('is_active', true).maybeSingle();
     if (!doctor) return NextResponse.json({ error: '내 병원의 의사를 선택해주세요.' }, { status: 400 });
   }
   const [{ data: row, error: hospitalError }, { data: existing, error: countError }] = await Promise.all([

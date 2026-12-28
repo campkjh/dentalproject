@@ -35,6 +35,11 @@ test('비밀 답글은 볼 수 없는 원댓글 작성자에게 알리지 않는
   assert.ok(messages.every(n => !n.content.includes('commenter')));
 });
 
+test('비밀 댓글에 단 비밀 답글은 그 댓글을 쓴 사람에게도 알린다', () => {
+  const messages = communityCommentNotifications({ ...event, actorId: 'writer', secret: true, parentSecret: true, parentAuthorId: 'parent' });
+  assert.deepEqual(messages.map(n => n.user_id), ['parent']);
+});
+
 test('재시도는 같은 알림 ID를 사용하고 수신자·댓글이 다르면 별도 ID를 사용한다', () => {
   const message = communityCommentNotifications(event)[0];
   assert.match(message.id, /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-8[0-9a-f]{3}-[0-9a-f]{12}$/);
