@@ -10,10 +10,6 @@ export async function getCommunityViewer(sb: SupabaseClient): Promise<CommunityV
   return { id: user.id, doctor: Boolean(data?.is_doctor || data?.is_admin) };
 }
 
-export async function viewerCanSeeDoctorBoards(sb: SupabaseClient): Promise<boolean> {
-  return (await getCommunityViewer(sb)).doctor;
-}
-
 /** is_secret 칸이 아직 DB 에 없을 때(0019 미적용) 나는 오류인지 */
 export function isMissingSecretColumn(error: { code?: string; message?: string } | null | undefined) {
   return Boolean(error && (error.code === '42703' || error.code === 'PGRST204' || /is_secret/.test(error.message ?? '')));

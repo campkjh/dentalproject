@@ -1,4 +1,5 @@
 import { isBookingMethods } from '@/lib/booking-methods';
+import { isOwnBlobUrl } from '@/lib/blob-url';
 import { parseHospitalPaymentSettings } from '@/lib/hospital-payment-settings';
 import { writeNotifications } from '@/lib/push/delivery';
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -138,14 +139,18 @@ export async function POST(req: NextRequest) {
   const licenseImage = cleanString(doctorInfo.licenseImage);
   const certificationImage = cleanString(doctorInfo.certificationImage);
   // 서류 이미지 URL 은 공개 표 doctors(certifications)에 넣지 않는다 — 아래 saveDoctorDocuments 로 서버 전용 표에 둔다.
-  // 병원장·관리자 화면이 링크로 여는 값이라 https 주소만 받는다.
-  const isHttpsUrl = (value: string) => /^https:\/\/\S+$/i.test(value);
+  // 병원장·관리자 화면이 링크로 여는 값이라 신청 화면이 올린 우리 저장소 파일만 받는다.
+  const isUploadedDocument = (value: string) => isOwnBlobUrl(value, ['hospital-docs']);
   const doctorDocuments: DoctorDocument[] = [
-    ...(isHttpsUrl(licenseImage) ? [{ kind: 'license' as const, url: licenseImage }] : []),
-    ...(isHttpsUrl(certificationImage) && certificationImage !== licenseImage
+    ...(isUploadedDocument(licenseImage) ? [{ kind: 'license' as const, url: licenseImage }] : []),
+    ...(isUploadedDocument(certificationImage) && certificationImage !== licenseImage
       ? [{ kind: 'specialist' as const, url: certificationImage }]
       : []),
   ];
+
+  if (profileImage && !isOwnBlobUrl(profileImage, ['doctor-profiles', 'images'])) {
+    return NextResponse.json({ error: '프로필 사진을 다시 첨부해 주세요.' }, { status: 400 });
+  }
 
   if (registerType === 'doctor') {
     const hospitalId = cleanString(doctorInfo.hospitalId);
@@ -153,7 +158,7 @@ export async function POST(req: NextRequest) {
     if (!doctorName) return NextResponse.json({ error: '원장 이름을 입력해 주세요.' }, { status: 400 });
     if (!profileImage) return NextResponse.json({ error: '프로필 사진을 첨부해 주세요.' }, { status: 400 });
     if (!licenseImage) return NextResponse.json({ error: '의사면허 이미지를 첨부해 주세요.' }, { status: 400 });
-    if (!isHttpsUrl(licenseImage)) return NextResponse.json({ error: '의사면허 이미지를 다시 첨부해 주세요.' }, { status: 400 });
+    if (!isUploadedDocument(licenseImage)) return NextResponse.json({ error: '의사면허 이미지를 다시 첨부해 주세요.' }, { status: 400 });
 
     const { data: hospital } = await admin
       .from('hospitals')
@@ -236,13 +241,13 @@ export async function POST(req: NextRequest) {
   if (!ownerName) return NextResponse.json({ error: '대표자명을 입력해 주세요.' }, { status: 400 });
   if (!doctorName) return NextResponse.json({ error: '병원장 이름을 입력해 주세요.' }, { status: 400 });
 
-  // 관리자 화면이 링크로 여는 값이라 업로드가 돌려준 https 주소만 남긴다
+  // 관리자 화면이 링크로 여는 값이라 우리 저장소에 올린 파일만 남긴다
   const submittedDocs: Record<string, string> =
     body.documents && typeof body.documents === 'object' && !Array.isArray(body.documents)
       ? Object.fromEntries(
           Object.entries(body.documents as Record<string, unknown>)
             .map(([title, value]) => [title, cleanString(value)] as const)
-            .filter(([, value]) => isHttpsUrl(value))
+            .filter(([, value]) => isUploadedDocument(value))
         )
       : {};
   const missingDocs = REQUIRED_HOSPITAL_DOCS.filter((title) => !cleanString(submittedDocs[title]));

@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
-import { communityPostFromRow, isDoctorOnlyBoard, type CommunityPostRow } from '@/lib/community';
-import { canSeeSecretPost, getCommunityViewer, isMissingSecretColumn } from '@/lib/community-viewer';
+import { createAdminClient, createClient } from '@/lib/supabase/server';
+import { loadCommunityPosts } from '@/lib/community-posts';
+import { getCommunityViewer } from '@/lib/community-viewer';
 
 // 커뮤니티 글 포켓(261101) — 상품 포켓(/api/wishlist)과 같은 결. 표 = post_pockets(0021).
 //  · GET = 내가 담은 글(최근 담은 순). 지금 볼 수 없는 글(의사 라운지·남의 비밀글)은 /api/posts 와 같은 판정으로 뺀다.
@@ -43,24 +43,8 @@ export async function GET() {
     if (ids.length === 0) return NextResponse.json({ posts: [] }, { headers });
 
     const viewer = await getCommunityViewer(sb);
-    const run = (secretColumn: boolean) => sb
-      .from('posts')
-      .select(
-        `id, board_type, title, content, author_id, view_count, like_count, comment_count,
-         tags, has_answer, answer_count, is_anonymous, anonymous_id, image_url,${secretColumn ? ' is_secret,' : ''}
-         thumbnail_url, created_at, author:profiles!posts_author_id_fkey(name, is_doctor, profile_image)`
-      )
-      .in('id', ids);
-    let { data, error: postsError } = await run(true);
-    if (isMissingSecretColumn(postsError)) ({ data, error: postsError } = await run(false)); // 0019 적용 전
-    if (postsError) return NextResponse.json({ error: postsError.message }, { status: 500, headers });
-
-    const rows = new Map(((data as unknown as CommunityPostRow[]) ?? []).map((row) => [row.id, row]));
-    const posts = ids
-      .map((id) => rows.get(id))
-      .filter((row): row is CommunityPostRow => Boolean(row))
-      .filter((row) => (viewer.doctor || !isDoctorOnlyBoard(row.board_type)) && canSeeSecretPost(row, viewer))
-      .map(communityPostFromRow);
+    const found = new Map((await loadCommunityPosts(await createAdminClient(), viewer, { ids, limit: ids.length })).map((post) => [post.id, post]));
+    const posts = ids.flatMap((id) => found.get(id) ?? []); // 담은 순서대로
     return NextResponse.json({ posts }, { headers });
   } catch {
     return NextResponse.json({ error: '포켓에 담은 글을 불러오지 못했습니다.' }, { status: 500, headers });

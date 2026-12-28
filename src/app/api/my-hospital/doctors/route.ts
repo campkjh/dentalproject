@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { isOwnBlobUrl } from '@/lib/blob-url';
 import { createAdminClient } from '@/lib/supabase/server';
 import { getOwnedHospital } from '@/lib/owned-hospital';
 import { sanitizeCareers } from '@/lib/doctor-careers';
@@ -14,6 +15,9 @@ export async function POST(req: NextRequest) {
   const body = await req.json();
   const { hospital, error: ownedError } = await getOwnedHospital({ ownerOnly: true });
   if (ownedError) return ownedError;
+  if (body.profileImage && !isOwnBlobUrl(body.profileImage, ['doctor-profiles', 'images'])) {
+    return NextResponse.json({ error: '프로필 사진을 다시 첨부해 주세요.' }, { status: 400 });
+  }
 
   const admin = await createAdminClient();
   const insertPayload = {

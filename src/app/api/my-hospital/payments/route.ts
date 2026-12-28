@@ -17,7 +17,8 @@ export async function GET() {
   await cancelExpiredPendingReservations(admin, { hospitalId: hospital.id });
   await completePastConfirmedReservations(admin, { hospitalId: hospital.id });
 
-  const { data, error } = await sb
+  // 내 병원인지 위에서 확인했다 — 고객 이름은 서버 권한으로만 읽힌다(0034)
+  const { data, error } = await admin
     .from('reservations')
     .select(
       `id, status, amount, payment_type, payment_method, customer_name, created_at, visit_at,

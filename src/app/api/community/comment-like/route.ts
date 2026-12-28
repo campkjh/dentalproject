@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { cookies } from 'next/headers';
 import { createServerClient } from '@supabase/ssr';
+import { createAdminClient } from '@/lib/supabase/server';
 import { pickCustomerProfileAvatarBySeed } from '@/lib/customer-profile-avatars';
 
 export const dynamic = 'force-dynamic';
@@ -50,7 +51,7 @@ export async function POST(req: NextRequest) {
       liked = true;
     }
 
-    const { data: comment } = await sb.from('comments').select('like_count').eq('id', commentId).maybeSingle();
+    const { data: comment } = await (await createAdminClient()).from('comments').select('like_count').eq('id', commentId).maybeSingle();
 
     return NextResponse.json({ liked, count: comment?.like_count ?? 0 });
   } catch (e: any) {

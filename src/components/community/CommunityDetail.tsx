@@ -47,7 +47,8 @@ export default function CommunityDetail({ postId, commentsOnly = false, onClose,
   const [commentsError, setCommentsError] = useState('');
   const [text, setText] = useState('');
   const [reply, setReply] = useState<CommunityComment | null>(null);
-  const [secret, setSecret] = useState(false); // 비밀 댓글 — 글쓴이와 나만
+  const [secretOn, setSecret] = useState(false); // 비밀 댓글 — 글쓴이와 나만
+  const secret = secretOn || Boolean(reply?.isSecret); // 비밀 댓글에 단 답글은 늘 비밀
   const [sending, setSending] = useState(false);
   const [retry, setRetry] = useState(0);
   const [sort, setSort] = useState<CommentSort>('oldest');
@@ -243,7 +244,7 @@ export default function CommunityDetail({ postId, commentsOnly = false, onClose,
     <Avatar src={user?.profileImage} seed={user?.id} role={user?.isDoctor ? 'doctor' : 'user'} size={40} />
     <div className={styles.bar} data-secret={secret || undefined}>
       <button type="button" className={styles.secretToggle} aria-pressed={secret} aria-label={secret ? '비밀 댓글 끄기' : '비밀 댓글로 쓰기'} title="비밀 댓글"
-        onClick={() => { if (!user) { showToast('로그인이 필요합니다.'); return; } setSecret(v => { if (!v) showToast('비밀 댓글은 글쓴이와 나만 볼 수 있어요'); return !v; }); }}><LockGlyph size={18} /></button>
+        onClick={() => { if (!user) { showToast('로그인이 필요합니다.'); return; } if (reply?.isSecret) { showToast('비밀 댓글의 답글은 비밀로 남겨져요'); return; } setSecret(v => { if (!v) showToast('비밀 댓글은 글쓴이와 나만 볼 수 있어요'); return !v; }); }}><LockGlyph size={18} /></button>
       {reply && <button type="button" className={styles.mention} onClick={() => setReply(null)} aria-label={`${reply.isAnonymous ? '익명' : reply.authorName}님 답글 취소`}>@{reply.isAnonymous ? '익명' : reply.authorName}</button>}
       <input ref={input} className={styles.input} value={text} onChange={e => setText(e.target.value)} maxLength={5000} disabled={sending}
         placeholder={reply ? '' : !user ? '로그인하고 이야기를 나눠보세요' : secret ? '비밀 댓글 · 글쓴이와 나만 봐요' : '댓글로 의견을 남겨보세요'} enterKeyHint="send" aria-label={reply ? '답글 내용' : '댓글 내용'} />

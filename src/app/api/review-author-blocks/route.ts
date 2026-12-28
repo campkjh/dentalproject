@@ -1,9 +1,11 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
+import { createAdminClient, createClient } from '@/lib/supabase/server';
 export async function GET(){
  const sb=await createClient(); const {data:{user}}=await sb.auth.getUser();
  if(!user) return NextResponse.json({error:'로그인이 필요합니다.'},{status:401});
- const {data,error}=await sb.from('review_author_blocks').select('blocked_user_id,author:profiles!review_author_blocks_blocked_user_id_fkey(name)').eq('user_id',user.id).order('created_at',{ascending:false});
+ // 내 차단 목록만 고른다 — 회원 이름은 서버 권한으로만 읽힌다(0034)
+ const admin=await createAdminClient();
+ const {data,error}=await admin.from('review_author_blocks').select('blocked_user_id,author:profiles!review_author_blocks_blocked_user_id_fkey(name)').eq('user_id',user.id).order('created_at',{ascending:false});
  if(error) return NextResponse.json({error:'차단 목록을 불러오지 못했습니다.'},{status:500});
  return NextResponse.json({blocks:data??[]},{headers:{'Cache-Control':'private, no-store'}});
 }

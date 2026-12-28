@@ -21,7 +21,7 @@ function loginEmail(idOrEmail: string) {
 }
 
 const ERRORS: Record<string, string> = {
-  'Invalid login credentials': '아이디 또는 비밀번호가 맞지 않아요.',
+  'Invalid login credentials': '아이디 또는 비밀번호가 맞지 않아요. 카카오나 애플로 로그인한 적이 있다면 마이닥 로그인 화면에서 들어와 주세요.',
   'Email not confirmed': '이메일 인증이 아직 안 된 계정이에요.',
   'Supabase not configured': '서버 설정이 끝나지 않았어요. 잠시 뒤 다시 시도해 주세요.',
 };

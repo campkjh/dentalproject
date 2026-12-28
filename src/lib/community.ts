@@ -44,6 +44,8 @@ export function postInCategory(post: Pick<Post, 'boardType' | 'tags' | 'authorTi
   if (post.tags.includes(category)) return true;
   return category === '시술질문' && !post.tags.some(t => communityTopicTags.includes(t));
 }
+// 글에 붙일 수 있는 사진이 올라가는 폴더(/api/upload)
+export const COMMUNITY_IMAGE_FOLDERS = ['community-posts', 'images'];
 export const communityBoards = [
   { value: 'question', label: '의사에게 질문', icon: '/icons/community-doctor-board-v2.svg' },
   { value: 'free', label: '자유익명게시판', icon: '/icons/nav-community.svg' },
@@ -77,10 +79,15 @@ export function communityCommentCount(row: Pick<CommunityPostRow, 'comments' | '
   return row.comments?.[0]?.count ?? row.comment_count ?? 0;
 }
 
-export function communityPostFromRow(p: CommunityPostRow): Post {
+/** 화면에 내려 줄 작성자 id — 익명이면 본인에게만 준다(id 로 회원 이름을 찾을 수 있다). 그 밖에는 빈 값 */
+export function visibleAuthorId(row: Pick<CommunityPostRow, 'author_id' | 'is_anonymous'>, viewerId: string | null) {
+  return row.is_anonymous && row.author_id !== viewerId ? '' : row.author_id;
+}
+
+export function communityPostFromRow(p: CommunityPostRow, viewerId: string | null = null): Post {
   return {
     id: p.id, boardType: p.board_type, title: p.title, content: p.content,
-    authorId: p.author_id,
+    authorId: visibleAuthorId(p, viewerId),
     authorName: p.is_anonymous ? '익명' : p.author?.name || '익명',
     authorTitle: !p.is_anonymous && p.author?.is_doctor ? '의사' : undefined,
     authorProfileImage: p.is_anonymous ? undefined : p.author?.profile_image,

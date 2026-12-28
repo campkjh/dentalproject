@@ -11,21 +11,21 @@ test('사진 한 장 모드에서는 편집된 한 장만 업로드하고 비활
 });
 
 test('사진 한 장을 기존 리뷰 이미지 필드에 보존하고 텍스트 리뷰도 허용한다', () => {
-  const parsed = reviewInput.parse({ ...base, afterImage: 'https://example.com/edited.jpg' });
-  assert.equal(parsed.afterImage, 'https://example.com/edited.jpg');
+  const parsed = reviewInput.parse({ ...base, afterImage: 'https://4ipmgcqyzk6ysqa7.public.blob.vercel-storage.com/review-images/edited.jpg' });
+  assert.equal(parsed.afterImage, 'https://4ipmgcqyzk6ysqa7.public.blob.vercel-storage.com/review-images/edited.jpg');
   assert.equal(parsed.beforeImage, undefined);
   assert.equal(reviewInput.safeParse(base).success, true);
 });
 
 test('전후 비교 사진과 날짜·비용을 보존한다', () => {
-  const parsed = reviewInput.parse({ ...base, beforeImage: 'https://example.com/before.jpg', afterImage: 'https://example.com/after.jpg', treatmentDate: '2026-11-03', totalCost: 120000 });
+  const parsed = reviewInput.parse({ ...base, beforeImage: 'https://4ipmgcqyzk6ysqa7.public.blob.vercel-storage.com/review-images/before.jpg', afterImage: 'https://4ipmgcqyzk6ysqa7.public.blob.vercel-storage.com/review-images/after.jpg', treatmentDate: '2026-11-03', totalCost: 120000 });
   assert.equal(parsed.treatmentDate, '2026-11-03');
   assert.equal(parsed.totalCost, 120000);
   assert.ok(parsed.beforeImage && parsed.afterImage);
 });
 
 test('업로드되지 않은 원본 데이터·잘못된 날짜·별점·빈 리뷰는 저장하지 않는다', () => {
-  for (const patch of [{ afterImage: 'data:image/jpeg;base64,original' }, { afterImage: 'javascript:alert(1)' }, { treatmentDate: '1달 전' }, { treatmentDate: '2026-02-31' }, { rating: 0 }, { content: ' '.repeat(100) }, { totalCost: -1 }]) {
+  for (const patch of [{ afterImage: 'data:image/jpeg;base64,original' }, { beforeImage: 'https://example.com/review-images/a.jpg' }, { afterImage: 'javascript:alert(1)' }, { treatmentDate: '1달 전' }, { treatmentDate: '2026-02-31' }, { rating: 0 }, { content: ' '.repeat(100) }, { totalCost: -1 }]) {
     assert.equal(reviewInput.safeParse({ ...base, ...patch }).success, false, JSON.stringify(patch));
   }
 });
