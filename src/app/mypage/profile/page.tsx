@@ -90,7 +90,8 @@ export default function ProfilePage() {
     if (f.size > 5 * 1024 * 1024) { showToast('5MB 이하 이미지만 등록할 수 있습니다.'); return; }
 
     // 미리보기 즉시 표시
-    const previousImage = user?.profileImage;
+    // 앞서 고른 사진이 아직 올라가는 중이면 임시 미리보기 주소라 되돌릴 수 없다
+    const previousImage = user?.profileImage?.startsWith('blob:') ? undefined : user?.profileImage;
     const previewUrl = URL.createObjectURL(f);
     updateUser({ profileImage: previewUrl });
 
@@ -107,7 +108,8 @@ export default function ProfilePage() {
       showToast('프로필 사진이 변경되었습니다.');
     } catch {
       showToast('사진 업로드에 실패했습니다.');
-      updateUser({ profileImage: previousImage });
+      // 그 사이 다른 사진이 저장됐으면 그 사진을 그대로 둔다
+      if (useStore.getState().user?.profileImage === previewUrl) updateUser({ profileImage: previousImage });
     } finally {
       URL.revokeObjectURL(previewUrl);
       setUploadingPhoto(false);

@@ -209,7 +209,8 @@ export default function PartnerHospitalInfoPage() {
 
   /* ── 대문사진 삭제 ── */
   const handleCoverDelete = async (idx: number) => {
-    const next = (hospital?.cover_images ?? []).filter((_, i) => i !== idx);
+    // 화면에 보이는 목록(쓸 수 있는 사진만)에서의 순서다
+    const next = (hospital?.cover_images ?? []).filter(usableImage).filter((_, i) => i !== idx);
     try {
       await patchHospitalAPI({ coverImages: next });
       patchLocalHospital((prev) => prev ? { ...prev, cover_images: next } : prev);
