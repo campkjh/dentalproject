@@ -129,7 +129,7 @@ const { signInWithOAuth, signOut } = useSession();
    - **인증결과URL**: `checkout-service.prod.iamport.co` (포트원 안내값)
 3. **포트원 채널 추가** — 포트원 콘솔 > 결제 연동 > 연동 정보 > 채널 관리에서 **실연동**으로 NHN KCP 채널을 추가하고 채널 속성을 **'본인인증'**으로 고릅니다. MID와 2번의 가맹점 인증키를 넣고 만들어진 채널 키(`channel-key-…`)를 복사합니다. 같은 콘솔의 식별코드·API Keys > V2 API에서 Store ID와 V2 Secret도 확인합니다. (실연동(`LIVE`) 채널로 끝난 인증만 받습니다. 테스트 채널은 운영과 다른 DB를 쓰는 로컬·프리뷰에서 `IDENTITY_ALLOW_TEST_CHANNEL=true`일 때만 허용되고, 운영(Vercel `VERCEL_ENV=production`, 또는 Vercel 밖에서 `VERCEL_ENV` 없이 `NODE_ENV=production`으로 실행)에서는 이 값과 상관없이 거부합니다. 포트원 조회 결과에 채널 키가 없거나 `NEXT_PUBLIC_PORTONE_IDV_CHANNEL_KEY`와 다르거나 채널 종류가 없으면 인증을 받지 않습니다.)
 4. **Vercel 환경변수 + 재배포** — `PORTONE_API_SECRET`, `NEXT_PUBLIC_PORTONE_STORE_ID`, `NEXT_PUBLIC_PORTONE_IDV_CHANNEL_KEY`를 넣고 `IDENTITY_VERIFICATION_REQUIRED`는 아직 `false`로 둔 채 재배포합니다. `NEXT_PUBLIC_*`은 빌드 때 번들에 들어가므로 값을 넣거나 바꾸면 반드시 재배포해야 합니다. V2 Secret은 만료일이 있으니 만료일을 일정에 적어 두세요.
-5. **DB 마이그레이션** — `0023_identity_verifications.sql`(인증 결과 테이블)과 `0032_protect_profile_privileges.sql`(의사·관리자 면제의 전제인 권한 컬럼 보호 트리거)이 적용돼 있어야 합니다. 운영 DB에는 0032가 이미 적용돼 있으니 0023만 확인하면 됩니다. 새 DB라면 위 '3. 스키마 적용'대로 migrations 전체를 순서대로 실행합니다.
+5. **DB 마이그레이션** — `0023_identity_verifications.sql`(인증 결과 테이블)과 `0032_protect_profile_privileges.sql`(관리자 면제와 병원 계정 구분의 전제인 권한 컬럼 보호 트리거)이 적용돼 있어야 합니다. 운영 DB에는 0032가 이미 적용돼 있으니 0023만 확인하면 됩니다. 새 DB라면 위 '3. 스키마 적용'대로 migrations 전체를 순서대로 실행합니다.
 6. **실기기 E2E** — `REQUIRED=false` 상태에서도 로그인 후 `/verify-identity?next=/mypage`처럼 `next`를 붙여 직접 열면 인증할 수 있습니다(완료 후 `next` 경로로 돌아가는지도 같이 확인). 아래 4개 환경 × 4개 시나리오를 모두 확인합니다.
 
    | 환경 | 성인 | 취소 | 중복 명의 | 다른 계정 링크 |
@@ -145,6 +145,7 @@ const { signInWithOAuth, signOut } = useSession();
    - **다른 계정 링크**: A 계정이 인증을 마치고 돌아온 주소(`?identityVerificationId=…`)를 B 계정·다른 기기에서 열기 → '본인인증을 다시 시작해 주세요', B에는 저장되지 않음.
    - 만 19세 미만은 실기기로 확인하기 어려우니 만 나이 계산을 단위 테스트(`tests/identity-shared.test.ts`)로 확인합니다. E2E로 생긴 `identity_verifications` 행은 끝나고 정리하세요(남겨 두면 테스터 명의가 테스트 계정에 묶여 본인 계정으로 인증할 때 '중복 명의'가 됩니다).
 7. **켜기** — 켜기 전에 운영에서 실제 인증을 한 번 끝까지 해 보고, Vercel 로그에 `[identity] 채널 확인 실패`·`[identity] 채널 종류 거부`가 없는지 확인합니다(포트원 응답에 채널 키·종류가 빠지면 모든 인증이 거부되므로). 그다음 Vercel에서 `IDENTITY_VERIFICATION_REQUIRED=true`로 바꾸고 재배포합니다. 의사·관리자·승인된 병원 운영자 계정은 인증을 요구받지 않습니다. 문제가 생기면 `false`로 되돌리고 재배포하면 인증 없이 동작합니다. 켜면 이미 가입한 회원도 앱이나 웹을 열 때 인증 화면으로 갑니다(예약 내역·결제 결과·고객센터는 인증 전에도 열립니다).
+   - **병원 계정**: 승인된 병원의 운영자와 소속 의사도 병원 화면(`/partner`)을 열면 인증해야 합니다. 고객 계정은 한 사람이 한 계정만 인증할 수 있지만, 병원 계정은 고객 계정에서 이미 인증한 사람도 인증할 수 있습니다(`hashHospitalCi`). 병원을 나가 고객이 된 계정은 고객으로 다시 인증해야 합니다. 입점 심사 중인 계정은 `/partner`에서 심사 상태를 볼 수 있고, 고객 화면에서는 인증을 요구합니다. 관리자는 면제입니다.
    - **스토어 심사용 계정**: App Store·Play에 고객 계정을 심사용으로 등록했다면 그 계정의 사용자 ID를 `IDENTITY_EXEMPT_USER_IDS`에 넣습니다(심사자는 한국 휴대폰으로 인증할 수 없습니다).
 8. **예전 안드로이드 앱 유예 끝내기** — UA 끝에 버전 없이 ` DentalApp`만 붙는 예전 안드로이드 앱(Play 1.0.4 이하)은 인증 창이 외부 브라우저로 나가 끝낼 수 없어서 인증을 요구하지 않습니다(`isLegacyAndroidAppUA`). UA는 위조할 수 있으므로 임시 조치입니다. ` DentalApp/<버전>`을 붙이는 새 앱이 Play에 충분히 퍼지면 `IDENTITY_ENFORCE_LEGACY_ANDROID=true`로 바꾸고 재배포합니다.
 

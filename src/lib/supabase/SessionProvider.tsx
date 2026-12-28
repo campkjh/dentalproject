@@ -322,7 +322,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
           // 새로 로그인한 의사(네이티브 카카오·애플 등 화면 이동 없는 로그인) — 고객 화면에 남지 말고 곧장 의사 홈으로
           if (!mounted || hasExistingSession || event !== 'SIGNED_IN' || isAdmin || !isDoctor) return;
           const path = window.location.pathname;
-          if (path.startsWith('/partner') || path.startsWith('/admin') || path.startsWith('/login') || path.startsWith('/hospital/register')) return;
+          if (path.startsWith('/partner') || path.startsWith('/admin') || path.startsWith('/login') || path.startsWith('/hospital/register') || path.startsWith('/verify-identity')) return;
           router.replace('/partner');
         });
       }, 0);

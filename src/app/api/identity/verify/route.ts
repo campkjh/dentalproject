@@ -2,9 +2,12 @@ import { NextResponse, type NextRequest } from 'next/server';
 import {
   IDV_PENDING_COOKIE,
   IDV_PENDING_COOKIE_PATH,
+  IdentityLookupError,
   MIN_AGE,
   fetchIdentityVerification,
   hashCi,
+  hashHospitalCi,
+  isHospitalAccount,
   koreanAge,
   verifyPendingCookie,
 } from '@/lib/identity';
@@ -68,7 +71,17 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const ciHash = hashCi(c.ci);
+  // 병원 계정은 고객 계정과 명의가 겹쳐도 된다(원장·의사가 고객 계정에서 이미 인증한 경우) — 중복 확인은 고객 계정끼리만 한다
+  let hospitalAccount: boolean;
+  try {
+    hospitalAccount = await isHospitalAccount(admin, user.id);
+  } catch (error) {
+    if (!(error instanceof IdentityLookupError)) throw error;
+    return NextResponse.json({ error: SAVE_FAILED }, { status: 500 });
+  }
+  const customerHash = hashCi(c.ci);
+  const hospitalHash = hashHospitalCi(c.ci, user.id);
+  const ciHash = hospitalAccount ? hospitalHash : customerHash;
 
   const [existingRes, ownRes] = await Promise.all([
     // 같은 사람이 다른 계정으로 이미 인증했는지
@@ -90,7 +103,8 @@ export async function POST(req: NextRequest) {
       )
     );
   }
-  if (own && own.ci_hash !== ciHash) {
+  // 고객으로 인증한 뒤 병원 계정이 됐거나 그 반대여도 같은 사람이면 같은 명의다
+  if (own && own.ci_hash !== customerHash && own.ci_hash !== hospitalHash) {
     return clearPending(
       NextResponse.json(
         { error: '이 계정은 이미 다른 명의로 본인인증을 마쳤어요.', code: 'DIFFERENT_PERSON' },
@@ -108,9 +122,10 @@ export async function POST(req: NextRequest) {
     portone_verification_id: identityVerificationId,
     verified_at: new Date().toISOString(),
   };
-  // 처음이면 insert(동시 요청은 PK·unique 충돌 23505로 막힌다), 재인증이면 같은 명의일 때만 갱신
+  // 처음이면 insert(동시 요청은 PK·unique 충돌 23505로 막힌다), 재인증이면 같은 명의일 때만 갱신.
+  // 병원을 나가 고객이 된 계정이 다시 인증하면 병원용 기록을 고객용으로 바꾼다(고객용 기록은 병원 계정이 돼도 그대로 둔다)
   const { error, data: updated } = own
-    ? await admin.from('identity_verifications').update(row).eq('user_id', user.id).eq('ci_hash', ciHash).select('user_id')
+    ? await admin.from('identity_verifications').update({ ...row, ci_hash: hospitalAccount ? own.ci_hash : customerHash }).eq('user_id', user.id).eq('ci_hash', own.ci_hash).select('user_id')
     : await admin.from('identity_verifications').insert({ user_id: user.id, ci_hash: ciHash, ...row }).select('user_id');
   if (error || !updated?.length) {
     const dup = error?.code === '23505';
