@@ -7,6 +7,9 @@ const LEGACY_PRODUCT_IMAGE_MAP: Record<string, string> = {
   '/images/product6.jpg': '/partner-template/reservation-1.png',
 };
 
+// 예전 예시 데이터의 병원 사진 — 파일이 없다. 사진이 없는 것으로 보고 기본 그림을 쓰게 한다
+const MISSING_HOSPITAL_IMAGE = /^\/images\/hospital[^/]*\.jpe?g$/i;
+
 const DETAIL_IMAGE_TAG_PREFIX = '__detail_image_url:';
 const DEFAULT_HOSPITAL_IMAGE = '/partner-template/nav-hospital.svg';
 export const DEFAULT_DOCTOR_IMAGE = '/profile-avatars/doctor.png';
@@ -30,6 +33,7 @@ export function normalizeProductImageUrl(value?: string | null) {
   const withSlash = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
   const mapped = LEGACY_PRODUCT_IMAGE_MAP[withSlash.toLowerCase()];
   if (mapped) return mapped;
+  if (MISSING_HOSPITAL_IMAGE.test(withSlash)) return undefined;
 
   if (
     trimmed.startsWith('http://') ||
@@ -71,7 +75,7 @@ export function resolveHospitalImageUrl(
   } | null
 ) {
   if (!hospital) return DEFAULT_HOSPITAL_IMAGE;
-  const cover = hospital.coverImages?.find(Boolean) ?? hospital.cover_images?.find(Boolean);
+  const cover = [...(hospital.coverImages ?? []), ...(hospital.cover_images ?? [])].find((url) => normalizeProductImageUrl(url));
   return normalizeProductImageUrl(hospital.logoUrl)
     ?? normalizeProductImageUrl(hospital.logo_url)
     ?? normalizeProductImageUrl(hospital.imageUrl)

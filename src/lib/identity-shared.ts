@@ -16,14 +16,19 @@ export function isIdentityVerificationId(value: unknown): value is string {
 }
 
 /**
- * 인증 후 돌아갈 경로. 같은 사이트 안의 경로만 허용한다.
- * '//evil.com', '/\evil.com' 처럼 브라우저가 다른 사이트로 해석하는 값과 제어문자는 막는다.
+ * 같은 사이트 안의 경로인지. '//evil.com', '/\evil.com' 처럼 브라우저가 다른 사이트로 해석하는 값은 막는다.
+ * 탭·줄바꿈은 브라우저가 지우고 읽어서('/<탭>/evil.com' → '//evil.com') 제어문자도 막는다.
  */
+export function isSameSitePath(path: unknown): path is string {
+  if (typeof path !== 'string' || !path.startsWith('/') || path.startsWith('//')) return false;
+  if (path.includes('\\') || /[\u0000-\u001F\u007F]/.test(path)) return false;
+  // '/.//evil.com' 처럼 점을 정리하고 나면 '//evil.com' 이 되는 값
+  return !new URL(path, 'https://site.invalid').pathname.startsWith('//');
+}
+
+/** 인증 후 돌아갈 경로. 같은 사이트 안의 경로만 허용한다. */
 export function safeNextPath(path: string | null | undefined): string {
-  if (!path || typeof path !== 'string') return '/';
-  if (!path.startsWith('/') || path.startsWith('//')) return '/';
-  if (path.includes('\\')) return '/';
-  if (/[\u0000-\u001F\u007F]/.test(path)) return '/';
+  if (!isSameSitePath(path)) return '/';
   if (path === '/verify-identity' || path.startsWith('/verify-identity?') || path.startsWith('/verify-identity/')) return '/';
   return path;
 }

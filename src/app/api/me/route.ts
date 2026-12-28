@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from 'next/server';
 import { attachScheduleHistory } from '@/lib/db/reservation-history';
+import { CUSTOMER_RESERVATION_SELECT } from '@/lib/db/reservations';
 import { cancelExpiredPendingReservations, completePastConfirmedReservations } from '@/lib/db/reservation-status';
 import { normalizeProductImageUrl } from '@/lib/images';
 import { OWN_PROFILE_COLUMNS } from '@/lib/own-profile';
@@ -29,11 +30,7 @@ export async function GET() {
       sb.from('recently_viewed').select('product_id, viewed_at').eq('user_id', user.id).order('viewed_at', { ascending: false }).limit(20),
       sb
         .from('reservations')
-        .select(
-	          `*, hospital:hospitals (id, slug, name, address, phone, location, logo_url, cover_images),
-	              product:products (id, title, image_url),
-	              doctor:doctors (id, name, title, profile_image)`
-        )
+        .select(CUSTOMER_RESERVATION_SELECT)
         .eq('user_id', user.id)
         .order('reservation_at', { ascending: false }),
       sb.from('coupons').select('*').eq('user_id', user.id).order('created_at', { ascending: false }),

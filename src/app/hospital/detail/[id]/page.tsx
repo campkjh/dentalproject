@@ -14,7 +14,7 @@ import { openHospitalMap } from '@/lib/hospital-map';
 import NaverMap from '@/components/common/NaverMap';
 import { Reveal, StarRating, ReviewCommentRow, type ReviewRowData } from '@/components/detail/DetailKit';
 import { useStore } from '@/store';
-import { resolveHospitalImageUrl } from '@/lib/images';
+import { normalizeProductImageUrl, resolveHospitalImageUrl } from '@/lib/images';
 import { createClient, hasSupabaseEnv } from '@/lib/supabase/client';
 
 const WEEK_DAYS = [
@@ -70,7 +70,7 @@ export default function HospitalDetailPage() {
         .maybeSingle()
     ).then(({ data }) => {
       if (!data) return;
-      const imgs = (data.cover_images ?? []).filter((u: string) => u && !u.startsWith('data:'));
+      const imgs = (data.cover_images ?? []).filter((u: string) => normalizeProductImageUrl(u) && !u.startsWith('data:'));
       setLiveCoverImages(imgs.length > 0 ? imgs : null);
     }).catch(() => {});
   }, [hospital?.id]);

@@ -1,3 +1,5 @@
+import { isSameSitePath } from '@/lib/identity-shared';
+
 /**
  * 카카오 로그인 시작 — 로그인 페이지와 온보딩 로그인 시트가 같이 쓴다.
  *
@@ -36,7 +38,7 @@ export function startNativeKakaoLogin(onError: (message: string) => void): boole
 
 /** 로그인 뒤 돌아갈 경로 — 같은 사이트 안 경로만 받는다(//evil.com, /login 되돌이 막기) */
 export function safeNextPath(next: string | null | undefined): string | null {
-  if (!next || !next.startsWith('/') || next.startsWith('//') || next.startsWith('/\\')) return null;
+  if (!isSameSitePath(next)) return null;
   if (next === '/login' || next.startsWith('/login?') || next.startsWith('/login/')) return null;
   return next;
 }
