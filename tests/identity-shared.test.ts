@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import test from 'node:test';
-import { IDV_ID_PATTERN, MIN_AGE, isIdentityVerificationId, koreanAge, safeNextPath } from '../src/lib/identity-shared';
+import { IDV_ID_PATTERN, MIN_AGE, isIdentityVerificationId, isLegacyAndroidAppUA, isListedUserId, koreanAge, safeNextPath } from '../src/lib/identity-shared';
 
 /** 한국 시간 정오 — 날짜 경계에서 먼 시각 */
 function kstNoon(date: string) {
@@ -145,4 +145,25 @@ test('미래 날짜는 null, 오늘 태어났으면 0세', () => {
   assert.equal(koreanAge('2026-12-01', now), null); // 올해지만 아직 오지 않은 날
   assert.equal(koreanAge('2026-11-17', now), null);
   assert.equal(koreanAge('2026-11-16', now), 0);
+});
+
+test('버전 없는 안드로이드 앱 UA만 예전 앱으로 본다', () => {
+  const webview = 'Mozilla/5.0 (Linux; Android 16; SM-S901N Build/BP2A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/140.0.0.0 Mobile Safari/537.36';
+  assert.equal(isLegacyAndroidAppUA(`${webview} DentalApp`), true);
+  assert.equal(isLegacyAndroidAppUA(`${webview} DentalApp/26.12.28`), false);
+  assert.equal(isLegacyAndroidAppUA(webview), false);
+  assert.equal(isLegacyAndroidAppUA('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 MyDocApp/1.0'), false);
+  assert.equal(isLegacyAndroidAppUA('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) DentalApp'), false);
+  assert.equal(isLegacyAndroidAppUA(''), false);
+  assert.equal(isLegacyAndroidAppUA(null), false);
+});
+
+test('심사용 계정 목록은 정확히 일치하는 ID만 인정한다', () => {
+  const id = '11111111-2222-4333-8444-555555555555';
+  assert.equal(isListedUserId(id, id), true);
+  assert.equal(isListedUserId(` a , ${id.toUpperCase()} `, id), true);
+  assert.equal(isListedUserId(id, id.slice(0, -1)), false);
+  assert.equal(isListedUserId('', id), false);
+  assert.equal(isListedUserId(undefined, id), false);
+  assert.equal(isListedUserId(',,', ''), false);
 });
