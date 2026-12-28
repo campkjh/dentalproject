@@ -14,6 +14,7 @@ import { BillingEmpty, BillingHeader, TossIcon, formatKDay } from '@/components/
 import { useStore } from '@/store';
 import { Reservation } from '@/types';
 import { resolveProductImageUrl } from '@/lib/images';
+import { isAppPayment, unpaidBlockReason } from '@/lib/payment-state';
 
 type Status = Reservation['status'];
 type FilterKey = 'all' | 'paid' | 'pending' | 'cancelled';
@@ -48,6 +49,13 @@ const statusDot: Record<Status, string> = {
   cancelled: '#F04452',
 };
 
+/** 결제 내역은 예약 확정 여부가 아니라 실제 결제 여부로 묶는다. 결제 기록이 없는 예약(현장결제)은 예약 상태를 따른다. */
+function billingStatus(r: Reservation): Status {
+  if (r.status === 'pending' && r.paymentStatus === 'paid') return 'confirmed';
+  if (r.status === 'confirmed' && unpaidBlockReason({ payment_status: r.paymentStatus })) return 'pending';
+  return r.status;
+}
+
 function CalendarMini() {
   return (
     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="shrink-0">
@@ -66,7 +74,7 @@ export default function PaymentsPage() {
     reservations.forEach((r) => {
       (Object.keys(filterToStatus) as FilterKey[]).forEach((k) => {
         const target = filterToStatus[k];
-        if (target && target.includes(r.status)) c[k] += 1;
+        if (target && target.includes(billingStatus(r))) c[k] += 1;
       });
     });
     return c;
@@ -75,7 +83,7 @@ export default function PaymentsPage() {
   const filtered = useMemo(() => {
     const target = filterToStatus[filter];
     if (!target) return reservations;
-    return reservations.filter((r) => target.includes(r.status));
+    return reservations.filter((r) => target.includes(billingStatus(r)));
   }, [filter, reservations]);
 
   if (!isLoggedIn) {
@@ -120,7 +128,7 @@ export default function PaymentsPage() {
         <QdBody key={filter} className="space-y-3 px-5 pc:px-0">
           {filtered.map((payment, i) => {
             const productImage = resolveProductImageUrl(payment.productImage, payment.productId ?? payment.id);
-            const isApp = payment.paymentMethod === '앱결제';
+            const isApp = isAppPayment({ payment_type: payment.paymentType, payment_method: payment.paymentMethod });
             const paidOn = formatKDay(payment.date);
             const visitRaw = payment.reservationDate || payment.visitDate;
             // 방문 일정은 칸이 좁아 연도를 뺀다('10.30 (금) 오전 11:00')
@@ -136,7 +144,7 @@ export default function PaymentsPage() {
                 href={`/reservations/${payment.id}`}
                 image={productImage}
                 name={payment.productTitle || '시술 상품'}
-                badge={{ label: statusLabel[payment.status], dot: statusDot[payment.status] }}
+                badge={{ label: statusLabel[billingStatus(payment)], dot: statusDot[billingStatus(payment)] }}
                 meta={[
                   ...(paidOn ? [<span key="d" className="inline-flex items-center gap-1"><CalendarMini />{paidOn}</span>] : []),
                   payment.hospitalName || '병원',

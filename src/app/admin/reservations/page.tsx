@@ -9,6 +9,7 @@ import {
   AdminListCard, Toolbar, Count, TableFoot, LoadingRows, AdminModal,
 } from '@/components/admin/ui';
 import { AdminDatePop } from '@/components/admin/AdminDatePop';
+import { isAppPayment } from '@/lib/payment-state';
 
 type ReservationStatus = 'pending' | 'confirmed' | 'completed' | 'cancelled';
 
@@ -78,7 +79,7 @@ export default function AdminReservationsPage() {
               ? new Date(r.visit_at).toLocaleString('ko-KR', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
               : '-',
             amount: r.amount ?? 0,
-            paymentMethod: (r.payment_method ? 'app' : 'onsite') as 'app' | 'onsite',
+            paymentMethod: (isAppPayment(r) ? 'app' : 'onsite') as 'app' | 'onsite',
             status: r.status as ReservationStatus,
             doctor: r.doctor?.name ? `${r.doctor.name} 원장` : '미지정',
           }))

@@ -2,6 +2,7 @@
 import { NextResponse } from 'next/server';
 import { cancelExpiredPendingReservations, completePastConfirmedReservations } from '@/lib/db/reservation-status';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
+import { unpaidBlockReason } from '@/lib/payment-state';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,7 +30,7 @@ export async function GET() {
   const { data, error } = await admin
     .from('reservations')
     .select(
-      `id, amount, payment_method, payment_type, status, reservation_at, cancel_at, customer_name,
+      `id, amount, payment_method, payment_type, payment_status, payment_key, status, reservation_at, cancel_at, customer_name,
        hospital_id,
        product:products (title),
        hospital:hospitals (id, name)`
@@ -41,6 +42,8 @@ export async function GET() {
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
 
   const rows = data ?? [];
+  // 앱결제를 골랐지만 아직 돈을 받지 못한 예약 — 매출에 넣지 않는다
+  const unpaid = (r: any) => r.status !== 'cancelled' && unpaidBlockReason(r) !== null;
 
   const payments = rows.map((r: any) => {
     const amount = r.amount ?? 0;
@@ -58,7 +61,10 @@ export async function GET() {
             year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
           })
         : '',
-      status: r.status === 'cancelled' ? '환불' : '완료',
+      // 취소됐는데 토스에 결제가 남아 있으면 직접 환불해야 한다
+      status: r.status === 'cancelled'
+        ? r.payment_status === 'paid' && r.payment_key ? '환불필요' : '환불'
+        : unpaid(r) ? '결제전' : '완료',
     };
   });
 
@@ -75,7 +81,7 @@ export async function GET() {
     dailyMap.set(key, 0);
   }
   for (const r of rows) {
-    if (r.status === 'cancelled') continue;
+    if (r.status === 'cancelled' || unpaid(r)) continue;
     if (!r.reservation_at) continue;
     const d = new Date(r.reservation_at);
     if (d < startDay) continue;
@@ -87,7 +93,7 @@ export async function GET() {
   // ---- Payment method breakdown (donut) ----
   const methodMap = new Map<string, number>();
   for (const r of rows) {
-    if (r.status === 'cancelled') continue;
+    if (r.status === 'cancelled' || unpaid(r)) continue;
     const m = normalizeMethod(r.payment_method, r.payment_type);
     methodMap.set(m, (methodMap.get(m) ?? 0) + (r.amount ?? 0));
   }
@@ -103,7 +109,7 @@ export async function GET() {
   // ---- Top hospitals by revenue ----
   const hospitalMap = new Map<string, { name: string; revenue: number }>();
   for (const r of rows as any[]) {
-    if (r.status === 'cancelled') continue;
+    if (r.status === 'cancelled' || unpaid(r)) continue;
     const hosp = Array.isArray(r.hospital) ? r.hospital[0] : r.hospital;
     const id = r.hospital_id ?? hosp?.id;
     const name = hosp?.name ?? '미지정';
@@ -129,7 +135,7 @@ export async function GET() {
   }
 
   const totalRevenue = rows
-    .filter((r: any) => r.status !== 'cancelled')
+    .filter((r: any) => r.status !== 'cancelled' && !unpaid(r))
     .reduce((s: number, r: any) => s + (r.amount ?? 0), 0);
   const refundedRevenue = rows
     .filter((r: any) => r.status === 'cancelled')

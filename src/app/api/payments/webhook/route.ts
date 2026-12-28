@@ -2,6 +2,8 @@ import { flushNativePush, writeNotifications } from '@/lib/push/delivery';
 import { after, NextResponse, type NextRequest } from 'next/server';
 import { broadcastReservationChange } from '@/lib/realtime/server';
 import { createAdminClient } from '@/lib/supabase/server';
+import { fetchTossPayment } from '@/lib/toss-server';
+import { settleApprovedPayment } from '@/lib/payment-settle';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,8 +17,7 @@ export const dynamic = 'force-dynamic';
  * 본문에서 orderId만 꺼내고, 시크릿키로 토스 결제 조회 API를 호출해 실제 상태를 확인한 뒤 반영한다.
  */
 export async function POST(req: NextRequest) {
-  const secretKey = process.env.TOSS_SECRET_KEY;
-  if (!secretKey) return NextResponse.json({ error: 'TOSS_SECRET_KEY 미설정' }, { status: 500 });
+  if (!process.env.TOSS_SECRET_KEY) return NextResponse.json({ error: 'TOSS_SECRET_KEY 미설정' }, { status: 500 });
 
   const body = (await req.json().catch(() => null)) as
     | { orderId?: string; data?: { orderId?: string } }
@@ -25,36 +26,34 @@ export async function POST(req: NextRequest) {
   const orderId = body?.orderId ?? body?.data?.orderId;
   if (!orderId) return NextResponse.json({ ok: true, ignored: 'no orderId' });
 
-  const tossRes = await fetch(
-    `https://api.tosspayments.com/v1/payments/orders/${encodeURIComponent(orderId)}`,
-    { headers: { Authorization: `Basic ${Buffer.from(`${secretKey}:`).toString('base64')}` } }
-  );
-  if (!tossRes.ok) {
-    // 우리 상점의 주문이 아니거나 조회 실패 — 재시도해도 의미 없으므로 200으로 응답
-    return NextResponse.json({ ok: true, ignored: 'lookup failed' });
+  const lookup = await fetchTossPayment({ orderId });
+  if (!lookup.ok) {
+    // 우리 상점의 주문이 아니면 재시도해도 의미 없으므로 200, 잠깐 조회하지 못한 것이면 토스가 다시 보내도록 503
+    return lookup.notFound
+      ? NextResponse.json({ ok: true, ignored: 'lookup failed' })
+      : NextResponse.json({ error: '결제 조회 실패' }, { status: 503 });
   }
-  const payment = (await tossRes.json()) as { status?: string; approvedAt?: string | null; totalAmount?: number; orderId?: string };
+  const payment = lookup.payment;
 
   const admin = await createAdminClient();
-  const { data: reservation } = await admin
+  const { data: reservation, error: readError } = await admin
     .from('reservations')
-    .select('id, user_id, hospital_id, status, payment_status, amount')
+    .select('id, user_id, hospital_id, order_id, status, payment_status, amount')
     .eq('order_id', orderId)
     .maybeSingle();
+  if (readError) return NextResponse.json({ error: '예약 조회 실패' }, { status: 503 });
   if (!reservation) return NextResponse.json({ ok: true, ignored: 'no reservation' });
 
   if (payment.orderId !== orderId || payment.totalAmount !== reservation.amount) return NextResponse.json({ error: '결제 금액 불일치' }, { status: 400 });
   const nowIso = new Date().toISOString();
 
-  if (payment.status === 'DONE' && reservation.payment_status !== 'paid') {
-    const { error } = await admin
-      .from('reservations')
-      .update({ payment_status: 'paid', paid_at: payment.approvedAt ?? nowIso, updated_at: nowIso })
-      .eq('id', reservation.id);
-    if (error) return NextResponse.json({ error: '예약 갱신 실패' }, { status: 503 });
+  if (payment.status === 'DONE') {
+    const result = await settleApprovedPayment(admin, reservation, payment);
+    if (result === 'error') return NextResponse.json({ error: '예약 갱신 실패' }, { status: 503 });
+    if (result === 'already') return NextResponse.json({ ok: true, unchanged: payment.status });
     after(async () => { await flushNativePush().catch(() => {}); });
 
-    if (reservation.user_id) {
+    if (result === 'paid' && payment.method === '가상계좌' && reservation.user_id) {
       await writeNotifications({
         user_id: reservation.user_id,
         type: 'important',
@@ -68,18 +67,22 @@ export async function POST(req: NextRequest) {
     reservation.payment_status !== 'canceled'
   ) {
     const expired = payment.status === 'EXPIRED';
-    await admin
+    const { error } = await admin
       .from('reservations')
       .update({
         payment_status: 'canceled',
-        status: 'cancelled',
-        cancel_at: nowIso,
-        cancel_reason: expired
-          ? '입금 기한이 지나 예약이 취소되었습니다.'
-          : '결제가 취소되어 예약이 취소되었습니다.',
         updated_at: nowIso,
+        // 이미 취소된 예약이면 처음 적힌 취소 사유와 시각을 그대로 둔다
+        ...(reservation.status === 'cancelled' ? {} : {
+          status: 'cancelled',
+          cancel_at: nowIso,
+          cancel_reason: expired
+            ? '입금 기한이 지나 예약이 취소되었습니다.'
+            : '결제가 취소되어 예약이 취소되었습니다.',
+        }),
       })
       .eq('id', reservation.id);
+    if (error) return NextResponse.json({ error: '예약 갱신 실패' }, { status: 503 });
 
     if (reservation.user_id && reservation.status !== 'cancelled') {
       await writeNotifications({

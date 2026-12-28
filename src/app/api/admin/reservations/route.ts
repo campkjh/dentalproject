@@ -20,7 +20,7 @@ export async function GET() {
   const { data, error } = await admin
     .from('reservations')
     .select(
-      `id, status, amount, customer_name, customer_phone, payment_type, payment_method, created_at, visit_at,
+      `id, status, amount, customer_name, customer_phone, payment_type, payment_method, payment_status, created_at, visit_at,
        user:profiles!reservations_user_id_fkey (name, phone),
        hospital:hospitals (name),
        product:products (title),

@@ -8,6 +8,7 @@ import { normalizeProductImageUrl } from '@/lib/images';
 import { useMyHospitalData } from '@/lib/partner/my-hospital-cache';
 import { useSession } from '@/lib/supabase/SessionProvider';
 import { useStore } from '@/store';
+import { isAppPayment, paymentLabel } from '@/lib/payment-state';
 
 type ReservationDetail = {
   id: string;
@@ -21,6 +22,7 @@ type ReservationDetail = {
   customer_phone: string | null;
   payment_type: string | null;
   payment_method: string | null;
+  payment_status?: string | null;
   hospital?: { name?: string | null; address?: string | null; location?: string | null } | null;
   product?: { title?: string | null; image_url?: string | null; price?: number | null } | null;
   user?: { name?: string | null; phone?: string | null } | null;
@@ -264,7 +266,8 @@ export default function PartnerReservationCancelPage() {
                 rows={[
                   { label: '이름', value: customerName },
                   { label: '전화번호', value: customerPhone },
-                  { label: '결제분류', value: <span className="inline-flex h-6 items-center rounded-[6px] bg-[#E8F3FF] px-2 text-[13.5px] font-semibold text-[#3180F7]">앱결제</span> },
+                  { label: '결제분류', value: <span className="inline-flex h-6 items-center rounded-[6px] bg-[#E8F3FF] px-2 text-[13.5px] font-semibold text-[#3180F7]">{isAppPayment(reservation) ? '앱결제' : '현장결제'}</span> },
+                  { label: '결제상태', value: paymentLabel(reservation) },
                   { label: '결제수단', value: paymentMethod },
                 ]}
               />
