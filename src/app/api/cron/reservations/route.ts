@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { cancelExpiredPendingReservations, completePastConfirmedReservations } from '@/lib/db/reservation-status';
+import { cancelExpiredPendingReservations, completePastConfirmedReservations, reconcileCancelledPayments } from '@/lib/db/reservation-status';
 import { createAdminClient } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
@@ -12,11 +12,13 @@ export async function GET(req: NextRequest) {
 
   const admin = await createAdminClient();
   const cancelled = await cancelExpiredPendingReservations(admin);
+  const refunded = await reconcileCancelledPayments(admin);
   const completed = await completePastConfirmedReservations(admin);
 
   return NextResponse.json({
     ok: true,
     cancelled: cancelled.length,
     completed: completed.length,
+    refunded,
   });
 }

@@ -11,7 +11,7 @@ import { broadcastReservationChange } from '@/lib/realtime/server';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
 // 병원 대표 또는 병원장이 수락한 소속 의사만 — 가입 신청(pending)만 한 계정은 고객 연락처를 볼 수 없다
 import { canManageHospital } from '@/lib/owned-hospital';
-import { cancelTossPayment, fetchTossPayment } from '@/lib/toss-server';
+import { cancelTossPayment, fetchTossPayment, isApproved, isPaymentFor } from '@/lib/toss-server';
 import { matchValue } from '@/lib/payment-settle';
 import { unpaidBlockReason } from '@/lib/payment-state';
 import { customerCancelBlockReason } from '@/lib/reservation-cancel';
@@ -177,7 +177,7 @@ export async function PATCH(
   await cancelExpiredPendingReservations(admin, { reservationId: id });
   const { data: reservation, error: reservationError } = await admin
     .from('reservations')
-    .select('id, user_id, hospital_id, status, reservation_at, visit_at, payment_status, payment_key, payment_method')
+    .select('id, user_id, hospital_id, status, reservation_at, visit_at, amount, order_id, payment_status, payment_key, payment_method')
     .eq('id', id)
     .maybeSingle();
 
@@ -227,7 +227,9 @@ export async function PATCH(
 
     patch.status = nextStatus;
 
-    if (nextStatus === 'cancelled') {
+    if (nextStatus === 'cancelled' && reservation.status === 'cancelled') {
+      // 이미 취소된 예약의 환불만 다시 하는 것 — 처음 취소한 시각과 사유는 그대로 둔다
+    } else if (nextStatus === 'cancelled') {
       patch.cancel_at = new Date().toISOString();
       patch.cancel_reason =
         typeof body.cancelReason === 'string' && body.cancelReason.trim()
@@ -324,25 +326,27 @@ export async function PATCH(
   // 결제된(또는 가상계좌 발급된) 예약을 취소하면 토스 결제도 함께 취소한다.
   // 토스 취소가 실패하면 예약도 취소하지 않는다(돈은 받고 예약만 취소되는 상황 방지).
   let charged = reservation.payment_status === 'paid' ? 'paid' : reservation.payment_status === 'waiting_deposit' ? 'waiting' : null;
-  let chargedMethod = reservation.payment_method;
-  if (nextStatus === 'cancelled' && reservation.payment_status === 'ready' && reservation.payment_key) {
-    // 승인을 시작했지만 결과가 아직 예약에 적히지 않았다 — 이미 결제됐는지 토스에 확인한다
-    const lookup = await fetchTossPayment({ paymentKey: reservation.payment_key });
+  let chargedKey: string | null = reservation.payment_key;
+  let chargedMethod: string | null = reservation.payment_method;
+  if (nextStatus === 'cancelled' && reservation.status !== 'cancelled' && reservation.payment_status === 'ready' && reservation.order_id) {
+    // 결제창을 열었던 예약 — 승인됐는데 아직 예약에 적히지 않았을 수 있어 토스에 주문번호로 확인한다
+    const lookup = await fetchTossPayment({ orderId: reservation.order_id });
     if (!lookup.ok && !lookup.notFound) {
       return NextResponse.json({ error: '결제 상태를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.' }, { status: 503 });
     }
-    if (lookup.ok && lookup.payment.status === 'DONE') {
-      charged = 'paid';
+    if (lookup.ok && isApproved(lookup.payment) && isPaymentFor(lookup.payment, reservation)) {
+      charged = lookup.payment.status === 'DONE' ? 'paid' : 'waiting';
+      chargedKey = lookup.payment.paymentKey ?? null;
       chargedMethod = lookup.payment.method ?? null;
-    } else if (lookup.ok && lookup.payment.status === 'WAITING_FOR_DEPOSIT') {
-      charged = 'waiting';
+      patch.payment_key = chargedKey;
+      if (charged === 'paid') patch.paid_at = lookup.payment.approvedAt ?? new Date().toISOString();
     }
   }
   if (
     nextStatus === 'cancelled' &&
     // 취소됐는데 돈이 남아 있는 예약(환불필요)은 관리자가 다시 환불할 수 있다
     (reservation.status !== 'cancelled' || isPlatformAdmin) &&
-    reservation.payment_key &&
+    chargedKey &&
     charged
   ) {
     // 입금 완료된 무통장 결제는 환불받을 계좌 정보가 있어야 해서 자동 환불하지 않는다.
@@ -353,7 +357,7 @@ export async function PATCH(
       );
     }
     const cancel = await cancelTossPayment(
-      reservation.payment_key,
+      chargedKey,
       (patch.cancel_reason as string | undefined) ?? '예약 취소'
     );
     if (!cancel.ok) {
@@ -383,7 +387,9 @@ export async function PATCH(
     .eq('id', reservation.hospital_id)
     .maybeSingle();
 
-  if (nextStatus) {
+  if (nextStatus && nextStatus === reservation.status) {
+    // 상태가 그대로면 같은 알림을 다시 보내지 않는다
+  } else if (nextStatus) {
     if (reservation.user_id) {
       const hospitalName = hospitalRow?.name ?? '병원';
       const titleMap: Record<string, string> = {

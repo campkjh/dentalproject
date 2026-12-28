@@ -93,6 +93,7 @@ function PaymentSuccessPage() {
     confirmStartedRef.current = true;
     (async () => {
       // 결과를 아직 모르거나 응답이 끊기면 같은 결제로 다시 확인한다(서버가 두 번 결제하지 않는다)
+      let pending = false;
       for (let attempt = 0; attempt < CONFIRM_ATTEMPTS; attempt += 1) {
         if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, CONFIRM_RETRY_MS));
         try {
@@ -107,7 +108,12 @@ function PaymentSuccessPage() {
             }),
           });
           const data = await res.json().catch(() => ({}));
-          if (data?.code === 'PAYMENT_PENDING' || (res.status >= 500 && data?.code !== 'PAYMENT_UNKNOWN')) continue;
+          if (data?.code === 'PAYMENT_PENDING' || (res.status >= 500 && data?.code !== 'PAYMENT_UNKNOWN')) {
+            pending = true;
+            continue;
+          }
+          // 결제됐을 수 있는 상태에서 받은 이유 없는 오류(로그인 확인 실패 등)는 결제 실패로 보지 않는다
+          if (pending && !res.ok && !data?.code) continue;
           if (!res.ok) {
             setErrorMsg(data?.error ?? '결제 승인에 실패했습니다.');
             setCharged(data?.code === 'REFUND_NEEDED' || data?.code === 'PAYMENT_UNKNOWN');
@@ -122,6 +128,7 @@ function PaymentSuccessPage() {
           return;
         } catch {
           // 네트워크가 끊겼다 — 잠시 뒤 다시 확인한다
+          pending = true;
         }
       }
       setStatus('unknown');

@@ -4,7 +4,7 @@
 //  · 머리 = TopBar(뒤로) + 큰 제목 ⌄ 거르기(탭 대신). 고르면 제목이 그 이름으로('결제·환불 내역 ⌄' → '취소 내역 ⌄').
 //  · 칸 = 사진 색 카드(ToneListCard = 프리티풀 PaymentToneCard): 상품 사진 · 상태 유리 배지 · 결제일 | 병원 · 금액 줄 · 방문 일정/결제 방식.
 //  · 거르기를 바꾸면 목록 칸이 오른쪽→왼쪽 순차 슬라이드(QdBody, key 로 다시 재생).
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import TopBar from '@/components/common/TopBar';
 import LoginRequired from '@/components/common/LoginRequired';
 import ToneListCard, { type ToneListRow } from '@/components/common/ToneListCard';
@@ -66,7 +66,11 @@ function CalendarMini() {
 }
 
 export default function PaymentsPage() {
-  const { isLoggedIn, reservations } = useStore();
+  const { isLoggedIn, reservations, hydrateMe } = useStore();
+  // 결제 직후 확인하러 들어오는 화면이라 열 때마다 최신 결제 상태를 받는다
+  useEffect(() => {
+    if (isLoggedIn) void hydrateMe();
+  }, [isLoggedIn, hydrateMe]);
   const [filter, setFilter] = useState<FilterKey>('all');
 
   const counts = useMemo(() => {

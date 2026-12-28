@@ -17,6 +17,16 @@ export type TossPayment = {
 
 type LookupResult = { ok: true; payment: TossPayment } | { ok: false; notFound: boolean };
 
+/** 승인된 결제인지. 가상계좌는 계좌가 발급된 상태(입금 전)도 포함한다. */
+export function isApproved(payment: TossPayment) {
+  return payment.status === 'DONE' || payment.status === 'WAITING_FOR_DEPOSIT';
+}
+
+/** 이 예약의 주문·금액으로 만든 결제인지. 결제 키는 화면에서 넘어온 값이라 이것으로 확인하기 전에는 믿지 않는다. */
+export function isPaymentFor(payment: TossPayment, reservation: { order_id?: string | null; amount?: number | null }) {
+  return Boolean(reservation.order_id) && payment.orderId === reservation.order_id && payment.totalAmount === reservation.amount;
+}
+
 function authorization(secretKey: string) {
   return `Basic ${Buffer.from(`${secretKey}:`).toString('base64')}`;
 }
@@ -24,7 +34,8 @@ function authorization(secretKey: string) {
 /** 토스에 저장된 결제를 조회한다. 조회하지 못한 것과 결제가 없는 것(notFound)을 구분한다. */
 export async function fetchTossPayment(target: { paymentKey: string } | { orderId: string }): Promise<LookupResult> {
   const secretKey = process.env.TOSS_SECRET_KEY;
-  if (!secretKey) return { ok: false, notFound: false };
+  // 결제 설정이 없는 환경에서는 결제도 있을 수 없다
+  if (!secretKey) return { ok: false, notFound: true };
   const path = 'paymentKey' in target ? encodeURIComponent(target.paymentKey) : `orders/${encodeURIComponent(target.orderId)}`;
   try {
     const res = await fetch(`https://api.tosspayments.com/v1/payments/${path}`, {
@@ -53,8 +64,8 @@ export async function cancelTossPayment(paymentKey: string, cancelReason: string
       headers: {
         Authorization: authorization(secretKey),
         'Content-Type': 'application/json',
-        // 같은 결제를 두 번 취소 요청해도 한 번만 처리되도록
-        'Idempotency-Key': `cancel-${paymentKey}`,
+        // 같은 결제를 겹쳐 취소 요청해도 한 번만 처리되도록. 실패한 뒤 다시 환불할 때는 예전 실패 응답이 되돌아오지 않게 분 단위로 바꾼다
+        'Idempotency-Key': `cancel-${paymentKey}-${Math.floor(Date.now() / 60000)}`,
       },
       body: JSON.stringify({ cancelReason: cancelReason.slice(0, 200) }),
     });

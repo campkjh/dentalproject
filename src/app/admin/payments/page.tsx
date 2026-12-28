@@ -12,7 +12,7 @@ import {
   AdminListCard, Toolbar, Count, TableFoot, LoadingRows, AdminModal, SecondaryCTA,
 } from '@/components/admin/ui';
 
-type PaymentStatus = '완료' | '환불' | '부분환불' | '결제전' | '환불필요';
+type PaymentStatus = '완료' | '환불' | '부분환불' | '결제전' | '취소' | '환불필요';
 type PaymentMethod = '카카오페이' | '토스' | '카드' | '계좌이체' | '네이버페이';
 
 interface Payment {
@@ -47,6 +47,7 @@ const statusTone: Record<PaymentStatus, Tone> = {
   환불: 'red',
   부분환불: 'orange',
   결제전: 'gray',
+  취소: 'gray',
   환불필요: 'orange',
 };
 
@@ -91,6 +92,7 @@ const FILTER_TABS: { value: 'all' | PaymentStatus; label: string }[] = [
   { value: '환불', label: '환불' },
   { value: '환불필요', label: '환불필요' },
   { value: '결제전', label: '결제전' },
+  { value: '취소', label: '취소' },
 ];
 
 export default function AdminPaymentsPage() {

@@ -240,7 +240,7 @@ export default function PartnerReservationCancelPage() {
             </div>
 
             <div className="mt-4 rounded-[14px] bg-[#EFF5FE] px-5 pb-5 pt-4">
-              <span className="rounded-[6px] bg-[#2F6FE4] px-2 py-1 text-[13.5px] font-bold text-white">앱결제</span>
+              <span className="rounded-[6px] bg-[#2F6FE4] px-2 py-1 text-[13.5px] font-bold text-white">{isAppPayment(reservation) ? '앱결제' : '현장결제'}</span>
               <p className="mt-3 text-[15px] font-semibold text-[#1E3A78]">예약 금액</p>
               <p className="mt-0.5 text-[30px] font-bold tracking-[-0.8px] text-[#1E3A78]">{money(reservation.amount)}</p>
             </div>

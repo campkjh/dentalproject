@@ -2,7 +2,7 @@ import { writeNotifications } from '@/lib/push/delivery';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { broadcastReservationChange } from '@/lib/realtime/server';
 import { settleApprovedPayment } from '@/lib/payment-settle';
-import { fetchTossPayment } from '@/lib/toss-server';
+import { fetchTossPayment, isApproved, isPaymentFor } from '@/lib/toss-server';
 
 type CompletePastReservationsOptions = {
   hospitalId?: string | null;
@@ -21,7 +21,6 @@ type CompletedReservation = {
 type CancelledReservation = CompletedReservation;
 type ExpiredReservation = CompletedReservation & {
   payment_status: string | null;
-  payment_key: string | null;
   order_id: string | null;
   amount: number | null;
 };
@@ -31,19 +30,16 @@ type ExpiredReservation = CompletedReservation & {
 const NOT_PAID_FILTER = 'payment_status.is.null,payment_status.not.in.(paid,waiting_deposit)';
 
 /**
- * 승인을 시작했지만 결과가 적히지 않은 예약을 토스의 실제 상태와 맞춘다.
+ * 앱결제를 시작한 예약을 취소하기 전에 토스의 실제 상태와 맞춘다(승인된 뒤 기록만 못 했을 수 있다).
  * 결제돼 있으면 예약에 기록하고(자동 취소 대상에서 빠진다), 결제되지 않았으면 true(취소해도 된다)를 돌려준다.
  */
 async function confirmedUnpaid(admin: any, row: ExpiredReservation) {
-  if (row.payment_status !== 'ready' || !row.payment_key) return true;
-  const lookup = await fetchTossPayment({ paymentKey: row.payment_key });
+  if (row.payment_status !== 'ready' || !row.order_id) return true;
+  const lookup = await fetchTossPayment({ orderId: row.order_id });
   if (!lookup.ok) return lookup.notFound;
-  const { payment } = lookup;
-  if (payment.status !== 'DONE' && payment.status !== 'WAITING_FOR_DEPOSIT') return true;
-  // 주문이 다르면 이 예약의 결제가 아니다 — 자동으로 처리하지 않고 남겨 둔다
-  if (payment.orderId === row.order_id && payment.totalAmount === row.amount) {
-    await settleApprovedPayment(admin, row, { ...payment, paymentKey: row.payment_key });
-  }
+  if (!isApproved(lookup.payment)) return true;
+  // 금액이 다르면 자동으로 처리하지 않고 남겨 둔다
+  if (isPaymentFor(lookup.payment, row)) await settleApprovedPayment(admin, row, lookup.payment);
   return false;
 }
 
@@ -109,7 +105,7 @@ export async function cancelExpiredPendingReservations(admin: any, options: Comp
 
   let query = admin
     .from('reservations')
-    .select('id, hospital_id, user_id, payment_status, payment_key, order_id, amount')
+    .select('id, hospital_id, user_id, payment_status, order_id, amount')
     .eq('status', 'pending')
     .lte('created_at', cutoffIso)
     .or(NOT_PAID_FILTER)
@@ -174,4 +170,39 @@ export async function cancelExpiredPendingReservations(admin: any, options: Comp
   );
 
   return cancelled as CancelledReservation[];
+}
+
+/**
+ * 결제 결과를 모르는 채 취소된 예약(취소·결제 전)을 토스와 맞춘다. 정기 작업에서만 부른다.
+ * 취소한 뒤에 승인이 끝난 결제가 있으면 돌려주고, 한 시간이 지나도록 승인되지 않았으면(토스 결제는 30분이면 만료된다)
+ * '결제취소'로 마무리해 다시 확인하지 않는다. 돌려주거나 관리자에게 알린 예약 수를 돌려준다.
+ */
+export async function reconcileCancelledPayments(admin: any, now: Date = new Date()) {
+  const { data } = await admin
+    .from('reservations')
+    .select('id, order_id, amount, cancel_at')
+    .eq('status', 'cancelled')
+    .eq('payment_status', 'ready')
+    .not('order_id', 'is', null)
+    .gte('cancel_at', new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString())
+    .order('cancel_at', { ascending: false })
+    .limit(50);
+  const closedBefore = now.getTime() - 60 * 60 * 1000;
+
+  const handled = await Promise.all(
+    ((data ?? []) as { id: string; order_id: string; amount: number | null; cancel_at: string }[]).map(async (row) => {
+      const lookup = await fetchTossPayment({ orderId: row.order_id });
+      if (!lookup.ok && !lookup.notFound) return false;
+      if (lookup.ok && isApproved(lookup.payment)) {
+        if (!isPaymentFor(lookup.payment, row)) return false;
+        const result = await settleApprovedPayment(admin, row, lookup.payment);
+        return result === 'refunded' || result === 'refund_needed';
+      }
+      if (new Date(row.cancel_at).getTime() <= closedBefore) {
+        await admin.from('reservations').update({ payment_status: 'canceled' }).eq('id', row.id).eq('status', 'cancelled').eq('payment_status', 'ready');
+      }
+      return false;
+    })
+  );
+  return handled.filter(Boolean).length;
 }

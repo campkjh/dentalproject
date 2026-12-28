@@ -2,15 +2,14 @@ import { after, NextResponse, type NextRequest } from 'next/server';
 import { flushNativePush } from '@/lib/push/delivery';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
 import { broadcastReservationChange } from '@/lib/realtime/server';
-import { fetchTossPayment, type TossPayment } from '@/lib/toss-server';
-import { settleApprovedPayment, UNPAID_FILTER, virtualAccountOf } from '@/lib/payment-settle';
+import { fetchTossPayment, isApproved, isPaymentFor, type TossPayment } from '@/lib/toss-server';
+import { settleApprovedPayment, virtualAccountOf } from '@/lib/payment-settle';
 
 export const dynamic = 'force-dynamic';
 
 const TOSS_CONFIRM_URL = 'https://api.tosspayments.com/v1/payments/confirm';
 
-/** 토스 결제 상태 — 승인됨(가상계좌는 계좌 발급까지) · 승인되지 않고 끝남 */
-const APPROVED = new Set(['DONE', 'WAITING_FOR_DEPOSIT']);
+/** 승인되지 않고 끝난 토스 결제 상태 */
 const CLOSED = new Set(['ABORTED', 'EXPIRED', 'CANCELED', 'PARTIAL_CANCELED']);
 
 /** 거절이 아니라 '이미 처리됐거나 처리 중'이라는 뜻의 오류 — 결제가 됐을 수 있어 실패로 보지 않는다 */
@@ -60,11 +59,11 @@ export async function POST(req: NextRequest) {
   // 예약 조회 + 소유자/금액 검증
   const { data: reservation, error: resErr } = await admin
     .from('reservations')
-    .select('id, user_id, hospital_id, amount, payment_status, virtual_account, order_id, status')
+    .select('id, user_id, hospital_id, amount, payment_status, payment_key, virtual_account, order_id, status')
     .eq('id', reservationId)
     .maybeSingle();
 
-  if (resErr) return NextResponse.json({ error: resErr.message }, { status: 400 });
+  if (resErr) return NextResponse.json({ error: '예약을 확인하지 못했습니다. 잠시 후 다시 시도해주세요.' }, { status: 503 });
   if (!reservation) return NextResponse.json({ error: '예약을 찾을 수 없습니다.' }, { status: 404 });
   if (reservation.user_id !== user.id) {
     return NextResponse.json({ error: '본인의 예약이 아닙니다.' }, { status: 403 });
@@ -72,76 +71,50 @@ export async function POST(req: NextRequest) {
 
   if (reservation.order_id !== orderId || reservation.amount !== amount) return NextResponse.json({ error: '결제 주문 정보가 일치하지 않습니다.' }, { status: 400 });
   const finished = finishedResponse(reservation);
-  if (finished) return finished;
+  if (finished && !maybeCharged(reservation)) return finished;
+  // 현장결제 예약은 여기서 결제하지 않는다
+  if (!finished && reservation.payment_status !== 'ready') return NextResponse.json({ error: '앱에서 결제하는 예약이 아닙니다.' }, { status: 400 });
 
-  // 승인을 시작하기 전에 결제 키부터 남긴다. 취소된 예약이면 여기서 멈춰 돈이 나가지 않고,
-  // 승인 뒤 기록에 실패해도 이 키로 실제 결제를 찾아 맞출 수 있다.
-  const { data: started, error: startErr } = await admin
-    .from('reservations')
-    .update({ payment_key: paymentKey })
-    .eq('id', reservationId)
-    .neq('status', 'cancelled')
-    .or(UNPAID_FILTER)
-    .select('id');
-  if (startErr) return NextResponse.json({ error: '결제를 시작하지 못했습니다. 잠시 후 다시 시도해주세요.' }, { status: 503 });
-  if (!started?.length) return (await currentResponse(admin, reservationId)) ?? pendingResponse();
+  let payment: TossPayment | null = null;
+  if (finished) {
+    // 취소·실패로 끝난 예약인데 그 사이 승인된 결제가 있을 수 있다 — 있으면 아래에서 돌려준다
+    const lookup = await fetchTossPayment({ orderId });
+    if (!lookup.ok) return lookup.notFound ? finished : pendingResponse();
+    if (!isPaymentFor(lookup.payment, reservation) || !isApproved(lookup.payment)) return finished;
+    payment = lookup.payment;
+  } else {
+    const approval = await approve({ secretKey, paymentKey, orderId, amount, reservationId });
+    payment = approval.payment;
 
-  // 토스 결제 승인 호출 (시크릿키는 서버에서만 사용)
-  let responded = false;
-  let tossData: (TossPayment & { code?: string; message?: string }) | null = null;
-  let approved = false;
-  try {
-    const tossRes = await fetch(TOSS_CONFIRM_URL, {
-      method: 'POST',
-      headers: {
-        Authorization: `Basic ${Buffer.from(`${secretKey}:`).toString('base64')}`,
-        'Content-Type': 'application/json',
-        'Idempotency-Key': reservationId,
-      },
-      body: JSON.stringify({ paymentKey, orderId, amount }),
-    });
-    tossData = await tossRes.json().catch(() => null);
-    approved = tossRes.ok;
-    responded = tossRes.status < 500;
-  } catch {
-    // 응답을 받지 못했다 — 승인됐을 수도 있으므로 아래에서 실제 상태를 조회한다
-  }
-
-  let payment: TossPayment | null = approved ? tossData : null;
-  if (!payment) {
-    // 오류가 났다고 결제가 안 된 것은 아니다(같은 승인이 겹쳤거나 응답만 끊긴 경우) — 토스에 실제 상태를 물어본다
-    const lookup = await fetchTossPayment({ paymentKey });
-    if (lookup.ok) payment = lookup.payment;
-
-    if (!payment || !APPROVED.has(payment.status ?? '')) {
-      const rejected = responded && Boolean(tossData?.code) && !UNSETTLED_CODES.has(tossData?.code ?? '');
-      if (!rejected && !CLOSED.has(payment?.status ?? '')) return pendingResponse();
-
+    if (!payment || !isApproved(payment)) {
+      if (!approval.rejected) return pendingResponse();
       // 승인 실패가 확실할 때만, 아직 결제 전인 예약만 실패로 바꾼다(포인트·쿠폰은 DB가 돌려준다)
       const { data: failed, error: failErr } = await admin
         .from('reservations')
         .update({ payment_status: 'failed' })
         .eq('id', reservationId)
+        .eq('payment_status', 'ready')
         .neq('status', 'cancelled')
-        .or(UNPAID_FILTER)
         .select('id');
       if (failErr) return pendingResponse();
       if (!failed?.length) {
         const current = await currentResponse(admin, reservationId);
         if (current) return current;
       }
-      return NextResponse.json(
-        { error: tossData?.message ?? '결제 승인에 실패했습니다.', code: tossData?.code ?? null },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: approval.message ?? '결제 승인에 실패했습니다.', code: approval.code }, { status: 400 });
     }
   }
 
-  if (!APPROVED.has(payment.status ?? '') || payment.orderId !== orderId || payment.totalAmount !== amount) return NextResponse.json({ error: '결제 결과를 확인하지 못했습니다. 고객센터로 문의해주세요.', code: 'PAYMENT_UNKNOWN' }, { status: 502 });
+  // 금액이 다르거나 다른 주문의 결제면 이 예약에 기록하지 않는다
+  if (!isPaymentFor(payment, reservation)) return NextResponse.json({ error: '결제 결과를 확인하지 못했습니다. 고객센터로 문의해주세요.', code: 'PAYMENT_UNKNOWN' }, { status: 502 });
 
   // 무통장입금(가상계좌)은 승인 시점에 계좌만 발급되고 입금 전이다('waiting_deposit').
   // 입금 확인은 /api/payments/webhook에서 처리한다.
-  const result = await settleApprovedPayment(admin, reservation, { ...payment, paymentKey });
+  let result = await settleApprovedPayment(admin, reservation, payment);
+  for (let retry = 0; result === 'error' && retry < 2; retry += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    result = await settleApprovedPayment(admin, reservation, payment);
+  }
   // 결제는 됐는데 기록만 못 했다 — 화면이 다시 확인을 요청하면 같은 결제로 이어서 기록한다
   if (result === 'error') return pendingResponse();
 
@@ -155,9 +128,7 @@ export async function POST(req: NextRequest) {
   if (result === 'refunded') {
     return NextResponse.json({ error: '예약이 이미 취소되어 결제도 바로 취소했어요. 다시 예약해 주세요.', code: 'RESERVATION_CANCELLED' }, { status: 409 });
   }
-  if (result === 'refund_needed') {
-    return NextResponse.json({ error: '예약이 이미 취소됐는데 결제 취소를 마치지 못했어요. 고객센터로 문의해 주세요.', code: 'REFUND_NEEDED' }, { status: 409 });
-  }
+  if (result === 'refund_needed') return refundNeededResponse();
   if (payment.status === 'WAITING_FOR_DEPOSIT') {
     return NextResponse.json({ ok: true, status: 'WAITING_FOR_DEPOSIT', virtualAccount: virtualAccountOf(payment) });
   }
@@ -168,10 +139,53 @@ export async function POST(req: NextRequest) {
   });
 }
 
-type ReservationState = { status: string | null; payment_status: string | null; virtual_account?: unknown };
+/**
+ * 토스에 승인을 요청하고 실제 결제 상태를 돌려준다.
+ * 오류가 났다고 결제가 안 된 것은 아니므로(같은 승인이 겹쳤거나 응답만 끊긴 경우) 오류면 토스에 상태를 다시 물어본다.
+ * rejected 는 결제되지 않은 것이 확실할 때만 true 다.
+ */
+async function approve(request: { secretKey: string; paymentKey: string; orderId: string; amount: number; reservationId: string }) {
+  let error: { code?: string; message?: string } = {};
+  let responded = false;
+  try {
+    const res = await fetch(TOSS_CONFIRM_URL, {
+      method: 'POST',
+      headers: {
+        Authorization: `Basic ${Buffer.from(`${request.secretKey}:`).toString('base64')}`,
+        'Content-Type': 'application/json',
+        'Idempotency-Key': request.reservationId,
+      },
+      body: JSON.stringify({ paymentKey: request.paymentKey, orderId: request.orderId, amount: request.amount }),
+    });
+    const data = await res.json().catch(() => null);
+    if (res.ok && data) return { payment: data as TossPayment, rejected: false, code: null, message: null };
+    error = data ?? {};
+    responded = res.status < 500;
+  } catch {
+    // 응답을 받지 못했다 — 승인됐을 수도 있다
+  }
+
+  const lookup = await fetchTossPayment({ orderId: request.orderId });
+  const payment = lookup.ok ? lookup.payment : null;
+  const refused = responded && Boolean(error.code) && !UNSETTLED_CODES.has(error.code ?? '');
+  return {
+    payment,
+    rejected: refused || CLOSED.has(payment?.status ?? ''),
+    code: error.code ?? null,
+    message: error.message ?? null,
+  };
+}
+
+type ReservationState = { status: string | null; payment_status: string | null; payment_key?: string | null; virtual_account?: unknown };
+
+/** 취소·실패로 끝났지만 환불했다는 기록이 없어, 그 사이 승인된 결제가 남아 있을 수 있는 예약 */
+function maybeCharged(reservation: ReservationState) {
+  return reservation.payment_status === 'failed' || (reservation.status === 'cancelled' && reservation.payment_status === 'ready');
+}
 
 /** 이미 끝난(결제됨·계좌 발급·취소) 예약이면 그 결과, 아직 결제 전이면 null. */
 function finishedResponse(reservation: ReservationState) {
+  if (reservation.status === 'cancelled' && reservation.payment_status === 'paid' && reservation.payment_key) return refundNeededResponse();
   if (reservation.status === 'cancelled' || ['failed', 'canceled'].includes(reservation.payment_status ?? '')) {
     return NextResponse.json({ error: '취소된 주문입니다. 다시 예약해주세요.', code: 'RESERVATION_CANCELLED' }, { status: 409 });
   }
@@ -185,8 +199,12 @@ function finishedResponse(reservation: ReservationState) {
 }
 
 async function currentResponse(admin: Awaited<ReturnType<typeof createAdminClient>>, reservationId: string) {
-  const { data } = await admin.from('reservations').select('status, payment_status, virtual_account').eq('id', reservationId).maybeSingle();
+  const { data } = await admin.from('reservations').select('status, payment_status, payment_key, virtual_account').eq('id', reservationId).maybeSingle();
   return data ? finishedResponse(data as ReservationState) : null;
+}
+
+function refundNeededResponse() {
+  return NextResponse.json({ error: '예약이 이미 취소됐는데 결제 취소를 마치지 못했어요. 고객센터로 문의해 주세요.', code: 'REFUND_NEEDED' }, { status: 409 });
 }
 
 /** 아직 결과를 모르는 결제 — 실패로 단정하지 않는다. 화면은 이 코드를 받으면 잠시 뒤 다시 확인한다. */

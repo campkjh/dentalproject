@@ -2,10 +2,6 @@
 import { writeNotifications } from '@/lib/push/delivery';
 import { cancelTossPayment, type TossPayment } from '@/lib/toss-server';
 
-/** 아직 돈을 받기 전 — 이 상태에서만 '결제됨'·'입금 대기'·'실패'로 바꿀 수 있다. */
-export const UNPAID_FILTER = 'payment_status.is.null,payment_status.eq.ready';
-const UNPAID_OR_WAITING_FILTER = 'payment_status.is.null,payment_status.in.(ready,waiting_deposit)';
-
 /**
  * paid·waiting — 예약에 기록했다 · already — 다른 요청이 먼저 기록했다
  * refunded — 그 사이 취소된 예약이라 결제를 돌려줬다 · refund_needed — 돌려주지 못해 관리자에게 알렸다
@@ -51,7 +47,7 @@ export async function settleApprovedPayment(
     .update({ ...record, payment_status: waiting ? 'waiting_deposit' : 'paid' })
     .eq('id', reservation.id)
     .neq('status', 'cancelled')
-    .or(waiting ? UNPAID_FILTER : UNPAID_OR_WAITING_FILTER)
+    .in('payment_status', waiting ? ['ready'] : ['ready', 'waiting_deposit'])
     .select('id');
   if (error) {
     console.error('[payments] 결제 기록 실패:', error.message, { reservationId: reservation.id });
