@@ -48,3 +48,18 @@ export function koreanAge(birthDate: string, now = new Date()): number | null {
   const age = ty - y - (tm < m || (tm === m && td < d) ? 1 : 0);
   return age >= 0 ? age : null;
 }
+
+/**
+ * KCP 인증 창을 앱 안에서 열지 못하는 예전 안드로이드 앱(Play 1.0.4 이하)인지.
+ * 예전 앱은 UA 끝에 버전 없이 ' DentalApp'만 붙이고, 새 앱은 ' DentalApp/<버전>'을 붙인다. iOS 앱은 'MyDocApp/…'이라 해당하지 않는다.
+ */
+export function isLegacyAndroidAppUA(userAgent: string | null | undefined): boolean {
+  const ua = (userAgent ?? '').trim();
+  return /\bAndroid\b/.test(ua) && / DentalApp$/.test(ua);
+}
+
+/** 쉼표로 나열한 계정 ID 목록(환경변수)에 이 계정이 있는지 */
+export function isListedUserId(list: string | null | undefined, userId: string): boolean {
+  if (!userId) return false;
+  return (list ?? '').split(',').some((id) => id.trim().toLowerCase() === userId.toLowerCase());
+}

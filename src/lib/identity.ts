@@ -7,10 +7,15 @@
  *   NEXT_PUBLIC_PORTONE_STORE_ID         — 같은 화면의 상점 아이디(store-…)
  *   NEXT_PUBLIC_PORTONE_IDV_CHANNEL_KEY  — 채널 관리의 NHN KCP '본인인증' 채널 키(channel-key-…)
  * 하나라도 없으면 인증을 요구하지 않는다(계약 전 배포해도 서비스는 그대로).
+ *
+ * 켠 뒤의 예외(선택):
+ *   IDENTITY_ENFORCE_LEGACY_ANDROID=true — 인증 창을 못 여는 예전 안드로이드 앱에도 요구한다(기본은 미룸)
+ *   IDENTITY_EXEMPT_USER_IDS             — 스토어 심사용 계정 ID(쉼표로 구분). 한국 휴대폰이 없는 심사자만을 위한 값이다
  */
 import { createHash, createHmac, timingSafeEqual } from 'crypto';
+import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
-import { MIN_AGE, koreanAge } from '@/lib/identity-shared';
+import { MIN_AGE, isLegacyAndroidAppUA, isListedUserId, koreanAge } from '@/lib/identity-shared';
 import { createAdminClient } from '@/lib/supabase/server';
 
 export { MIN_AGE, koreanAge };
@@ -162,6 +167,18 @@ export function hashCi(ci: string) {
 }
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
+/**
+ * 인증 여부를 판단할 조회가 실패했다. '미인증'으로 처리하면 이미 인증한 회원과 면제 계정까지 인증 화면으로 쫓겨나므로
+ * 판단하지 않고 던진다 — 화면(IdentityGate)은 그대로 두고, 쓰기 API 는 잠시 후 다시 시도하게 한다.
+ */
+export class IdentityLookupError extends Error {}
+
+function assertLookup(what: string, error: { code?: string } | null | undefined) {
+  if (!error) return;
+  console.error('[identity] 상태 조회 실패', what, error.code ?? '');
+  throw new IdentityLookupError(what);
+}
+
 /** 의사 계정이 '승인된' 병원에 소속돼 있는지 — 입점 심사 중인 병원이 스스로 의사 권한을 만든 경우를 면제에서 뺀다 */
 async function isDoctorAtApprovedHospital(admin: any, userId: string) {
   let { data: doctors, error } = await admin
@@ -173,37 +190,55 @@ async function isDoctorAtApprovedHospital(admin: any, userId: string) {
     // member_status 컬럼이 없는 DB(0009 이전) — 소속 여부만 본다
     ({ data: doctors, error } = await admin.from('doctors').select('hospital_id').eq('user_id', userId));
   }
-  if (error || !Array.isArray(doctors)) return false;
+  assertLookup('doctors', error);
+  if (!Array.isArray(doctors)) return false;
   const hospitalIds = doctors.map((d: { hospital_id?: string | null }) => d.hospital_id).filter(Boolean);
   if (hospitalIds.length === 0) return false;
-  const { data: approved } = await admin
+  const { data: approved, error: approvedError } = await admin
     .from('hospitals')
     .select('id')
     .in('id', hospitalIds)
     .eq('status', 'approved')
     .limit(1)
     .maybeSingle();
+  assertLookup('hospitals', approvedError);
   return Boolean(approved);
 }
 
+/** 예전 안드로이드 앱은 새 버전이 퍼질 때까지 인증을 미룬다 — 인증 창이 외부 브라우저로 나가 끝낼 수 없어 앱에 갇힌다. */
+async function isDeferredLegacyAndroid() {
+  if (process.env.IDENTITY_ENFORCE_LEGACY_ANDROID === 'true') return false;
+  return isLegacyAndroidAppUA((await headers()).get('user-agent'));
+}
+
 /**
- * 이 사용자가 지금 본인인증을 해야 하는지.
+ * 이 사용자가 지금 본인인증을 해야 하는지. 언제 가입했는지와 상관없이 인증 기록이 없으면 요구한다.
  * 관리자, '승인된' 병원 운영자, '승인된' 병원 소속 의사는 별도 심사를 거친 계정이라 고객 본인인증을 요구하지 않는다.
  * (입점 신청만 한 계정 — 심사 중·반려·정지 — 은 면제하지 않는다. is_doctor/is_admin 은 0032 트리거로 서버만 바꿀 수 있다.)
+ * 판단에 필요한 조회가 실패하면 IdentityLookupError 를 던진다.
  */
 export async function getIdentityStatus(admin: any, userId: string) {
   if (!isIdentityVerificationRequired()) return { required: false, verified: false, exempt: false };
-  const [{ data: profile }, { data: hospital }, { data: verification }] = await Promise.all([
+  const [profileRes, hospitalRes, verificationRes] = await Promise.all([
     admin.from('profiles').select('is_doctor, is_admin').eq('id', userId).maybeSingle(),
     admin.from('hospitals').select('id').eq('owner_id', userId).eq('status', 'approved').limit(1).maybeSingle(),
     admin.from('identity_verifications').select('verified_at').eq('user_id', userId).maybeSingle(),
   ]);
+  // 인증 기록이 있으면 면제 조회가 실패했어도 통과다
+  if (verificationRes.data) return { required: true, verified: true, exempt: false };
+  assertLookup('identity_verifications', verificationRes.error);
+  assertLookup('profiles', profileRes.error);
+  assertLookup('hospitals', hospitalRes.error);
+
+  const profile = profileRes.data;
   const exempt = Boolean(
     profile?.is_admin ||
-      hospital ||
+      hospitalRes.data ||
+      isListedUserId(process.env.IDENTITY_EXEMPT_USER_IDS, userId) ||
       (profile?.is_doctor && (await isDoctorAtApprovedHospital(admin, userId)))
   );
-  return { required: !exempt, verified: Boolean(verification), exempt };
+  const required = !exempt && !(await isDeferredLegacyAndroid());
+  return { required, verified: false, exempt };
 }
 
 /**
@@ -212,7 +247,13 @@ export async function getIdentityStatus(admin: any, userId: string) {
  */
 export async function identityRequiredResponse(userId: string, action = '이 기능을 이용할') {
   if (!isIdentityVerificationRequired()) return null;
-  const status = await getIdentityStatus(await createAdminClient(), userId);
+  let status: Awaited<ReturnType<typeof getIdentityStatus>>;
+  try {
+    status = await getIdentityStatus(await createAdminClient(), userId);
+  } catch (error) {
+    if (!(error instanceof IdentityLookupError)) throw error;
+    return NextResponse.json({ error: '잠시 후 다시 시도해 주세요.' }, { status: 503 });
+  }
   if (status.required && !status.verified) {
     return NextResponse.json(
       { error: `본인인증 후 ${action} 수 있어요.`, code: 'IDENTITY_REQUIRED' },

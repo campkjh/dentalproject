@@ -9,8 +9,13 @@ import { useEffect, useRef } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useStore } from '@/store';
 
-// 인증 전에도 열 수 있어야 하는 화면
-const OPEN_PATHS = ['/verify-identity', '/login', '/terms', '/withdraw', '/partner', '/admin', '/hospital/register', '/payment/fail'];
+// 인증 전에도 열 수 있어야 하는 화면.
+// 예약 내역·결제 결과·고객센터는 인증할 수 없는 회원(중복 명의, 본인 명의 휴대폰 없음 등)도 이미 한 예약을 취소·문의할 수 있게 연다.
+// 새 예약·상담·글쓰기는 서버(identityRequiredResponse)가 계속 막는다.
+const OPEN_PATHS = [
+  '/verify-identity', '/login', '/terms', '/withdraw', '/partner', '/admin', '/hospital/register',
+  '/payment/success', '/payment/fail', '/reservations', '/mypage/payments', '/mypage/support', '/mypage/faq',
+];
 
 export default function IdentityGate() {
   const pathname = usePathname() ?? '/';
@@ -29,8 +34,9 @@ export default function IdentityGate() {
     let cancelled = false;
     fetch('/api/identity/status', { cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : null))
-      .then((s: { required?: boolean; verified?: boolean } | null) => {
-        if (cancelled || !s) return;
+      .then((s: { required?: boolean; verified?: boolean; loggedIn?: boolean } | null) => {
+        // 서버가 로그인을 확인하지 못했으면 '확인됨'으로 기억하지 않고 다음 화면 이동 때 다시 묻는다
+        if (cancelled || !s || s.loggedIn === false) return;
         if (!s.required || s.verified) { verifiedRef.current = 'ok'; return; }
         const next = `${pathname}${window.location.search}`;
         router.replace(`/verify-identity?next=${encodeURIComponent(next)}`);

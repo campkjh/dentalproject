@@ -7,6 +7,7 @@
  * KCP는 인증 창에서 나이를 거르지 않으므로(다날 AGELIMIT 같은 옵션 없음) 만 19세 확인은 서버가 한다.
  */
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ShieldCheck } from 'lucide-react';
 import PortOne from '@portone/browser-sdk/v2';
@@ -20,7 +21,9 @@ const STORE_ID = process.env.NEXT_PUBLIC_PORTONE_STORE_ID ?? '';
 const CHANNEL_KEY = process.env.NEXT_PUBLIC_PORTONE_IDV_CHANNEL_KEY ?? '';
 const NEXT_KEY = 'identity-verify-next';
 
-type Phase = 'idle' | 'opening' | 'checking' | 'done' | 'error' | 'under_age';
+type Phase = 'idle' | 'opening' | 'checking' | 'done' | 'error' | 'under_age' | 'signed_out';
+
+const SIGNED_OUT_MESSAGE = '로그인이 풀렸어요. 다시 로그인한 뒤 인증해 주세요.';
 
 export default function VerifyIdentityPageWrapper() {
   return (
@@ -75,6 +78,7 @@ function VerifyIdentityPage() {
       return;
     }
     haptic('error');
+    if (res?.status === 401) { setMessage(SIGNED_OUT_MESSAGE); setPhase('signed_out'); return; }
     setMessage(data?.error ?? '본인인증을 확인하지 못했어요. 다시 시도해 주세요.');
     setPhase(data?.code === 'UNDER_AGE' ? 'under_age' : 'error');
   }, [nextPath]);
@@ -132,6 +136,7 @@ function VerifyIdentityPage() {
 
     // 인증 ID는 서버가 발급하고 이 계정·브라우저에 묶는다
     const started = await fetch('/api/identity/start', { method: 'POST' }).catch(() => null);
+    if (started?.status === 401) { setMessage(SIGNED_OUT_MESSAGE); setPhase('signed_out'); return; }
     const startData = started ? await started.json().catch(() => ({})) : {};
     const identityVerificationId: string | undefined = started?.ok ? startData?.identityVerificationId : undefined;
     if (!identityVerificationId) {
@@ -167,6 +172,13 @@ function VerifyIdentityPage() {
     catch { setMessage('로그아웃하지 못했어요. 인터넷 연결을 확인해주세요.'); setPhase('error'); }
   };
 
+  // 서버 세션이 이미 끝난 경우 — 기기 해제 API 가 401 이라 일반 로그아웃이 실패하므로 이 기기의 로그인 상태만 지우고 로그인으로 보낸다
+  const relogin = async () => {
+    try { if (hasSupabaseEnv()) await createSupabaseClient().auth.signOut({ scope: 'local' }); } catch {}
+    storeLogout();
+    router.replace('/login');
+  };
+
   // 인증하지 않은(또는 만 19세 미만) 계정도 앱 안에서 바로 탈퇴할 수 있어야 한다
   const withdraw = () => {
     showModal('회원탈퇴', '정말 탈퇴하시겠습니까? 모든 데이터가 영구 삭제됩니다.', async () => {
@@ -196,6 +208,14 @@ function VerifyIdentityPage() {
       }
     });
   };
+
+  // 인증할 수 없는 회원도 이미 한 예약을 취소하거나 문의할 수 있게 한다(IdentityGate 의 OPEN_PATHS 와 짝)
+  const helpLinks = (
+    <div className="mb-2 flex items-center justify-center gap-4 text-[14px] text-[#4E5968]">
+      <Link href="/reservations" className="underline">예약 내역</Link>
+      <Link href="/mypage/support" className="underline">고객센터</Link>
+    </div>
+  );
 
   return (
     <div className="mx-auto flex min-h-screen max-w-[500px] flex-col bg-white px-6 pb-[calc(24px+env(safe-area-inset-bottom))] pt-[calc(56px+env(safe-area-inset-top))]">
@@ -228,7 +248,7 @@ function VerifyIdentityPage() {
               <br />
               PASS 또는 휴대폰 문자로 한 번만 인증하면 돼요.
             </p>
-            {phase === 'error' && message && (
+            {(phase === 'error' || phase === 'signed_out') && message && (
               <p className="mt-5 rounded-xl bg-[#FFF0F0] px-4 py-3 text-[14px] leading-[20px] text-[#E5484D]">{message}</p>
             )}
           </>
@@ -243,8 +263,13 @@ function VerifyIdentityPage() {
         >
           계속하기
         </button>
+      ) : phase === 'signed_out' ? (
+        <button type="button" onClick={relogin} className="h-14 w-full rounded-2xl bg-[#3182F6] text-[17px] font-bold text-white">
+          로그인하기
+        </button>
       ) : phase === 'under_age' ? (
         <div className="flex flex-col gap-2">
+          {helpLinks}
           <button type="button" onClick={logout} className="h-14 w-full rounded-2xl bg-[#F2F4F6] text-[17px] font-bold text-[#4E5968]">
             로그아웃
           </button>
@@ -254,6 +279,7 @@ function VerifyIdentityPage() {
         </div>
       ) : (
         <div className="flex flex-col gap-2">
+          {phase === 'error' && helpLinks}
           <button
             type="button"
             onClick={start}
