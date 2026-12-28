@@ -1,4 +1,5 @@
 'use client';
+import { normalizeProductImageUrl } from '@/lib/images';
 import HospitalPaymentFields from '@/components/hospital-register/HospitalPaymentFields';
 import BookingMethodChoices from '@/components/hospital-register/BookingMethodChoices';
 import { EMPTY_PAYMENT_SETTINGS, parseHospitalPaymentSettings, type HospitalPaymentSettings } from '@/lib/hospital-payment-settings';
@@ -60,7 +61,7 @@ const DEFAULT_END = '19:00';
 
 function usableImage(src?: string | null) {
   if (!src) return null;
-  if (src.startsWith('/images/hospital_')) return null;
+  if (!normalizeProductImageUrl(src)) return null;
   if (src.startsWith('data:')) return null;
   return src;
 }

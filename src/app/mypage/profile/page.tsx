@@ -90,6 +90,7 @@ export default function ProfilePage() {
     if (f.size > 5 * 1024 * 1024) { showToast('5MB 이하 이미지만 등록할 수 있습니다.'); return; }
 
     // 미리보기 즉시 표시
+    const previousImage = user?.profileImage;
     const previewUrl = URL.createObjectURL(f);
     updateUser({ profileImage: previewUrl });
 
@@ -106,7 +107,7 @@ export default function ProfilePage() {
       showToast('프로필 사진이 변경되었습니다.');
     } catch {
       showToast('사진 업로드에 실패했습니다.');
-      updateUser({ profileImage: undefined });
+      updateUser({ profileImage: previousImage });
     } finally {
       URL.revokeObjectURL(previewUrl);
       setUploadingPhoto(false);
