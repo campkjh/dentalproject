@@ -9,6 +9,7 @@ import { clearMyHospitalCache } from '@/lib/partner/my-hospital-cache';
 import { pickCustomerProfileAvatarBySeed } from '@/lib/customer-profile-avatars';
 import { isDualModeUser, readAccountMode } from '@/lib/account-mode';
 import { resolveLoginType } from '@/lib/login-type';
+import { hasUnsecuredPassword, socialLoginAt } from '@/lib/linked-login';
 import { writeViewCookie } from '@/lib/view-cookie';
 
 type Ctx = {
@@ -108,6 +109,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const mountedRef = useRef(false);
   const sessionRef = useRef<Session | null>(null);
   const syncSeqRef = useRef(0);
+  const securedUserRef = useRef<string | null>(null);
   const recoveryPromiseRef = useRef<Promise<{ isDoctor: boolean; isAdmin: boolean }> | null>(null);
   const storeLogin = useStore((s) => s.login);
   const storeLogout = useStore((s) => s.logout);
@@ -187,6 +189,24 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     return { hasHospitalAccess: viewAsDoctor, isAdmin };
   }, [supabase]);
 
+  // 이메일 비밀번호와 카카오·애플이 이어진 계정이면 예전 비밀번호를 못 쓰게 한다(lib/linked-login.ts) — 로그인을 기다리게 하지 않는다
+  const secureLinkedLogin = useCallback(async (nextSession: Session) => {
+    if (!supabase || securedUserRef.current === nextSession.user.id) return;
+    if (!hasUnsecuredPassword(nextSession.user) || socialLoginAt(nextSession.access_token) === null) return;
+    securedUserRef.current = nextSession.user.id;
+    try {
+      const res = await fetch('/api/auth/secure-linked-login', { method: 'POST' });
+      if (!res.ok) { securedUserRef.current = null; return; } // 다음 세션 확인 때 다시
+      const { result } = (await res.json()) as { result?: string };
+      if (result === 'relogin') {
+        await supabase.auth.signOut({ scope: 'local' });
+        useStore.getState().showToast('안전을 위해 로그아웃했어요. 다시 로그인해 주세요.');
+      }
+    } catch {
+      securedUserRef.current = null;
+    }
+  }, [supabase]);
+
   const syncSession = useCallback(async (
     nextSession: Session | null,
     options: { showLoading?: boolean; hydrateUserData?: boolean } = {}
@@ -205,6 +225,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       return { isDoctor: false, isAdmin: false };
     }
 
+    void secureLinkedLogin(nextSession);
+
     if (showLoading) setLoading(true);
 
     const fallbackHospitalAccess = readCachedHospitalAccess(nextSession.user.id) ?? false;
@@ -222,7 +244,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
     if (mountedRef.current && syncId === syncSeqRef.current) setLoading(false);
     return { isDoctor: result.hasHospitalAccess, isAdmin: result.isAdmin };
-  }, [hydrateMe, hydrateProfile, resetMe, storeLogout]);
+  }, [hydrateMe, hydrateProfile, resetMe, secureLinkedLogin, storeLogout]);
 
   const recoverSession = useCallback(async (options: { showLoading?: boolean; hydrateUserData?: boolean } = {}) => {
     if (recoveryPromiseRef.current) return recoveryPromiseRef.current;

@@ -404,7 +404,7 @@ function translate(msg: string): string {
   }
 
   const map: Record<string, string> = {
-    'Invalid login credentials': '이메일 또는 비밀번호가 일치하지 않습니다.',
+    'Invalid login credentials': '이메일 또는 비밀번호가 일치하지 않습니다. 카카오나 애플로 로그인한 적이 있다면 그 버튼으로 로그인해 주세요.',
     'Email not confirmed': '이메일 인증이 완료되지 않았습니다. 메일함을 확인해 주세요.',
     'User already registered': '이미 가입된 이메일입니다. 로그인해 주세요.',
     'Password should be at least 6 characters': '비밀번호는 6자 이상이어야 합니다.',

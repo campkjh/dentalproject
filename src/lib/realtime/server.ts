@@ -1,3 +1,5 @@
+import { reservationTopic } from '@/lib/realtime/topic';
+
 type ReservationRealtimeEvent = 'INSERT' | 'UPDATE' | 'DELETE';
 
 type BroadcastReservationChangeInput = {
@@ -13,40 +15,21 @@ function getRealtimeBroadcastUrl() {
   return `${supabaseUrl.replace(/\/$/, '')}/realtime/v1/api/broadcast`;
 }
 
-export async function broadcastReservationChange({
-  event,
-  reservationId,
-  hospitalId,
-  userId,
-}: BroadcastReservationChangeInput) {
+/**
+ * 예약이 바뀌었다고 병원·고객 화면에 알린다. 화면은 신호만 받고 내용은 권한을 확인하는 API 로 다시 읽으므로,
+ * 알림에는 예약·병원·회원 정보를 싣지 않는다.
+ */
+export async function broadcastReservationChange({ hospitalId, userId }: BroadcastReservationChangeInput) {
   const broadcastUrl = getRealtimeBroadcastUrl();
-  const token = process.env.SUPABASE_SERVICE_ROLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const token = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!broadcastUrl || !token) return;
 
-  const payload = {
-    event,
-    reservationId,
-    hospitalId,
-    userId,
-    sentAt: new Date().toISOString(),
-  };
-
   const messages = [
-    hospitalId
-      ? {
-          topic: `reservations:hospital:${hospitalId}`,
-          event: 'reservation_changed',
-          payload,
-        }
-      : null,
-    userId
-      ? {
-          topic: `reservations:user:${userId}`,
-          event: 'reservation_changed',
-          payload,
-        }
-      : null,
-  ].filter(Boolean);
+    hospitalId ? reservationTopic('hospital', hospitalId) : null,
+    userId ? reservationTopic('user', userId) : null,
+  ]
+    .filter((topic): topic is string => topic !== null)
+    .map((topic) => ({ topic, event: 'reservation_changed', payload: {} }));
 
   if (messages.length === 0) return;
 

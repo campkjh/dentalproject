@@ -12,6 +12,7 @@ import { createAdminClient, createClient } from '@/lib/supabase/server';
 // 병원 대표 또는 병원장이 수락한 소속 의사만 — 가입 신청(pending)만 한 계정은 고객 연락처를 볼 수 없다
 import { canManageHospital } from '@/lib/owned-hospital';
 import { cancelTossPayment } from '@/lib/toss-server';
+import { customerCancelBlockReason } from '@/lib/reservation-cancel';
 import { isHospitalVisitAvailable, parseHospitalSchedule } from '@/lib/hospital-schedule';
 
 export const dynamic = 'force-dynamic';
@@ -202,6 +203,11 @@ export async function PATCH(
 
     if (!isHospitalManager && !isPlatformAdmin && nextStatus !== 'cancelled') {
       return NextResponse.json({ error: '고객은 예약 취소만 요청할 수 있습니다.' }, { status: 403 });
+    }
+
+    if (!isHospitalManager && !isPlatformAdmin) {
+      const blocked = customerCancelBlockReason(reservation);
+      if (blocked) return NextResponse.json({ error: blocked }, { status: 409 });
     }
 
     patch.status = nextStatus;
