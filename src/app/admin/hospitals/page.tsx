@@ -23,7 +23,7 @@ interface HospitalRow {
   registeredDate: string;
   status: ApiStatus;
   address: string;
-  submittedDocuments: Record<string, string>;
+  submittedDocuments: Record<string, string | null>;
 }
 
 const statusLabel: Record<ApiStatus, string> = {
@@ -52,7 +52,7 @@ const FILTER_TABS: { value: 'all' | ApiStatus; label: string }[] = [
 function rowFromApi(h: any): HospitalRow {
   const docs =
     h.submitted_documents && typeof h.submitted_documents === 'object' && !Array.isArray(h.submitted_documents)
-      ? (h.submitted_documents as Record<string, string>)
+      ? (h.submitted_documents as Record<string, string | null>)
       : {};
   return {
     id: h.id,
@@ -424,6 +424,14 @@ export default function AdminHospitalsPage() {
           ) : (
             <div className="space-y-2.5">
               {Object.entries(detailHospital.submittedDocuments).map(([title, url]) => {
+                if (!url) {
+                  return (
+                    <div key={title} className="adm-kvbox" style={{ padding: 14 }}>
+                      <span className="adm-cell-main">{title}</span>
+                      <p className="adm-cell mt-1">마이닥에 올린 파일이 아니라서 열 수 없어요.</p>
+                    </div>
+                  );
+                }
                 const ext = (url.split('?')[0].split('.').pop() || '').toLowerCase();
                 const isImage = ['jpg', 'jpeg', 'png', 'webp', 'avif', 'gif'].includes(ext);
                 return (

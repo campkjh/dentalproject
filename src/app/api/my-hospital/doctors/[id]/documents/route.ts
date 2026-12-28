@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { isOwnBlobUrl } from '@/lib/blob-url';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
@@ -39,7 +40,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   }
 
   const documents = ((data ?? []) as DoctorDocumentRow[])
-    .filter((row) => typeof row.url === 'string' && /^https:\/\//i.test(row.url))
+    .filter((row) => isOwnBlobUrl(row.url)) // 우리 저장소에 올린 파일만 연다
     .map((row) => ({ kind: row.kind, url: row.url }));
   return NextResponse.json({ documents }, { headers: { 'Cache-Control': 'private, no-store' } });
 }

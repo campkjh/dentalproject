@@ -36,8 +36,13 @@ export async function POST(req: NextRequest) {
 
     const { data: comments } = await admin
       .from('comments')
-      .select('post_id, author_id, created_at')
+      .select('post_id, author_id, created_at, post:posts!inner(board_type, is_secret)')
       .in('post_id', postIds)
+      // 로그인 없이 부르는 API 라 누구나 볼 수 있는 질문글의 실명·공개 댓글만 센다
+      .eq('post.board_type', 'question')
+      .eq('post.is_secret', false)
+      .eq('is_anonymous', false)
+      .eq('is_secret', false)
       .order('created_at', { ascending: true });
 
     const commentRows = (comments ?? []) as CommentRecord[];

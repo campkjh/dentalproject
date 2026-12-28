@@ -1,7 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from 'next/server';
-import { communityCommentCount } from '@/lib/community';
-import { createClient } from '@/lib/supabase/server';
+import { withAuthorNames } from '@/lib/author-names';
+import { loadCommunityPosts } from '@/lib/community-posts';
+import { getCommunityViewer } from '@/lib/community-viewer';
+import { createAdminClient, createClient } from '@/lib/supabase/server';
 import {
   normalizeHospital,
   normalizeProduct,
@@ -18,9 +20,10 @@ function isMissingProductColumn(error: { message?: string; details?: string | nu
 
 export async function GET() {
   const sb = await createClient();
+  const admin = await createAdminClient();
 
   // Essential data only — posts/comments/announcements load on their own pages
-  const [hospitalsRes, productsRes, categoriesRes, reviewsRes, postsRes, announcementsRes] = await Promise.all([
+  const [hospitalsRes, productsRes, categoriesRes, reviewsRes, posts, announcementsRes] = await Promise.all([
     sb
       .from('hospitals')
       .select(
@@ -29,7 +32,9 @@ export async function GET() {
          doctors (id, name, title, specialty, profile_image, is_owner, bio, careers),
          operating_hours (day, start_time, end_time, is_closed)`
       )
-      .eq('status', 'approved'),
+      .eq('status', 'approved')
+      .eq('doctors.member_status', 'active') // 병원장이 수락한 의사만
+      .eq('doctors.is_active', true),
     sb
       .from('products')
       .select(
@@ -45,19 +50,14 @@ export async function GET() {
       .from('reviews')
       .select(
         `id, author_id, hospital_id, doctor_id, product_id, rating, content, treatment_name, total_cost, treatment_date, before_image, after_image, created_at,
-         author:profiles!reviews_author_id_fkey (name),
-         doctor:doctors (name, title)`
+         doctor:doctors (name, title), hospital:hospitals!inner (status)`
       )
       .eq('hidden', false)
+      .eq('hospital.status', 'approved') // 승인된 병원의 후기만
       .order('created_at', { ascending: false })
       .limit(50),
-    sb
-      .from('posts')
-      .select(`id, board_type, title, content, author_id, view_count, like_count, comment_count, comments(count), tags, has_answer, answer_count, is_anonymous, anonymous_id, created_at,
-         author:profiles!posts_author_id_fkey (name, is_doctor)`)
-      .eq('board_type', 'question') // 의사 전용 게시판은 공용 카탈로그에 싣지 않는다
-      .order('created_at', { ascending: false })
-      .limit(50),
+    // 의사 전용 게시판은 공용 카탈로그에 싣지 않는다
+    getCommunityViewer(sb).then((viewer) => loadCommunityPosts(admin, viewer, { board: 'question', limit: 50 })).catch(() => []),
     sb.from('announcements').select('id, title, content, published_at').order('published_at', { ascending: false }).limit(10),
   ]);
 
@@ -113,7 +113,7 @@ export async function GET() {
 
   const hospitalsRaw = (hospitalsRes.data ?? []) as any[];
   const productsRaw = (productsData ?? []) as any[];
-  const reviewsRaw = (reviewsRes.data ?? []) as any[];
+  const reviewsRaw = await withAuthorNames(admin, (reviewsRes.data ?? []) as any[]);
 
   const hospitals = hospitalsRaw.map(normalizeHospital);
 
@@ -139,28 +139,6 @@ export async function GET() {
   );
 
   const categories = (categoriesRes.data ?? []).map(normalizeCategory);
-
-  const posts = (postsRes.data as any[] | null ?? []).map((p) => ({
-    id: p.id,
-    boardType: p.board_type,
-    title: p.title,
-    content: p.content,
-    authorName: p.author?.name ?? '익명',
-    authorTitle: p.author?.is_doctor ? '의사' : undefined,
-    authorHospital: undefined,
-    authorId: p.author_id,
-    isAnonymous: p.is_anonymous,
-    anonymousId: p.anonymous_id ?? undefined,
-    date: p.created_at ? new Date(p.created_at).toLocaleDateString('ko-KR') : '',
-    viewCount: p.view_count ?? 0,
-    likeCount: p.like_count ?? 0,
-    commentCount: communityCommentCount(p),
-    imageUrl: p.image_url ?? undefined,
-    thumbnailUrl: p.thumbnail_url ?? undefined,
-    tags: p.tags ?? [],
-    hasAnswer: p.has_answer ?? false,
-    answerCount: p.answer_count ?? 0,
-  }));
 
   const announcements = (announcementsRes.data as any[] | null ?? []).map((a) => ({
     id: a.id,

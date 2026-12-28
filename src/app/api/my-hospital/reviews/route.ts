@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { createClient, createAdminClient } from '@/lib/supabase/server';
 import { getOwnedHospital } from '@/lib/owned-hospital';
 import { reviewInput, initialReviewLimitError } from '@/lib/review-input';
+import { identityRequiredResponse } from '@/lib/identity';
 
 export const dynamic = 'force-dynamic';
 
@@ -36,12 +37,16 @@ export async function PATCH(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const { hospital, user, error: ownedError } = await getOwnedHospital({ ownerOnly: true });
   if (ownedError) return ownedError;
+  if (hospital.status !== 'approved') return NextResponse.json({ error: '병원 승인이 끝난 뒤에 리뷰를 등록할 수 있어요.' }, { status: 403 });
+  const blocked = await identityRequiredResponse(user.id, '리뷰를 등록할');
+  if (blocked) return blocked;
   const body = await req.json().catch(() => null);
   const parsed = reviewInput.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || '리뷰 내용을 확인해주세요.' }, { status: 400 });
   const admin = await createAdminClient();
-  const { data: product, error: productError } = await admin.from('products').select('id, title, hospital_id, status').eq('id', String(body.productId ?? '')).eq('hospital_id', hospital.id).maybeSingle();
+  const { data: product, error: productError } = await admin.from('products').select('id, title, hospital_id, status, approval_status').eq('id', String(body.productId ?? '')).eq('hospital_id', hospital.id).maybeSingle();
   if (productError || !product || product.status === 'removed') return NextResponse.json({ error: '내 병원에 등록된 시술을 선택해주세요.' }, { status: 400 });
+  if (product.approval_status !== 'approved') return NextResponse.json({ error: '승인된 시술에만 리뷰를 등록할 수 있어요.' }, { status: 403 });
   if (body.doctorId) {
     const { data: doctor } = await admin.from('doctors').select('id').eq('id', body.doctorId).eq('hospital_id', hospital.id).maybeSingle();
     if (!doctor) return NextResponse.json({ error: '내 병원의 의사를 선택해주세요.' }, { status: 400 });

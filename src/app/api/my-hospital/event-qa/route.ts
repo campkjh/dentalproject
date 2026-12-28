@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
+import { createAdminClient, createClient } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,7 +17,9 @@ export async function GET() {
   const eventIds = (events ?? []).map((e: { id: string }) => e.id);
   if (!eventIds.length) return NextResponse.json({ qa: [] });
 
-  const { data: qa, error } = await sb
+  // 내 병원 이벤트인지 위에서 확인했다 — 질문한 회원 이름은 서버 권한으로만 읽힌다(0034)
+  const admin = await createAdminClient();
+  const { data: qa, error } = await admin
     .from('event_qa')
     .select('*, user:profiles!event_qa_user_id_fkey (name), event:events!event_qa_event_id_fkey (title)')
     .in('event_id', eventIds)

@@ -1,7 +1,9 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
-import { communityPostFromRow, selectedCustomerTags, TIP_TAG, type CommunityPostRow } from '@/lib/community';
-import { canSeeSecretPost, getCommunityViewer, isMissingSecretColumn } from '@/lib/community-viewer';
+import { isOwnBlobUrl } from '@/lib/blob-url';
+import { COMMUNITY_IMAGE_FOLDERS, selectedCustomerTags, TIP_TAG } from '@/lib/community';
+import { loadCommunityPosts } from '@/lib/community-posts';
+import { getCommunityViewer, isMissingSecretColumn } from '@/lib/community-viewer';
 import { autoTags } from '@/lib/community-auto-tag';
 import { identityRequiredResponse } from '@/lib/identity';
 
@@ -20,33 +22,11 @@ export async function GET(req: NextRequest) {
   if (board && ['question', 'free', 'dental'].includes(board) && !viewer.doctor && board !== 'question') {
     return NextResponse.json({ posts: [] }, { headers: { 'Cache-Control': 'private, no-store' } });
   }
-  const run = (secretColumn: boolean) => {
-    let query = sb
-      .from('posts')
-      .select(
-        `id, board_type, title, content, author_id, view_count, like_count, comment_count, comments(count),
-         tags, has_answer, answer_count, is_anonymous, anonymous_id, image_url,${secretColumn ? ' is_secret,' : ''}
-         thumbnail_url, created_at, author:profiles!posts_author_id_fkey(name, is_doctor, profile_image)`
-      )
-      .order('created_at', { ascending: false })
-      .limit(limit);
-    if (board && ['question', 'free', 'dental'].includes(board)) query = query.eq('board_type', board);
-    else if (!viewer.doctor) query = query.eq('board_type', 'question');
-    return query;
-  };
-  let { data, error } = await run(true);
-  if (isMissingSecretColumn(error)) ({ data, error } = await run(false)); // 0019 적용 전
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-
-  return NextResponse.json(
-    // 비밀 상담글은 글쓴이·의사에게만(DB 정책과 같은 규칙을 한 번 더)
-    { posts: ((data as unknown as CommunityPostRow[]) ?? []).filter(row => canSeeSecretPost(row, viewer)).map(communityPostFromRow) },
-    {
-      headers: {
-        'Cache-Control': 'private, no-store',
-      },
-    }
-  );
+  const posts = await loadCommunityPosts(await createAdminClient(), viewer, {
+    board: board === 'question' || board === 'free' || board === 'dental' ? board : undefined,
+    limit,
+  });
+  return NextResponse.json({ posts }, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch {
     return NextResponse.json({ error: '게시글을 불러오지 못했습니다.' }, { status: 500 });
   }
@@ -81,6 +61,10 @@ export async function POST(req: NextRequest) {
     ? selectedCustomerTags(sentTags)
     : [...(tip ? [TIP_TAG] : []), ...(await autoTags(requestedBoard, String(body.title ?? ''), String(body.content ?? '')))];
   if (!tags) return NextResponse.json({ error: '자유수다, 병원추천, 시술질문 중 카테고리 하나를 선택해주세요.' }, { status: 400 });
+  const images = [body.imageUrl, body.thumbnailUrl].filter(Boolean);
+  if (!images.every((url) => isOwnBlobUrl(url, COMMUNITY_IMAGE_FOLDERS))) {
+    return NextResponse.json({ error: '사진을 다시 첨부해 주세요.' }, { status: 400 });
+  }
   // 비밀 상담글 = 고객이 쓰는 질문만(꿀팁·의사 라운지는 비밀 없음)
   const secret = body.isSecret === true && requestedBoard === 'question' && !profile?.is_doctor;
   // 익명 번호는 댓글처럼 서버가 만든다 — 요청 본문 값을 받으면 다른 사람의 익명 번호를 흉내 낼 수 있다
@@ -99,8 +83,8 @@ export async function POST(req: NextRequest) {
       content: typeof body.content === 'string' ? body.content : '',
       is_anonymous: anonymous,
       anonymous_id: anonymousId,
-      image_url: typeof body.imageUrl === 'string' ? body.imageUrl : null,
-      thumbnail_url: typeof body.thumbnailUrl === 'string' ? body.thumbnailUrl : null,
+      image_url: body.imageUrl || null,
+      thumbnail_url: body.thumbnailUrl || null,
       tags,
       ...(secret ? { is_secret: true } : {}),
     })

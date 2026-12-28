@@ -17,7 +17,7 @@ const kakao = identity('kakao', 'Owner@Example.com');
 const linked = account(email, kakao);
 
 type Failure = { status?: number; code?: string } | null;
-function fakes({ accessToken = social, updateError = null, adminError = null }: { accessToken?: string; updateError?: Failure; adminError?: Failure } = {}) {
+function fakes({ accessToken = social, updateError = null, adminError = null, latest = linked }: { accessToken?: string; updateError?: Failure; adminError?: Failure; latest?: User | null } = {}) {
   const calls: { name: string; args: unknown[] }[] = [];
   const record = (name: string, result: unknown) => async (...args: unknown[]) => { calls.push({ name, args }); return result; };
   const sb = { auth: {
@@ -25,7 +25,10 @@ function fakes({ accessToken = social, updateError = null, adminError = null }: 
     updateUser: record('본인 비밀번호 변경', { error: updateError }),
   } };
   const admin = {
-    auth: { admin: { updateUserById: record('서버 변경', { error: adminError }) } },
+    auth: { admin: {
+      updateUserById: record('서버 변경', { error: adminError }),
+      getUserById: async () => ({ data: { user: latest } }),
+    } },
     from: (table: string) => ({ delete: () => ({ eq: record(`${table} 삭제`, { error: null }) }) }),
   };
   return { calls, run: (user = linked) => secureLinkedLogin(sb as never, admin as never, user) };
@@ -87,10 +90,21 @@ test('자기 카카오를 미리 붙여 둔 사람은 정리됐다는 표시를 
 test('본인 변경이 거절되면(2단계 인증이 걸린 경우 등) 서버 권한으로 바꾸고 다시 로그인하게 한다', async () => {
   const { calls, run } = fakes({ updateError: { status: 401, code: 'insufficient_aal' } });
   assert.equal(await run(), 'relogin');
-  const change = calls[1].args[1] as { password: string; email: string; app_metadata: Record<string, string> };
-  assert.ok(change.password.length >= 32);
-  assert.equal(change.email, 'owner@example.com');
-  assert.ok(change.app_metadata[LINKED_LOGIN_SECURED_KEY]);
+  assert.deepEqual(calls.map((call) => call.name), ['본인 비밀번호 변경', '서버 변경', 'push_devices 삭제', '서버 변경']);
+  assert.ok((calls[1].args[1] as { password: string }).password.length >= 32);
+  const finish = calls[3].args[1] as { email: string; app_metadata: Record<string, string> };
+  assert.equal(finish.email, 'owner@example.com');
+  assert.ok(finish.app_metadata[LINKED_LOGIN_SECURED_KEY]);
+});
+
+test('정리하는 사이에 남의 카카오가 붙었으면 끝난 것으로 표시하지 않고 막는다', async () => {
+  const slipped = fakes({ latest: account(email, kakao, identity('kakao', 'attacker@example.com')) });
+  assert.equal(await slipped.run(), 'blocked');
+  assert.ok(!slipped.calls.some((call) => call.name === '서버 변경'));
+  // 다시 읽지 못하면 표시만 남기지 않는다 — 다음 로그인 때 한 번 더 정리한다
+  const unread = fakes({ latest: null });
+  assert.equal(await unread.run(), 'secured');
+  assert.ok(!unread.calls.some((call) => call.name === '서버 변경'));
 });
 
 test('연결이 잠시 끊기면 로그인을 끊지 않고 다음에 다시 시도한다', async () => {

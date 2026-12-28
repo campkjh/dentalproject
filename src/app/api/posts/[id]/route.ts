@@ -1,22 +1,19 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
-import { getPost } from '@/lib/db/posts';
-import { communityPostFromRow, isDoctorOnlyBoard, selectedCustomerTags, TIP_TAG } from '@/lib/community';
-import { canSeeSecretPost, getCommunityViewer } from '@/lib/community-viewer';
+import { isOwnBlobUrl } from '@/lib/blob-url';
+import { COMMUNITY_IMAGE_FOLDERS, selectedCustomerTags, TIP_TAG } from '@/lib/community';
+import { loadCommunityPosts } from '@/lib/community-posts';
+import { getCommunityViewer } from '@/lib/community-viewer';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
-    const post = await getPost(id);
-    if (!post) return NextResponse.json({ error: '게시글을 찾을 수 없습니다.' }, { status: 404 });
     const viewer = await getCommunityViewer(await createClient());
-    if (isDoctorOnlyBoard(post.board_type) && !viewer.doctor) {
-      return NextResponse.json({ error: '의사 회원만 볼 수 있는 글이에요.' }, { status: 403 });
-    }
-    if (!canSeeSecretPost(post, viewer)) return NextResponse.json({ error: '비밀 상담글은 작성자와 의사만 볼 수 있어요.' }, { status: 403 });
-    return NextResponse.json({ post: communityPostFromRow(post) });
+    const [post] = await loadCommunityPosts(await createAdminClient(), viewer, { ids: [id], limit: 1 });
+    if (!post) return NextResponse.json({ error: '게시글을 찾을 수 없습니다.' }, { status: 404 });
+    return NextResponse.json({ post }, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch {
     return NextResponse.json({ error: '게시글을 불러오지 못했습니다.' }, { status: 500 });
   }
@@ -50,7 +47,7 @@ export async function PATCH(
   const { data: { user } } = await sb.auth.getUser();
   if (!user) return NextResponse.json({ error: '로그인이 필요합니다.' }, { status: 401 });
 
-  const { data: post } = await sb.from('posts').select('author_id').eq('id', id).single();
+  const { data: post } = await sb.from('posts').select('author_id, image_url').eq('id', id).single();
   if (!post) return NextResponse.json({ error: '게시글을 찾을 수 없습니다.' }, { status: 404 });
   if (post.author_id !== user.id) return NextResponse.json({ error: '권한이 없습니다.' }, { status: 403 });
 
@@ -68,6 +65,9 @@ export async function PATCH(
     } else patch.tags = body.tags.filter((tag: unknown): tag is string => typeof tag === 'string');
   }
   if (typeof body.imageUrl === 'string' || body.imageUrl === null) {
+    if (body.imageUrl && body.imageUrl !== post.image_url && !isOwnBlobUrl(body.imageUrl, COMMUNITY_IMAGE_FOLDERS)) {
+      return NextResponse.json({ error: '사진을 다시 첨부해 주세요.' }, { status: 400 });
+    }
     patch.image_url = body.imageUrl;
     patch.thumbnail_url = body.imageUrl;
   }

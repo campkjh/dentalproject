@@ -203,6 +203,11 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         const { requestNativePushRegistration } = await import('@/lib/push/native-client');
         requestNativePushRegistration();
       } else if (result === 'relogin' || result === 'blocked') {
+        securedUserRef.current = null; // 다시 로그인하면 한 번 더 확인한다
+        if (result === 'blocked') {
+          const { unregisterNativePush } = await import('@/lib/push/native-client');
+          await unregisterNativePush().catch(() => {}); // 실패해도 로그아웃은 한다
+        }
         await supabase.auth.signOut({ scope: 'local' });
         useStore.getState().showAlert(
           '로그아웃했어요',

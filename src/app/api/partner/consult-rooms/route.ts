@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
+import { createAdminClient, createClient } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,7 +16,9 @@ export async function GET() {
   const hospitalIds = (hospitals ?? []).map((h: { id: string }) => h.id);
   if (!hospitalIds.length) return NextResponse.json({ rooms: [] });
 
-  const { data: rooms, error } = await sb
+  // 내 병원 상담방만 고른다 — 고객 이름·사진은 서버 권한으로만 읽힌다(0034)
+  const admin = await createAdminClient();
+  const { data: rooms, error } = await admin
     .from('consultation_rooms')
     .select(
       `id, user_id, hospital_id, last_message, last_at, created_at,
