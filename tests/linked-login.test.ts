@@ -1,14 +1,20 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { User } from '@supabase/supabase-js';
-import { LINKED_LOGIN_SECURED_KEY, hasUnsecuredPassword, socialLoginAt } from '../src/lib/linked-login';
+import { LINKED_LOGIN_SECURED_KEY, hasUnsecuredPassword, isSocialSession, socialOwnership } from '../src/lib/linked-login';
 import { secureLinkedLogin } from '../src/lib/linked-login-server';
 
-const LOGIN_AT = 1_798_430_000;
 const token = (amr: unknown) => `h.${Buffer.from(JSON.stringify({ amr, name: '한글이름' })).toString('base64url')}.s`;
-const social = token([{ method: 'oauth', timestamp: LOGIN_AT }]);
-const byPassword = token([{ method: 'password', timestamp: LOGIN_AT }]);
-const linked = { id: 'owner', app_metadata: { provider: 'email', providers: ['email', 'kakao'] } } as unknown as User;
+const social = token([{ method: 'oauth', timestamp: 1 }]);
+const byPassword = token([{ method: 'password', timestamp: 1 }]);
+const identity = (provider: string, email?: string, email_verified: unknown = true) => ({ provider, identity_data: { email, email_verified } });
+const account = (...identities: ReturnType<typeof identity>[]) => ({
+  id: 'owner', email: 'owner@example.com', identities,
+  app_metadata: { provider: 'email', providers: [...new Set(identities.map((i) => i.provider))] },
+}) as unknown as User;
+const email = identity('email', 'owner@example.com');
+const kakao = identity('kakao', 'Owner@Example.com');
+const linked = account(email, kakao);
 
 type Failure = { status?: number; code?: string } | null;
 function fakes({ accessToken = social, updateError = null, adminError = null }: { accessToken?: string; updateError?: Failure; adminError?: Failure } = {}) {
@@ -20,7 +26,7 @@ function fakes({ accessToken = social, updateError = null, adminError = null }: 
   } };
   const admin = {
     auth: { admin: { updateUserById: record('서버 변경', { error: adminError }) } },
-    from: (table: string) => ({ delete: () => ({ eq: (_c: string, user: string) => ({ lt: record(`${table} 삭제 ${user}`, { error: null }) }) }) }),
+    from: (table: string) => ({ delete: () => ({ eq: record(`${table} 삭제`, { error: null }) }) }),
   };
   return { calls, run: (user = linked) => secureLinkedLogin(sb as never, admin as never, user) };
 }
@@ -35,19 +41,32 @@ test('이메일과 카카오·애플이 이어졌고 아직 정리하지 않은 
 });
 
 test('카카오·애플로 로그인한 세션만 알아본다', () => {
-  assert.equal(socialLoginAt(social), LOGIN_AT);
-  assert.equal(socialLoginAt(byPassword), null);
-  assert.equal(socialLoginAt(token([{ method: 'oauth', timestamp: LOGIN_AT }, { method: 'password', timestamp: 1 }])), null);
-  for (const broken of [undefined, null, '', 'abc', 'a.b.c', token('oauth'), token([{ method: 'oauth' }])]) assert.equal(socialLoginAt(broken), null);
+  assert.equal(isSocialSession(social), true);
+  assert.equal(isSocialSession(byPassword), false);
+  assert.equal(isSocialSession(token([{ method: 'oauth' }, { method: 'password' }])), false);
+  for (const broken of [undefined, null, '', 'abc', 'a.b.c', token('oauth'), token([])]) assert.equal(isSocialSession(broken), false);
 });
 
-test('진짜 주인이 카카오로 들어오면 비밀번호를 바꾸고 그전에 등록된 기기를 지우고 표시를 남긴다', async () => {
+test('확인된 이메일이 계정과 같은 카카오·애플만 주인의 것으로 본다', () => {
+  assert.equal(socialOwnership(linked), 'owner');
+  assert.equal(socialOwnership(account(email, kakao, identity('apple', 'owner@example.com'))), 'owner');
+  assert.equal(socialOwnership(account(email, identity('kakao', 'attacker@example.com'))), 'unknown');
+  assert.equal(socialOwnership(account(email, identity('kakao', 'owner@example.com', false))), 'unknown');
+  assert.equal(socialOwnership(account(email, identity('kakao')))  , 'unknown');
+  assert.equal(socialOwnership(account(email, identity('kakao', 'attacker@example.com'), kakao)), 'conflict');
+  assert.equal(socialOwnership({ identities: [{ provider: 'kakao', identity_data: { email_verified: true } }] }), 'unknown');
+  assert.equal(socialOwnership(null), 'unknown');
+});
+
+test('진짜 주인이 카카오로 들어오면 비밀번호를 바꾸고 기기를 지우고, 이메일 변경 신청까지 없앤다', async () => {
   const { calls, run } = fakes();
   assert.equal(await run(), 'secured');
-  assert.deepEqual(calls.map((call) => call.name), ['본인 비밀번호 변경', 'push_devices 삭제 owner', '서버 변경']);
+  assert.deepEqual(calls.map((call) => call.name), ['본인 비밀번호 변경', 'push_devices 삭제', '서버 변경']);
   assert.ok(((calls[0].args[0] as { password: string }).password).length >= 32);
-  assert.deepEqual(calls[1].args, ['updated_at', new Date(LOGIN_AT * 1000).toISOString()]);
-  assert.deepEqual(Object.keys(calls[2].args[1] as object), ['app_metadata']);
+  assert.deepEqual(calls[1].args, ['user_id', 'owner']);
+  const finish = calls[2].args[1] as Record<string, unknown>;
+  assert.deepEqual([finish.email, finish.email_confirm, 'password' in finish], ['owner@example.com', true, false]);
+  assert.ok((finish.app_metadata as Record<string, string>)[LINKED_LOGIN_SECURED_KEY]);
 });
 
 test('비밀번호로 들어온 사람은 진짜 주인을 내보낼 수 없다', async () => {
@@ -56,11 +75,21 @@ test('비밀번호로 들어온 사람은 진짜 주인을 내보낼 수 없다'
   assert.equal(calls.length, 0);
 });
 
+test('자기 카카오를 미리 붙여 둔 사람은 정리됐다는 표시를 남길 수 없고, 진짜 주인이 오면 계정을 막는다', async () => {
+  const alone = fakes();
+  assert.equal(await alone.run(account(email, identity('kakao', 'attacker@example.com'))), 'skip');
+  assert.equal(alone.calls.length, 0);
+  const both = fakes();
+  assert.equal(await both.run(account(email, identity('kakao', 'attacker@example.com'), kakao)), 'blocked');
+  assert.equal(both.calls.length, 0);
+});
+
 test('본인 변경이 거절되면(2단계 인증이 걸린 경우 등) 서버 권한으로 바꾸고 다시 로그인하게 한다', async () => {
   const { calls, run } = fakes({ updateError: { status: 401, code: 'insufficient_aal' } });
   assert.equal(await run(), 'relogin');
-  const change = calls[1].args[1] as { password: string; app_metadata: Record<string, string> };
+  const change = calls[1].args[1] as { password: string; email: string; app_metadata: Record<string, string> };
   assert.ok(change.password.length >= 32);
+  assert.equal(change.email, 'owner@example.com');
   assert.ok(change.app_metadata[LINKED_LOGIN_SECURED_KEY]);
 });
 

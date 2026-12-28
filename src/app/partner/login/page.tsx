@@ -7,6 +7,8 @@ import { useSession } from '@/lib/supabase/SessionProvider';
 import { useStore } from '@/store';
 import MonoIcon from '@/components/common/MonoIcon';
 
+const LOGIN_FAILED = '아이디 또는 비밀번호가 일치하지 않습니다. 카카오나 애플로 로그인한 적이 있다면 그 방법으로 로그인해 주세요.';
+
 export default function PartnerLoginPage() {
   const router = useRouter();
   const { authUser, loading: sessionLoading, signInWithEmail } = useSession();
@@ -38,7 +40,7 @@ export default function PartnerLoginPage() {
     const { error, isDoctor } = await signInWithEmail(userId.trim(), pw);
     setLoading(false);
     if (error) {
-      setError('아이디 또는 비밀번호가 일치하지 않습니다.');
+      setError(LOGIN_FAILED);
       return;
     }
     if (!isDoctor) {
@@ -148,7 +150,14 @@ export default function PartnerLoginPage() {
             {error && (
               <p className="flex gap-2 rounded-[14px] bg-[#FFEEEF] px-4 py-3.5 text-[14px] leading-[1.5] text-[#F04452]">
                 <MonoIcon name="exclamation-circle" size={18} color="#F04452" className="mt-px" />
-                <span className="min-w-0 flex-1">{error}</span>
+                <span className="min-w-0 flex-1">
+                  {error}
+                  {error === LOGIN_FAILED && (
+                    <Link href="/login?next=/partner" className="mt-1 block font-bold underline underline-offset-2">
+                      카카오·애플로 로그인하기
+                    </Link>
+                  )}
+                </span>
               </p>
             )}
 

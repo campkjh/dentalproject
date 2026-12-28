@@ -6,7 +6,9 @@ type CancelTarget = { status: string | null; payment_status?: string | null; vis
  * 병원·관리자의 취소에는 쓰지 않는다.
  */
 export function customerCancelBlockReason(reservation: CancelTarget, now: Date = new Date()): string | null {
-  if (reservation.status === 'confirmed') return '확정된 예약은 병원에 문의해 취소할 수 있어요.';
+  // 결제창을 닫거나 결제에 실패하면 화면이 예약을 자동으로 취소한다. 그 사이 병원이 먼저 확정했어도 받은 돈이 없으니 취소되게 둔다
+  const unpaidAppPayment = reservation.payment_status === 'ready' || reservation.payment_status === 'failed';
+  if (reservation.status === 'confirmed' && !unpaidAppPayment) return '확정된 예약은 병원에 문의해 취소할 수 있어요.';
   if (reservation.status === 'completed') return '진료가 끝난 예약은 취소할 수 없어요. 고객센터로 문의해 주세요.';
   // 병원이 확정을 누르지 않고 진료한 경우 — 결제한 예약은 방문 시간이 지나면 고객센터에서 확인하고 환불한다
   if (

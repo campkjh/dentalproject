@@ -7,8 +7,9 @@
 export const LINKED_LOGIN_SECURED_KEY = 'linked_login_secured_at';
 
 type AuthUserLike = {
+  email?: string | null;
   app_metadata?: Record<string, unknown> | null;
-  identities?: { provider?: string }[] | null;
+  identities?: { provider?: string; identity_data?: Record<string, unknown> | null }[] | null;
 };
 
 /** 이메일 비밀번호와 카카오·애플이 함께 연결됐는데 아직 예전 비밀번호를 정리하지 않은 계정인지 */
@@ -23,19 +24,31 @@ export function hasUnsecuredPassword(user: AuthUserLike | null | undefined): boo
 }
 
 /**
- * 카카오·애플로 로그인한 세션이면 로그인한 시각(초), 비밀번호로 로그인한 세션이거나 알 수 없으면 null.
- * 비밀번호로 들어온 쪽이 정리를 시키면 진짜 주인이 쫓겨나므로 반드시 구분한다.
+ * 이어진 카카오·애플이 정말 이 이메일 주인의 것인지.
+ * 먼저 가입한 사람은 자기 카카오를 이 계정에 직접 붙여 둘 수도 있다(인증 서버가 막지 않는다). 그때는 이메일이 계정과 다르다.
+ * owner 모두 계정 이메일과 같다 · unknown 같은 것이 없다(판단하지 않는다) · conflict 주인 것과 남의 것이 섞여 있다
  */
-export function socialLoginAt(accessToken: string | null | undefined): number | null {
+export function socialOwnership(user: AuthUserLike | null | undefined): 'owner' | 'unknown' | 'conflict' {
+  const email = user?.email?.toLowerCase();
+  const socials = (user?.identities ?? []).filter((identity) => identity.provider === 'kakao' || identity.provider === 'apple');
+  const owned = socials.filter(({ identity_data: data }) =>
+    data?.email_verified === true && typeof data.email === 'string' && data.email.toLowerCase() === email);
+  if (!email || owned.length === 0) return 'unknown';
+  return owned.length === socials.length ? 'owner' : 'conflict';
+}
+
+/**
+ * 카카오·애플로 로그인한 세션인지. 비밀번호로 들어온 쪽이 정리를 시키면 진짜 주인이 쫓겨나므로 반드시 구분한다.
+ */
+export function isSocialSession(accessToken: string | null | undefined): boolean {
   try {
     const part = (accessToken ?? '').split('.')[1];
     const claims = JSON.parse(atob(part.replace(/-/g, '+').replace(/_/g, '/'))) as {
-      amr?: { method?: string; timestamp?: number }[];
+      amr?: { method?: string }[];
     };
-    if (!Array.isArray(claims.amr) || claims.amr.some((entry) => entry.method === 'password')) return null;
-    const social = claims.amr.find((entry) => entry.method === 'oauth');
-    return typeof social?.timestamp === 'number' ? social.timestamp : null;
+    if (!Array.isArray(claims.amr) || claims.amr.some((entry) => entry.method === 'password')) return false;
+    return claims.amr.some((entry) => entry.method === 'oauth');
   } catch {
-    return null;
+    return false;
   }
 }

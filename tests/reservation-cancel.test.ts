@@ -27,3 +27,10 @@ test('확인 중인 예약과 결제를 끝내지 않은 예약은 지금처럼 
   assert.equal(customerCancelBlockReason({ status: 'pending', payment_status: 'waiting_deposit', visit_at: past }, now), null);
   assert.equal(customerCancelBlockReason({ status: 'cancelled', payment_status: 'canceled', visit_at: past }, now), null);
 });
+
+test('결제창을 여는 사이 병원이 먼저 확정했어도, 결제하지 않은 앱결제 예약은 자동 취소된다', () => {
+  for (const payment_status of ['ready', 'failed']) {
+    assert.equal(customerCancelBlockReason({ status: 'confirmed', payment_status, visit_at: future }, now), null);
+    assert.match(customerCancelBlockReason({ status: 'completed', payment_status, visit_at: past }, now) ?? '', /진료가 끝난/);
+  }
+});
