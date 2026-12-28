@@ -277,7 +277,7 @@ export async function GET() {
       hospital,
         `id, user_id, hospital_id, product_id, doctor_id, status, visit_at, reservation_at,
          cancel_at, cancel_reason, amount, customer_name, customer_phone, payment_type,
-         payment_method, memo, created_at, updated_at`,
+         payment_method, payment_status, memo, created_at, updated_at`,
       { orderBy: 'reservation_at', ascending: false, limit: 100 }
     ),
   ]);
@@ -290,7 +290,7 @@ export async function GET() {
       hospital,
       `id, user_id, hospital_id, product_id, doctor_id, status, visit_at, reservation_at,
        cancel_at, cancel_reason, amount, customer_name, customer_phone, payment_type,
-       payment_method, created_at`,
+       payment_method, payment_status, created_at`,
       { orderBy: 'reservation_at', ascending: false, limit: 100 }
     );
     reservationsRes.data = fallbackReservations.data;

@@ -11,6 +11,7 @@ import { useMyHospitalData } from '@/lib/partner/my-hospital-cache';
 import { useReservationRealtimeRefresh } from '@/lib/realtime/reservations';
 import { useSession } from '@/lib/supabase/SessionProvider';
 import { useStore } from '@/store';
+import { isAppPayment, paymentLabel, unpaidBlockReason } from '@/lib/payment-state';
 
 type ReservationStatus = 'pending' | 'confirmed' | 'completed' | 'cancelled';
 
@@ -26,6 +27,7 @@ type ReservationDetail = {
   customer_phone: string | null;
   payment_type: string | null;
   payment_method: string | null;
+  payment_status?: string | null;
   schedule_history?: {
     id: string;
     title: string;
@@ -203,7 +205,8 @@ export default function PartnerReservationDetailPage() {
   const address = reservation?.hospital?.address ?? reservation?.hospital?.location ?? '';
   const customerName = reservation?.user?.name ?? reservation?.customer_name ?? '-';
   const customerPhone = reservation?.user?.phone ?? reservation?.customer_phone ?? '-';
-  const paymentMethod = reservation?.payment_method ?? 'KB국민카드';
+  const paymentMethod = reservation?.payment_method ?? '현장결제';
+  const unpaid = reservation ? unpaidBlockReason(reservation) : null;
   const productImage = normalizeProductImageUrl(reservation?.product?.image_url);
   const scheduleHistory = reservation?.schedule_history ?? [];
   const isChanged = !sameMinute(reservation?.reservation_at, getApiIso(draftSchedule));
@@ -330,8 +333,8 @@ export default function PartnerReservationDetailPage() {
           >
             취소하기
           </button>
-          <button type="button" onClick={() => updateStatus('confirmed')} disabled={updating} className={primaryBtn}>
-            {updating ? '처리 중…' : '예약 확정하기'}
+          <button type="button" onClick={() => updateStatus('confirmed')} disabled={updating || Boolean(unpaid)} className={primaryBtn}>
+            {updating ? '처리 중…' : unpaid ? '결제 후 확정 가능' : '예약 확정하기'}
           </button>
         </div>
       );
@@ -385,7 +388,7 @@ export default function PartnerReservationDetailPage() {
 
             {/* 금액 카드 — 상품 상세 가격 카드와 같은 연파랑 · 남색 */}
             <div className="mt-4 rounded-[14px] bg-[#EFF5FE] px-5 pb-5 pt-4">
-              <span className="rounded-[6px] bg-[#2F6FE4] px-2 py-1 text-[13.5px] font-bold text-white">앱결제</span>
+              <span className="rounded-[6px] bg-[#2F6FE4] px-2 py-1 text-[13.5px] font-bold text-white">{isAppPayment(reservation) ? '앱결제' : '현장결제'}</span>
               <p className="mt-3 text-[15px] font-semibold text-[#1E3A78]">예약 금액</p>
               <p className="mt-0.5 text-[30px] font-bold tracking-[-0.8px] text-[#1E3A78]">{money(reservation.amount)}</p>
             </div>
@@ -458,7 +461,8 @@ export default function PartnerReservationDetailPage() {
                 rows={[
                   { label: '이름', value: customerName },
                   { label: '전화번호', value: customerPhone },
-                  { label: '결제분류', value: <span className="inline-flex h-6 items-center rounded-[6px] bg-[#E8F3FF] px-2 text-[13.5px] font-semibold text-[#3180F7]">앱결제</span> },
+                  { label: '결제분류', value: <span className="inline-flex h-6 items-center rounded-[6px] bg-[#E8F3FF] px-2 text-[13.5px] font-semibold text-[#3180F7]">{isAppPayment(reservation) ? '앱결제' : '현장결제'}</span> },
+                  { label: '결제상태', value: paymentLabel(reservation) },
                   { label: '결제수단', value: paymentMethod },
                 ]}
               />

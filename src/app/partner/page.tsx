@@ -20,6 +20,7 @@ import { compressImage } from '@/lib/compressImage';
 import { uploadDirect } from '@/lib/upload';
 import { categoryLabel, toCategoryCode } from '@/lib/category-code';
 import { treatmentsBySpecialty } from '@/components/hospital-register/register-data';
+import { isAppPayment, paymentLabel, unpaidBlockReason } from '@/lib/payment-state';
 
 type ScheduleHistoryItem = {
   id: string;
@@ -47,6 +48,7 @@ type ReservationRow = {
   customer_phone?: string | null;
   payment_type?: string | null;
   payment_method?: string | null;
+  payment_status?: string | null;
   schedule_history?: ScheduleHistoryItem[];
   user?: { name?: string | null; phone?: string | null } | null;
   product?: ProductSummary | ProductSummary[] | null;
@@ -264,19 +266,8 @@ function getReservationProduct(row: ReservationRow, hospital: HospitalRow | null
     ?? null;
 }
 
-function isAppPayment(row: Pick<ReservationRow, 'payment_type' | 'payment_method'>) {
-  const value = `${row.payment_type ?? ''} ${row.payment_method ?? ''}`.toLowerCase();
-  if (value.includes('현장') || value.includes('후불') || value.includes('onsite')) return false;
-  return value.includes('앱') || value.includes('app') || Boolean(row.payment_method);
-}
-
 function paymentLabels(row: ReservationRow) {
-  const appPayment = isAppPayment(row);
-  const method = appPayment ? '앱결제' : '현장결제';
-  const status = row.status === 'cancelled'
-    ? appPayment ? '결제취소' : '결제전'
-    : appPayment ? '결제완료' : '결제전';
-  return { method, status };
+  return { method: isAppPayment(row) ? '앱결제' : '현장결제', status: paymentLabel(row) };
 }
 
 function latestScheduleHistory(row: ReservationRow) {
@@ -544,10 +535,11 @@ function ReservationCard({
   const hospitalName = hospital?.name ?? '병원명 미등록';
   const address = hospital?.address ?? hospital?.location ?? '';
   const payment = paymentLabels(row);
+  const unpaid = unpaidBlockReason(row) !== null;
   const scheduleHistory = latestScheduleHistory(row);
   const paymentTone = payment.status === '결제완료'
     ? 'bg-[#E8F3FF] text-[#3180F7]'
-    : payment.status === '결제취소'
+    : payment.status === '결제취소' || payment.status === '결제실패'
       ? 'bg-[#FFEEEF] text-[#F04452]'
       : 'bg-[#F2F4F6] text-[#6B7684]';
 
@@ -613,9 +605,10 @@ function ReservationCard({
           <button
             type="button"
             onClick={() => onConfirmRequest({ id: row.id, status: 'confirmed' })}
-            className="flex h-12 flex-1 items-center justify-center rounded-[14px] bg-[#4A82EE] text-[15px] font-bold text-white transition-all active:scale-[0.98] active:bg-[#3D74DE]"
+            disabled={unpaid}
+            className="flex h-12 flex-1 items-center justify-center rounded-[14px] bg-[#4A82EE] text-[15px] font-bold text-white transition-all active:scale-[0.98] active:bg-[#3D74DE] disabled:bg-[#F2F4F6] disabled:font-semibold disabled:text-[#8B95A1] disabled:active:scale-100"
           >
-            예약확정
+            {unpaid ? '결제 후 확정 가능' : '예약확정'}
           </button>
           <button
             type="button"

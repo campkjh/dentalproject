@@ -7,6 +7,7 @@ import Link from 'next/link';
 import TopBar from '@/components/common/TopBar';
 import MonoIcon from '@/components/common/MonoIcon';
 import { useSession } from '@/lib/supabase/SessionProvider';
+import { isAppPayment, paymentLabel } from '@/lib/payment-state';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Payment = {
@@ -15,6 +16,7 @@ type Payment = {
   amount: number;
   payment_type: string | null;
   payment_method: string | null;
+  payment_status: string | null;
   customer_name: string;
   created_at: string;
   visit_at: string | null;
@@ -22,13 +24,17 @@ type Payment = {
   product?: { title?: string } | null;
 };
 
-// 상태 배지 — 대기=회색 · 확정=파랑 · 완료=초록 · 취소=빨강(예약 상세와 같은 결)
-const STATUS: Record<Payment['status'], { label: string; tone: string }> = {
-  pending: { label: '결제확인중', tone: 'bg-[#F2F4F6] text-[#6B7684]' },
-  confirmed: { label: '결제완료', tone: 'bg-[#E8F3FF] text-[#3180F7]' },
-  completed: { label: '시술완료', tone: 'bg-[#E6F7EE] text-[#03A94D]' },
-  cancelled: { label: '취소/환불', tone: 'bg-[#FFEEEF] text-[#F04452]' },
-};
+// 상태 배지 — 결제 전=회색 · 결제완료=파랑 · 시술완료=초록 · 취소=빨강. 예약 상태가 아니라 실제로 받은 돈 기준
+function statusOf(p: Payment): { label: string; tone: string } {
+  const label = paymentLabel(p);
+  if (p.status === 'cancelled') return { label: '취소/환불', tone: 'bg-[#FFEEEF] text-[#F04452]' };
+  if (label === '결제완료') {
+    return p.status === 'completed'
+      ? { label: '시술완료', tone: 'bg-[#E6F7EE] text-[#03A94D]' }
+      : { label, tone: 'bg-[#E8F3FF] text-[#3180F7]' };
+  }
+  return { label, tone: 'bg-[#F2F4F6] text-[#6B7684]' };
+}
 
 export default function AppPayPaymentsPage() {
   const { authUser } = useSession();
@@ -48,7 +54,7 @@ export default function AppPayPaymentsPage() {
         if (!res.ok) return;
         const { payments } = await res.json();
         if (cancelled) return;
-        setItems(payments ?? []);
+        setItems((payments ?? []).filter((row: Payment) => isAppPayment(row)));
       } finally {
         setLoading(false);
       }
@@ -83,8 +89,8 @@ export default function AppPayPaymentsPage() {
     );
   }
 
-  // 화면 표시용 합계 — 취소·환불은 빼고 지금 보이는 목록만
-  const shownTotal = filtered.filter((p) => p.status !== 'cancelled').reduce((sum, p) => sum + p.amount, 0);
+  // 화면 표시용 합계 — 지금 보이는 목록에서 실제로 결제된 것만
+  const shownTotal = filtered.filter((p) => paymentLabel(p) === '결제완료').reduce((sum, p) => sum + p.amount, 0);
 
   return (
     <div className="bg-white pb-12">
@@ -95,7 +101,7 @@ export default function AppPayPaymentsPage() {
           <span className="rounded-[6px] bg-[#2F6FE4] px-2 py-1 text-[13.5px] font-bold text-white">{q ? '검색 결과' : '전체'}</span>
           <p className="mt-3 text-[15px] font-semibold text-[#1E3A78]">결제 금액 합계 · {filtered.length.toLocaleString()}건</p>
           <p className="mt-0.5 text-[30px] font-bold tracking-[-0.8px] text-[#1E3A78]">{loading ? '—' : shownTotal.toLocaleString()}원</p>
-          <p className="mt-1 text-[13px] text-[#1E3A78]/60">취소·환불 건은 빼고 더했어요</p>
+          <p className="mt-1 text-[13px] text-[#1E3A78]/60">결제가 끝난 금액만 더했어요</p>
         </div>
 
         <div className="relative mt-4">
@@ -125,7 +131,7 @@ export default function AppPayPaymentsPage() {
         ) : (
           <ul>
             {filtered.map((p) => {
-              const s = STATUS[p.status];
+              const s = statusOf(p);
               return (
                 <li key={p.id} className="rounded-[16px] px-2 py-3.5 transition-colors active:bg-[#F9FAFB]">
                   <div className="flex items-center gap-2">

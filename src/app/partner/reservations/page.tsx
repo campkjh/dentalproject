@@ -21,6 +21,7 @@ import { useReservationRealtimeRefresh } from '@/lib/realtime/reservations';
 import { useStore } from '@/store';
 import { haptic } from '@/lib/haptics';
 import { allSlotsForDay, type HoursByDow } from '@/components/booking/schedule';
+import { isAppPayment, paymentLabel } from '@/lib/payment-state';
 
 type ReservationRow = {
   id: string;
@@ -32,6 +33,7 @@ type ReservationRow = {
   customer_phone?: string | null;
   payment_type?: string | null;
   payment_method?: string | null;
+  payment_status?: string | null;
   memo?: string | null;
   user?: { name?: string | null; phone?: string | null } | null;
   product?: { title?: string | null } | null;
@@ -304,7 +306,7 @@ function ReservationScheduleCard({
   const phone = row.user?.phone ?? row.customer_phone ?? '';
   const doctor = row.doctor?.name ? `${row.doctor.name} 원장` : '미지정';
   const assigned = doctor !== '미지정';
-  const isPaid = row.payment_type === 'app' || row.payment_method === 'app' || row.payment_method === '앱결제';
+  const appPayment = isAppPayment(row);
 
   return (
     <article className="qd-a-item py-3" style={{ animationDelay: `${Math.min(index, 6) * 0.04}s` }}>
@@ -331,7 +333,8 @@ function ReservationScheduleCard({
         <div className="flex min-h-11 items-center gap-2">
           <span className="w-[52px] shrink-0 text-[15px] text-[#8B95A1]">결제</span>
           <span className="flex min-w-0 flex-1 flex-wrap gap-1">
-            {isPaid && <span className="inline-flex h-6 items-center rounded-[6px] bg-[#2F6FE4] px-2 text-[13px] font-bold text-white">앱결제</span>}
+            {appPayment && <span className="inline-flex h-6 items-center rounded-[6px] bg-[#2F6FE4] px-2 text-[13px] font-bold text-white">앱결제</span>}
+            {appPayment && <span className="inline-flex h-6 items-center rounded-[6px] bg-white px-2 text-[13px] font-semibold text-[#6B7684]">{paymentLabel(row)}</span>}
             <span className="inline-flex h-6 items-center rounded-[6px] bg-white px-2 text-[13px] font-semibold text-[#6B7684]">앱예약</span>
           </span>
         </div>

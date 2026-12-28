@@ -26,6 +26,7 @@ import { resolveProductImageUrl } from '@/lib/images';
 import { formatWhen } from '@/lib/reservation-format';
 import MonoIcon from '@/components/common/MonoIcon';
 import { haptic } from '@/lib/haptics';
+import { isAppPayment } from '@/lib/payment-state';
 
 type Status = Reservation['status'];
 type FilterKey = Status | 'all';
@@ -91,7 +92,7 @@ function ReservationCard({ r, onCancel, onReview }: { r: Reservation; onCancel: 
       label: '결제',
       value: (
         <>
-          {r.paymentMethod === '앱결제' ? '앱결제' : '현장결제'} · <span className="font-semibold tabular-nums text-[#1E3A78]">{r.amount.toLocaleString()}원</span>
+          {isAppPayment({ payment_type: r.paymentType, payment_method: r.paymentMethod }) ? '앱결제' : '현장결제'} · <span className="font-semibold tabular-nums text-[#1E3A78]">{r.amount.toLocaleString()}원</span>
         </>
       ),
     },

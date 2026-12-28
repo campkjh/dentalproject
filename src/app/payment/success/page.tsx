@@ -31,6 +31,10 @@ function formatDueDate(iso: string | null) {
   return d.toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
+/** 결제 결과를 다시 확인하는 횟수와 간격 */
+const CONFIRM_ATTEMPTS = 5;
+const CONFIRM_RETRY_MS = 2000;
+
 export default function PaymentSuccessPageWrapper() {
   return (
     <Suspense fallback={<div className="flex items-center justify-center min-h-screen">로딩중...</div>}>
@@ -67,10 +71,13 @@ function PaymentSuccessPage() {
   );
 
   // 결제 승인 상태: 토스 리다이렉트면 'confirming'에서 시작, 아니면 바로 'done'.
-  const [status, setStatus] = useState<'confirming' | 'done' | 'error'>(
+  // 'unknown' — 결제됐는지 아직 모른다(실패로 안내하면 다시 결제하게 되므로 따로 둔다)
+  const [status, setStatus] = useState<'confirming' | 'done' | 'error' | 'unknown'>(
     needsConfirm ? 'confirming' : 'done'
   );
   const [errorMsg, setErrorMsg] = useState('');
+  // 결제가 취소됐다고 확실히 말할 수 있는 오류인지
+  const [charged, setCharged] = useState(false);
   // 무통장입금이면 confirm 응답에 발급된 가상계좌 정보가 담겨 온다.
   const [virtualAccount, setVirtualAccount] = useState<VirtualAccountInfo | null>(null);
   const confirmStartedRef = useRef(false);
@@ -85,32 +92,46 @@ function PaymentSuccessPage() {
     if (!needsConfirm || confirmStartedRef.current) return;
     confirmStartedRef.current = true;
     (async () => {
-      try {
-        const res = await fetch('/api/payments/confirm', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            paymentKey,
-            orderId,
-            amount: Number(amountParam),
-            reservationId,
-          }),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          setErrorMsg(data?.error ?? '결제 승인에 실패했습니다.');
-          setStatus('error');
+      // 결과를 아직 모르거나 응답이 끊기면 같은 결제로 다시 확인한다(서버가 두 번 결제하지 않는다)
+      let pending = false;
+      for (let attempt = 0; attempt < CONFIRM_ATTEMPTS; attempt += 1) {
+        if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, CONFIRM_RETRY_MS));
+        try {
+          const res = await fetch('/api/payments/confirm', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              paymentKey,
+              orderId,
+              amount: Number(amountParam),
+              reservationId,
+            }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (data?.code === 'PAYMENT_PENDING' || (res.status >= 500 && data?.code !== 'PAYMENT_UNKNOWN')) {
+            pending = true;
+            continue;
+          }
+          // 결제됐을 수 있는 상태에서 받은 이유 없는 오류(로그인 확인 실패 등)는 결제 실패로 보지 않는다
+          if (pending && !res.ok && !data?.code) continue;
+          if (!res.ok) {
+            setErrorMsg(data?.error ?? '결제 승인에 실패했습니다.');
+            setCharged(data?.code === 'REFUND_NEEDED' || data?.code === 'PAYMENT_UNKNOWN');
+            setStatus('error');
+            return;
+          }
+          if (data?.status === 'WAITING_FOR_DEPOSIT' && data?.virtualAccount) {
+            setVirtualAccount(data.virtualAccount as VirtualAccountInfo);
+          }
+          await useStore.getState().hydrateMe().catch(() => {});
+          setStatus('done');
           return;
+        } catch {
+          // 네트워크가 끊겼다 — 잠시 뒤 다시 확인한다
+          pending = true;
         }
-        if (data?.status === 'WAITING_FOR_DEPOSIT' && data?.virtualAccount) {
-          setVirtualAccount(data.virtualAccount as VirtualAccountInfo);
-        }
-        await useStore.getState().hydrateMe();
-        setStatus('done');
-      } catch {
-        setErrorMsg('네트워크 오류로 결제 승인에 실패했습니다.');
-        setStatus('error');
       }
+      setStatus('unknown');
     })();
   }, [needsConfirm, paymentKey, orderId, amountParam, reservationId]);
 
@@ -125,13 +146,30 @@ function PaymentSuccessPage() {
     );
   }
 
+  // 결제 결과를 아직 모름 — 다시 결제하지 않도록 안내한다
+  if (status === 'unknown') {
+    return (
+      <ResultShell
+        icon="/icons/color/exclamation-yellow.svg"
+        title="결제 결과를 확인하고 있어요"
+        sub={<><span className="block">다시 결제하지 마시고, 잠시 뒤 결제 내역에서 확인해 주세요.</span><span className="block">계속 보이지 않으면 고객센터로 문의해 주세요.</span></>}
+        buttons={
+          <>
+            <button type="button" onClick={() => router.push('/')} className={BTN_SUB}>홈으로</button>
+            <button type="button" onClick={() => router.push('/mypage/payments')} className={BTN_MAIN}>결제 내역 확인</button>
+          </>
+        }
+      />
+    );
+  }
+
   // 결제 승인 실패
   if (status === 'error') {
     return (
       <ResultShell
         icon="/icons/color/warning-red.svg"
         title="결제 승인에 실패했어요"
-        sub={<>{errorMsg && <span className="block whitespace-pre-line">{errorMsg}</span>}<span className="block">결제가 취소됐어요. 다시 시도해 주세요.</span></>}
+        sub={<>{errorMsg && <span className="block whitespace-pre-line">{errorMsg}</span>}{!charged && <span className="block">결제가 취소됐어요. 다시 시도해 주세요.</span>}</>}
         buttons={
           <>
             <button type="button" onClick={() => router.push('/mypage/payments')} className={BTN_SUB}>결제 내역 확인</button>

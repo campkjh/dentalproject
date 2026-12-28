@@ -12,7 +12,7 @@ import {
   AdminListCard, Toolbar, Count, TableFoot, LoadingRows, AdminModal, SecondaryCTA,
 } from '@/components/admin/ui';
 
-type PaymentStatus = '완료' | '환불' | '부분환불';
+type PaymentStatus = '완료' | '환불' | '부분환불' | '결제전' | '취소' | '환불필요';
 type PaymentMethod = '카카오페이' | '토스' | '카드' | '계좌이체' | '네이버페이';
 
 interface Payment {
@@ -46,6 +46,9 @@ const statusTone: Record<PaymentStatus, Tone> = {
   완료: 'green',
   환불: 'red',
   부분환불: 'orange',
+  결제전: 'gray',
+  취소: 'gray',
+  환불필요: 'orange',
 };
 
 const methodTone: Record<PaymentMethod, Tone> = {
@@ -87,6 +90,9 @@ const FILTER_TABS: { value: 'all' | PaymentStatus; label: string }[] = [
   { value: 'all', label: '전체' },
   { value: '완료', label: '완료' },
   { value: '환불', label: '환불' },
+  { value: '환불필요', label: '환불필요' },
+  { value: '결제전', label: '결제전' },
+  { value: '취소', label: '취소' },
 ];
 
 export default function AdminPaymentsPage() {
@@ -399,7 +405,7 @@ export default function AdminPaymentsPage() {
                   <div><StatusBadge tone={statusTone[p.status] ?? 'gray'}>{p.status}</StatusBadge></div>
                   <div className="adm-actions">
                     <PillButton onClick={() => setDetailPayment(p)}>상세</PillButton>
-                    {p.status === '완료' && (
+                    {(p.status === '완료' || p.status === '환불필요') && (
                       <PillButton tone="red" disabled={refundBusy === p.id} onClick={() => handleRefund(p)}>
                         환불
                       </PillButton>
@@ -422,7 +428,7 @@ export default function AdminPaymentsPage() {
           actions={
             <>
               <button type="button" className="adm-btn" onClick={() => setDetailPayment(null)}>닫기</button>
-              {detailPayment.status === '완료' && (
+              {(detailPayment.status === '완료' || detailPayment.status === '환불필요') && (
                 <button
                   type="button"
                   className="adm-btn danger-solid"
