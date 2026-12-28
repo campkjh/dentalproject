@@ -166,13 +166,16 @@ export function hashCi(ci: string) {
   return createHash('sha256').update(ci).digest('hex');
 }
 
+const HOSPITAL_CI_PREFIX = 'hospital:';
+
 /**
  * 병원 계정(승인된 병원 운영자·소속 의사)용 CI 해시. 계정 ID 를 섞어 이 계정에서만 같은 값이 나온다 —
  * 원장·의사가 고객 계정에서 이미 인증했거나 병원 계정이 둘이어도 '중복 명의'로 병원 관리 화면이 막히지 않게 한다.
- * 고객 계정끼리의 중복 가입 방지(hashCi 의 unique)는 그대로다.
+ * 고객 계정끼리의 중복 가입 방지(hashCi 의 unique)는 그대로다. 앞의 'hospital:' 표시로 병원용 기록을 구분해,
+ * 병원을 나가 고객이 된 계정은 이 기록을 인정하지 않고 고객으로 다시 인증하게 한다(getIdentityStatus).
  */
 export function hashHospitalCi(ci: string, userId: string) {
-  return createHash('sha256').update(`hospital:${userId}:${ci}`).digest('hex');
+  return HOSPITAL_CI_PREFIX + createHash('sha256').update(`hospital:${userId}:${ci}`).digest('hex');
 }
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -245,10 +248,13 @@ export async function getIdentityStatus(admin: any, userId: string) {
   if (!isIdentityVerificationRequired()) return { required: false, verified: false, exempt: false, hospital: false };
   const [profileRes, verificationRes] = await Promise.all([
     admin.from('profiles').select('is_admin').eq('id', userId).maybeSingle(),
-    admin.from('identity_verifications').select('verified_at').eq('user_id', userId).maybeSingle(),
+    admin.from('identity_verifications').select('ci_hash').eq('user_id', userId).maybeSingle(),
   ]);
-  // 인증 기록이 있으면 면제 조회가 실패했어도 통과다
-  if (verificationRes.data) return { required: true, verified: true, exempt: false, hospital: false };
+  // 인증 기록이 있으면 면제 조회가 실패했어도 통과다. 병원용 기록은 지금도 병원 계정일 때만 인정한다
+  const ciHash: string | undefined = verificationRes.data?.ci_hash;
+  if (ciHash && (!ciHash.startsWith(HOSPITAL_CI_PREFIX) || (await isHospitalAccount(admin, userId)))) {
+    return { required: true, verified: true, exempt: false, hospital: false };
+  }
   assertLookup('identity_verifications', verificationRes.error);
   assertLookup('profiles', profileRes.error);
 

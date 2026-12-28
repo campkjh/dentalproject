@@ -122,9 +122,10 @@ export async function POST(req: NextRequest) {
     portone_verification_id: identityVerificationId,
     verified_at: new Date().toISOString(),
   };
-  // 처음이면 insert(동시 요청은 PK·unique 충돌 23505로 막힌다), 재인증이면 같은 명의일 때만 갱신
+  // 처음이면 insert(동시 요청은 PK·unique 충돌 23505로 막힌다), 재인증이면 같은 명의일 때만 갱신.
+  // 병원을 나가 고객이 된 계정이 다시 인증하면 병원용 기록을 고객용으로 바꾼다(고객용 기록은 병원 계정이 돼도 그대로 둔다)
   const { error, data: updated } = own
-    ? await admin.from('identity_verifications').update(row).eq('user_id', user.id).eq('ci_hash', own.ci_hash).select('user_id')
+    ? await admin.from('identity_verifications').update({ ...row, ci_hash: hospitalAccount ? own.ci_hash : customerHash }).eq('user_id', user.id).eq('ci_hash', own.ci_hash).select('user_id')
     : await admin.from('identity_verifications').insert({ user_id: user.id, ci_hash: ciHash, ...row }).select('user_id');
   if (error || !updated?.length) {
     const dup = error?.code === '23505';

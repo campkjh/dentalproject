@@ -214,7 +214,7 @@ function VerifyIdentityPage() {
   // 인증할 수 없는 회원도 이미 한 예약을 취소하거나 문의할 수 있게 한다(IdentityGate 의 OPEN_PATHS 와 짝)
   const helpLinks = (
     <div className="mb-2 flex items-center justify-center gap-4 text-[14px] text-[#4E5968]">
-      {!isHospitalView && <Link href="/reservations" className="underline">예약 내역</Link>}
+      <Link href="/reservations" className="underline">예약 내역</Link>
       <Link href="/mypage/support" className="underline">고객센터</Link>
     </div>
   );
