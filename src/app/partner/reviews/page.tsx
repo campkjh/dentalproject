@@ -51,6 +51,7 @@ export default function PartnerReviewsPage() {
   const {
     data: hospitalData,
     loading,
+    mutate,
   } = useMyHospitalData<HospitalSummary, unknown, ReviewRow>(authUser?.id);
   const items = useMemo(() => hospitalData?.reviews ?? [], [hospitalData?.reviews]);
   const hospitalCreatedAt = hospitalData?.hospital?.created_at ?? null;
@@ -94,6 +95,7 @@ export default function PartnerReviewsPage() {
       showToast((j as any).error || '저장에 실패했습니다.');
       return;
     }
+    mutate((current) => current ? { ...current, reviews: current.reviews.map((r) => r.id === id ? { ...r, hidden: true } : r) } : current);
     showToast('리뷰를 숨겼어요.');
   };
 
