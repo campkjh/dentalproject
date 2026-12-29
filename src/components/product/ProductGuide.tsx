@@ -1,36 +1,89 @@
+'use client';
+/* eslint-disable @next/next/no-img-element */
+import { useId, useRef, useState, type CSSProperties } from 'react';
+import { ChevronDown, Check } from 'lucide-react';
 import type { Product } from '@/types';
 import { guides } from '@/lib/product-guides';
+import { eventArt } from '@/lib/event-art';
+import s from './event.module.css';
+
+function palette(a: NonNullable<ReturnType<typeof eventArt>>) {
+  return { '--ink':a.ink, '--tint':a.tint } as CSSProperties;
+}
+
+export function EventBanner({product}:{product:Product}) {
+  const a = eventArt(product.id);
+  if (!a) return null;
+  return <span className={s.banner} style={palette(a)}>
+    <img src={a.cover} alt={product.title} fetchPriority="high" />
+    <span className={s.bannerCopy}>
+      <small>{a.key === 'test' ? '결제 테스트 전용' : a.kicker}</small>
+      <strong>{a.title}</strong>
+      <span>{product.price.toLocaleString('ko-KR')}<b>원</b></span>
+      <em>{a.key === 'test' ? '실제 결제 가능 · 검진 미제공' : '예시 상품 · '+a.extra}</em>
+    </span>
+  </span>;
+}
 
 export default function ProductGuide({ product }: { product: Product }) {
-  const test = product.id === '4c7affe9-3d82-4e77-8b04-17ebfefff99f';
-  const guide = guides[product.id.replace(/^preview-/, '')];
-  if (!guide && !test) return null;
-  const [intro, audience, note, image] = test ? [
-    '예약 시간을 고르고 결제 화면에서 금액을 확인하는 테스트 상품입니다. 실제 건강검진이나 진료는 제공하지 않습니다.',
+  const [open,setOpen] = useState(false);
+  const anchor = useRef<HTMLElement>(null);
+  const contentId = useId();
+  const a = eventArt(product.id);
+  if (!a) return null;
+  const test = a.key === 'test';
+  const [intro, audience, note] = test ? [
+    '예약 시간을 고르고 결제 금액을 확인하는 테스트 상품입니다. 실제 건강검진이나 진료는 제공하지 않습니다.',
     '테스트병원 내과의 예약과 결제 연동을 확인하는 담당자',
-    '화면만 확인하려면 최종 승인 전에 멈춰 주세요. 결제를 승인하면 200원이 청구될 수 있습니다. 결제 후에는 예약내역에서 결제 상태와 취소 가능 여부를 확인하세요.', 'clinic5',
-  ] : guide;
+    '최종 승인 시 실제로 200원이 청구될 수 있습니다. 승인 후에는 예약내역에서 결제 상태와 취소 가능 여부를 확인하세요.',
+  ] : guides[a.key];
   const steps = test ? ['테스트병원 내과 선택', '방문 날짜와 시간 선택', '결제 금액 200원 확인', '승인 후 예약내역 확인'] : product.description?.split(' · ') ?? [];
-  return <section className="mb-6 text-[#191F28]">
-    <div className="overflow-hidden rounded-[24px] bg-[#F3F6FA]">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={'/images/local-preview/'+image+'.webp'} alt={product.title+' 안내용 예시 이미지'} loading="lazy" className="aspect-[5/3] w-full object-cover" />
-      <div className="p-5">
-        <p className="text-[13px] font-bold text-[#325FC0]">{test ? '결제 테스트 전용' : '예시 상품 · '+product.subCategory}</p>
-        <h3 className="mt-1 text-[22px] font-bold leading-snug">{product.title}</h3>
-        <p className="mt-3 text-[16px] leading-7 text-[#384456]">{intro}</p>
+  const amount = product.price.toLocaleString('ko-KR');
+  return <section className={s.poster} style={palette(a)} ref={anchor} aria-label={product.title+' 이미지 상세 정보'}>
+    <div className={s.hero}>
+      <img src={a.cover} loading="lazy" alt={product.title+' 대표 이미지'} />
+      <span className={s.brand}>MYDOC　/　{a.word}</span>
+      <div className={s.headline}>
+        <span>{a.kicker}</span>
+        <h3>{a.title}</h3>
+        <p>{test ? '테스트 전용 · 진료 미제공' : '예시 상품 · '+a.extra}</p>
       </div>
     </div>
-    <h3 className="mt-8 text-[19px] font-bold">{test ? '테스트 대상' : '이런 분께 추천해요'}</h3>
-    <p className="mt-2 leading-7 text-[#4E5968]">{audience}</p>
-    <h3 className="mt-8 text-[19px] font-bold">{test ? '예약과 결제 순서' : '진행 순서와 포함 항목'}</h3>
-    <ol className="mt-4 space-y-3">{steps.map((step,i) => <li key={step} className="flex items-center gap-3 font-medium">
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#EAF2FF] text-sm font-bold text-[#2359AD]">{i+1}</span>{step}
-    </li>)}</ol>
-    <aside className="mt-7 rounded-2xl bg-[#FFF6E8] p-5 text-[15px] leading-6 text-[#66462A]">
-      <h3 className="mb-1 font-bold">{test ? '승인 전 확인해 주세요' : '상담 전 확인해 주세요'}</h3>
-      {note}
-      {!test && <p className="mt-2">개인에 따라 진행 여부와 주의사항이 달라집니다. 예상되는 부작용과 추가 비용은 진료 전에 의료진에게 확인하세요.</p>}
-    </aside>
+    <div className={s.intro}>
+      <div className={s.label}>{test ? '결제 전 안내' : product.subCategory+' 프로그램'}</div>
+      <strong>{a.quantity}</strong>
+      <p>{intro}</p>
+    </div>
+    <div id={contentId} hidden={!open}>
+      {open && <>
+        <div className={s.focus}>
+          <img src={a.detail} alt={a.focus+' 설명용 예시 이미지'} loading="lazy"/>
+          <div className={s.label}>01　 /　 {test ? '결제 확인' : '프로그램 특징'}</div>
+          <h3>{a.focus}</h3><p>{a.explanation}</p>
+        </div>
+        <div className={s.audience}>
+          <img src={a.original} alt="" loading="lazy"/>
+          <div className={s.label}>02　 /　 {test ? '테스트 대상' : '이런 분께 추천해요'}</div>
+          <h3>{audience}</h3>
+        </div>
+        <div className={s.steps}>
+          <div className={s.label}>03　 /　 STEP BY STEP</div>
+          <h3>{test ? '예약과 결제 순서' : '진행 순서와 포함 항목'}</h3>
+          <ol>{steps.map((step,i)=><li key={step}><b>0{i+1}</b>{step}</li>)}</ol>
+          <div className={s.fee}><span>{test ? '테스트 결제 금액' : '예시 가격'}<small>{a.extra}</small></span><strong>{amount}원</strong></div>
+        </div>
+        <div className={s.note}>
+          <div className={s.label}>04　 /　 CHECK LIST</div>
+          <h3>{test ? '승인 전 확인해 주세요' : '상담 전 확인해 주세요'}</h3>
+          <p><Check aria-hidden/>{note}</p>
+          {!test && <p><Check aria-hidden/>진행 여부와 주의사항은 개인에 따라 다릅니다. 예상되는 부작용과 추가 비용을 의료진에게 확인하세요.</p>}
+          <footer>{product.hospitalName}　·　AI 생성 이미지</footer>
+        </div>
+      </>}
+    </div>
+    <button type="button" className={s.expand} aria-expanded={open} aria-controls={contentId} onClick={()=>{
+      if(open) anchor.current?.scrollIntoView({block:'start'});
+      setOpen(!open);
+    }}>{open ? '상세 이미지 접기' : '상세 이미지 더보기'} <ChevronDown size={20} style={{transform:open?'rotate(180deg)':''}}/></button>
   </section>;
 }

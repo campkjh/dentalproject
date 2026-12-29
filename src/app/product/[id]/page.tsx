@@ -17,6 +17,8 @@ import Avatar from '@/components/common/Avatar';
 import ProductCard from '@/components/common/ProductCard';
 import ProductReviewCarousel from '@/components/product/ProductReviewCarousel';
 import { useProductReviews } from '@/lib/use-product-reviews';
+import { EventBanner } from '@/components/product/ProductGuide';
+import { eventArt } from '@/lib/event-art';
 import ProductGuide from '@/components/product/ProductGuide';
 import { reviewStats } from '@/lib/review-window';
 import ReviewSummaryCard, { useReviewSummary } from '@/components/product/ReviewSummaryCard';
@@ -222,6 +224,8 @@ export default function ProductDetailPage() {
   const hospitalImageUrl = hospital ? resolveHospitalImageUrl(hospital) : undefined;
   // 상품 갤러리에는 선택한 썸네일만 표시한다. 병원 대문·상세 이미지는 각 영역에 둔다.
   const images = productGalleryImages(product);
+  const art = eventArt(product.id);
+  const campaign = art && images[0] === art.cover ? art : null;
   const isWished = wishlist.includes(product.id);
   const verified = !sampleProduct && product.rating >= 4.8;
   const notice = hospital ? closedNotice(hospital.operatingHours) : null;
@@ -281,7 +285,7 @@ export default function ProductDetailPage() {
   };
   const cardStep = () => {
     const el = galleryRef.current;
-    return el ? Math.min(el.clientWidth * 0.78, 420) + 12 : 1;
+    return el?.firstElementChild ? el.firstElementChild.clientWidth + 12 : 1;
   };
   const activeIdx = SECTION_TABS.findIndex(t => t.id === activeSection);
   // 머리 버튼 — 그림자 없이(사장 지시), 아이콘은 크게
@@ -367,9 +371,9 @@ export default function ProductDetailPage() {
                   key={src}
                   onClick={() => setImageModal(src)}
                   className="relative shrink-0 snap-start overflow-hidden rounded-[44px] bg-[#F2F4F6] transition-transform duration-300 ease-out"
-                  style={{ width: 'min(78vw, 420px)', aspectRatio: '1 / 1', transform: `scale(${i === activeImage ? 1 : 0.9})` }}
+                  style={campaign ? { width:'100%', aspectRatio:'2.07', borderRadius:20 } : { width: 'min(78vw, 420px)', aspectRatio: '1 / 1', transform: `scale(${i === activeImage ? 1 : 0.9})` }}
                 >
-                  {Math.abs(i - activeImage) <= 1 ? (
+                  {campaign && i === 0 ? <EventBanner product={product} /> : Math.abs(i - activeImage) <= 1 ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={src} alt={product.title} className="h-full w-full object-cover" loading={i === 0 ? 'eager' : 'lazy'} />
                   ) : null}
@@ -585,7 +589,7 @@ export default function ProductDetailPage() {
                 </div>
               </Reveal>
             )}
-            {sampleProduct || product.id === '4c7affe9-3d82-4e77-8b04-17ebfefff99f' ? <ProductGuide product={product} /> : product.description?.trim() ? (
+            {sampleProduct || product.id === '4c7affe9-3d82-4e77-8b04-17ebfefff99f' ? <ProductGuide key={product.id} product={product} /> : product.description?.trim() ? (
               <p className="whitespace-pre-wrap break-words text-[16px] leading-[1.7] text-[#333D4B]">{product.description}</p>
             ) : !detailImageUrl && (
               <p className="text-[14px] text-[#8B95A1]">등록된 상품 설명이 없어요.</p>

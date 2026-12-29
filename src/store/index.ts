@@ -250,7 +250,7 @@ export const useStore = create<AppState>((set, get) => ({
 
       // 1) Instant: restore from localStorage cache (0ms render)
       try {
-        const cached = !get().catalogHydrated && typeof window !== 'undefined' ? localStorage.getItem('catalog_showcase_v2') : null;
+        const cached = !get().catalogHydrated && typeof window !== 'undefined' ? localStorage.getItem('catalog_showcase_v3') : null;
         if (cached) {
           const data = JSON.parse(cached);
           set({
@@ -283,7 +283,7 @@ export const useStore = create<AppState>((set, get) => ({
         });
         // Save to cache for next visit
         try {
-          localStorage.setItem('catalog_showcase_v2', JSON.stringify({ ...data, posts: [] }));
+          localStorage.setItem('catalog_showcase_v3', JSON.stringify({ ...data, posts: [] }));
         } catch { /* storage full — ignore */ }
       } catch {
         // network down → keep cached/mock data

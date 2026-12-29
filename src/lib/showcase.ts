@@ -1,3 +1,4 @@
+import { eventPhotos } from './event-art';
 import { reviewStats, REVIEW_START } from './review-window';
 import type { Hospital, Product, Post, Review } from '@/types';
 import { catalog } from './preview-catalog';
@@ -44,7 +45,7 @@ export function publicListing(hospitals: Hospital[], products: Product[], review
   ];
   const clinics = [...visible,...catalog.hospitals.map(h => ({...h, name: h.name+' (예시)'}))];
   return {
-    products: [...active,...samples].map(p=>({...p,...reviewStats(feed.filter(r=>r.productId===p.id))})),
+    products: [...active,...samples].map(eventPhotos).map(p=>({...p,...reviewStats(feed.filter(r=>r.productId===p.id))})),
     hospitals: clinics.map(h=>({...h,...reviewStats(feed.filter(r=>r.hospitalId===h.id))})),
     reviews: feed,
   };
