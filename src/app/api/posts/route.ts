@@ -1,3 +1,4 @@
+import { publicFeed } from '@/lib/showcase';
 import { NextResponse, type NextRequest } from 'next/server';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
 import { isOwnBlobUrl } from '@/lib/blob-url';
@@ -26,7 +27,7 @@ export async function GET(req: NextRequest) {
     board: board === 'question' || board === 'free' || board === 'dental' ? board : undefined,
     limit,
   });
-  return NextResponse.json({ posts }, { headers: { 'Cache-Control': 'private, no-store' } });
+  return NextResponse.json({ posts: !board || board === 'question' ? publicFeed(posts, limit) : posts }, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch {
     return NextResponse.json({ error: '게시글을 불러오지 못했습니다.' }, { status: 500 });
   }

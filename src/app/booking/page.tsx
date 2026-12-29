@@ -150,6 +150,10 @@ function BookingPage() {
     </div>
   );
 
+  if (productId?.startsWith('preview-') || product?.id.startsWith('preview-')) {
+    return <p className="p-10 text-center">예시 상품은 예약하거나 결제할 수 없습니다.</p>;
+  }
+
   return (
     <div className={s.root}>
       {step === 'date' && (

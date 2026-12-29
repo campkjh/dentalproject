@@ -93,7 +93,7 @@ export default function CommunityDetail({ postId, commentsOnly = false, onClose,
     return () => controller.abort();
   }, [postId, user?.id, commentVersion]);
   useEffect(() => {
-    if (commentsOnly) return;
+    if (commentsOnly || postId.startsWith('preview-')) return;
     const controller = new AbortController();
     fetch('/api/community/view', { method: 'POST', signal: controller.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ postId }) })
       .then(r => r.ok ? r.json() : null).then(data => {
@@ -145,6 +145,7 @@ export default function CommunityDetail({ postId, commentsOnly = false, onClose,
   }
 
   async function likeComment(comment: CommunityComment) {
+    if (postId.startsWith('preview-')) { showToast('예시 댓글은 읽기 전용입니다.'); return; }
     if (!user) { showToast('로그인이 필요합니다.'); return; }
     if (commentLikesBusy.current.has(comment.id)) return;
     commentLikesBusy.current.add(comment.id);
@@ -177,6 +178,7 @@ export default function CommunityDetail({ postId, commentsOnly = false, onClose,
   }
 
   function startReply(comment: CommunityComment) {
+    if (postId.startsWith('preview-')) { showToast('예시 댓글은 읽기 전용입니다.'); return; }
     if (!user) { showToast('로그인이 필요합니다.'); return; }
     setReply(comment);
     input.current?.focus({ preventScroll: true });
@@ -240,7 +242,7 @@ export default function CommunityDetail({ postId, commentsOnly = false, onClose,
     : !comments.length ? <div className={styles.sleep}><img src="/icons/toss/sleeping.svg" alt="" width={44} height={44} /><p>댓글이 자고있나봐요<br />깨워주세요!</p></div>
     : <div className={styles.cList}>{roots.map(c => renderComment(c))}</div>;
 
-  const form = <form className={styles.compose} onSubmit={e => { e.preventDefault(); void send(); }}>
+  const form = postId.startsWith('preview-') ? <p className="p-4 text-sm text-slate-500">예시 게시글과 댓글은 읽기 전용입니다.</p> : <form className={styles.compose} onSubmit={e => { e.preventDefault(); void send(); }}>
     <Avatar src={user?.profileImage} seed={user?.id} role={user?.isDoctor ? 'doctor' : 'user'} size={40} />
     <div className={styles.bar} data-secret={secret || undefined}>
       <button type="button" className={styles.secretToggle} aria-pressed={secret} aria-label={secret ? '비밀 댓글 끄기' : '비밀 댓글로 쓰기'} title="비밀 댓글"

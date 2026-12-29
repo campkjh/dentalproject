@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { publicListing, publicFeed } from '@/lib/showcase';
 import { NextResponse } from 'next/server';
 import { withAuthorNames } from '@/lib/author-names';
 import { loadCommunityPosts } from '@/lib/community-posts';
@@ -148,7 +149,7 @@ export async function GET() {
   }));
 
   return NextResponse.json(
-    { hospitals, products, reviews, categories, posts, comments: [], announcements },
+    { ...publicListing(hospitals, products, reviews), categories, posts: publicFeed(posts, 50), comments: [], announcements },
     {
       headers: {
         'Cache-Control': 'no-store',

@@ -29,6 +29,9 @@ export default function RootLayout({
   return (
     <html lang="ko">
       <body className="bg-gray-50">
+        {process.env.NODE_ENV === 'development' && (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) && (
+          <small className="pointer-events-none fixed bottom-20 right-3 z-40 rounded-full bg-slate-800/75 px-2.5 py-1 text-[11px] text-white">로컬 미리보기 · 가상 데이터</small>
+        )}
         <Providers>
           <LayoutShell>{children}</LayoutShell>
         </Providers>

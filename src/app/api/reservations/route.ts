@@ -24,6 +24,9 @@ async function resolveHospitalId(sb: any, hospitalIdOrSlug: string) {
 
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
+  if ([body?.productId, body?.hospitalId].some(id => typeof id === 'string' && id.startsWith('preview-'))) {
+    return NextResponse.json({ error: '예시 상품은 예약할 수 없습니다.' }, { status: 400 });
+  }
   if (!body || typeof body.hospitalId !== 'string' || !Number.isSafeInteger(body.amount) || body.amount < 0 || !Number.isSafeInteger(body.pointsUsed ?? 0)) return NextResponse.json({ error: '예약 금액을 확인해주세요.' }, { status: 400 });
   const sb = await createClient();
   const {

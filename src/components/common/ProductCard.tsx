@@ -36,8 +36,8 @@ export default function ProductCard({ product, index = 0 }: { product: Product; 
   const sub = tone?.sub || '#6B7684';
   // 담은 가방 색 = 이 상품 사진 색(카드 바탕과 같은 색상을 진하게) — 색이 아직 없으면 회색
   const pocketColor = toneAccent(tone) || '#6B7684';
-  const chips = [...getBookingMethods(product.bookingMethods), ...(product.rating >= 4.8 ? ['인증병원'] : [])];
-  const badge = product.likeCount >= 10 ? '프라임' : (product.discount ?? 0) >= 30 ? '특가' : null;
+  const chips = product.id.startsWith('preview-') ? ['예시 상품'] : [...getBookingMethods(product.bookingMethods), ...(product.rating >= 4.8 ? ['인증병원'] : [])];
+  const badge = product.id.startsWith('preview-') ? null : product.likeCount >= 10 ? '프라임' : (product.discount ?? 0) >= 30 ? '특가' : null;
 
   return (
     <Link

@@ -4,12 +4,24 @@ import type { Database } from './types';
 import { VIEW_COOKIE } from '@/lib/view-cookie';
 
 export async function updateSession(request: NextRequest) {
+  const { pathname, searchParams } = request.nextUrl;
+  if (pathname.startsWith('/api/posts/preview-thread-') ||
+      pathname.startsWith('/api/products/preview-') ||
+      (pathname === '/api/community/like' && searchParams.get('postId')?.startsWith('preview-'))) {
+    const { previewResponse } = await import('../preview-api');
+    const response = previewResponse(request);
+    if (response) return response;
+  }
   let supabaseResponse = NextResponse.next({ request });
 
   if (
     !process.env.NEXT_PUBLIC_SUPABASE_URL ||
     !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   ) {
+    if (process.env.NODE_ENV === 'development' && request.nextUrl.pathname.startsWith('/api/')) {
+      const { previewResponse } = await import('../preview-api');
+      return previewResponse(request) ?? supabaseResponse;
+    }
     return supabaseResponse;
   }
 

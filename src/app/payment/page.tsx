@@ -91,7 +91,11 @@ function PaymentPage() {
     return () => window.removeEventListener('pageshow', onPageShow);
   }, []);
 
-  const product = products.find((p) => p.id === productId) ?? products[0];
+  const product = products.find((p) => p.id === productId);
+  if (productId?.startsWith('preview-') || product?.id.startsWith('preview-')) {
+    return <p className="p-10 text-center">예시 상품은 예약하거나 결제할 수 없습니다.</p>;
+  }
+
   if (!product) {
     return (
       <div className="mx-auto min-h-screen max-w-[640px] bg-white">

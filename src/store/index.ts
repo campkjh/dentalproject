@@ -250,7 +250,7 @@ export const useStore = create<AppState>((set, get) => ({
 
       // 1) Instant: restore from localStorage cache (0ms render)
       try {
-        const cached = !get().catalogHydrated && typeof window !== 'undefined' ? localStorage.getItem('catalog_cache') : null;
+        const cached = !get().catalogHydrated && typeof window !== 'undefined' ? localStorage.getItem('catalog_showcase_v1') : null;
         if (cached) {
           const data = JSON.parse(cached);
           set({
@@ -283,7 +283,7 @@ export const useStore = create<AppState>((set, get) => ({
         });
         // Save to cache for next visit
         try {
-          localStorage.setItem('catalog_cache', JSON.stringify(data));
+          localStorage.setItem('catalog_showcase_v1', JSON.stringify({ ...data, posts: [] }));
         } catch { /* storage full — ignore */ }
       } catch {
         // network down → keep cached/mock data
@@ -402,6 +402,7 @@ export const useStore = create<AppState>((set, get) => ({
   products: mockProducts,
   wishlist: [],
   toggleWishlist: (productId) => {
+    if (productId.startsWith('preview-')) { get().showToast('예시는 포켓에 담을 수 없어요.'); return; }
     const current = get().wishlist;
     const wasIn = current.includes(productId);
     set({
@@ -417,6 +418,7 @@ export const useStore = create<AppState>((set, get) => ({
   // 커뮤니티 글 포켓 — 상품 포켓과 같은 결(바로 바꾸고, 서버가 거절하면 되돌리며 이유를 알려 준다)
   postPockets: [],
   togglePostPocket: (postId) => {
+    if (postId.startsWith('preview-')) { get().showToast('예시는 포켓에 담을 수 없어요.'); return; }
     const wasIn = get().postPockets.includes(postId);
     set({ postPockets: wasIn ? get().postPockets.filter((id) => id !== postId) : [postId, ...get().postPockets] });
     get().showToast(wasIn ? '포켓에서 뺐어요.' : '포켓에 담았어요!');
@@ -442,6 +444,7 @@ export const useStore = create<AppState>((set, get) => ({
   addRecentlyViewed: (productId) => {
     const current = get().recentlyViewed.filter((id) => id !== productId);
     set({ recentlyViewed: [productId, ...current].slice(0, 20) });
+    if (productId.startsWith('preview-')) return;
     void syncWrite('POST', '/api/recently-viewed', { productId });
   },
 

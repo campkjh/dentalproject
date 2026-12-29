@@ -61,6 +61,7 @@ export default function CommunityPostCard({ post, detail = false, basePath = '/c
   }, [detail, post.id]);
 
   async function toggleLike() {
+    if (post.id.startsWith('preview-')) { showToast('예시 게시글은 읽기 전용입니다.'); return; }
     if (!user) { showToast('로그인이 필요합니다.'); return; }
     if (busy.current) return;
     busy.current = true;

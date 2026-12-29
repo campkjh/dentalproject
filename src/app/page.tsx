@@ -160,9 +160,12 @@ export default function HomePage() {
     .filter(Boolean) as typeof products;
 
   // 이번 주 인기 많은 패키지: 리뷰 많은 순
-  const weeklyPopularPackages = [...areaProducts].sort((a, b) => b.reviewCount - a.reviewCount).slice(0, 8);
+  const packagePool = areaProducts.some(p => p.id.startsWith('preview-'))
+    ? areaProducts.filter(p => p.id.startsWith('preview-set'))
+    : areaProducts;
+  const weeklyPopularPackages = [...packagePool].sort((a, b) => b.reviewCount - a.reviewCount).slice(0, 8);
   // 이런 패키지는 어때요?: 할인율 높은 순
-  const suggestedPackages = [...areaProducts].filter(p => p.discount).sort((a, b) => (b.discount || 0) - (a.discount || 0)).slice(0, 8);
+  const suggestedPackages = [...packagePool].filter(p => p.discount).sort((a, b) => (b.discount || 0) - (a.discount || 0)).slice(0, 8);
   // 요즘 뜨고 있는 병원
   const trendingHospitals = areaHospitals.slice(0, 6);
 
@@ -500,7 +503,7 @@ export default function HomePage() {
 
         {/* 나한테 꿀이되는 후기 — 위아래 두 줄이 서로 반대로 흘러가는 캐러셀(PC 는 카드를 정비례로 크게) */}
         <div className="mb-8 pc:-mx-8">
-          <div className="pc:px-8"><SectionHeader title="나한테 꿀이되는 후기" /></div>
+          <div className="pc:px-8"><SectionHeader title={reviews.some(r => r.id.startsWith('preview-')) ? '이용 후기 · 예시 포함' : '나한테 꿀이되는 후기'} /></div>
           <ReviewMarquee reviews={reviews.slice(0, 12)} products={products} />
         </div>
 

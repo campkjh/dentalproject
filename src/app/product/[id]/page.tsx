@@ -288,7 +288,12 @@ export default function ProductDetailPage() {
   const roundBtn = (solid: boolean) => `flex h-11 w-11 shrink-0 items-center justify-center transition-all active:scale-90 ${solid ? 'text-[#191F28]' : 'rounded-full bg-white/90 backdrop-blur-md'}`;
 
   // 바닥 버튼 — 사장 견본: 하트 · 가방(포켓) · 연파랑 보조 · 파랑 주 버튼
-  const buttons = (
+  const example = product.id.startsWith('preview-');
+  const buttons = example ? (
+    <p className="rounded-2xl bg-slate-100 px-4 py-4 text-center text-sm font-semibold text-slate-700">
+      예시 상품은 상담·예약·결제가 불가능합니다.
+    </p>
+  ) : (
     <div className="flex items-center gap-2">
       <button type="button" aria-label={liked ? '좋아요 취소' : '좋아요'} aria-pressed={!!liked} onClick={toggleLike} className="flex h-14 w-11 shrink-0 items-center justify-center transition-transform active:scale-90">
         <svg width="32" height="32" viewBox="0 0 24 24" aria-hidden className={likeAnim ? 'heart-pop' : undefined}>
@@ -397,7 +402,7 @@ export default function ProductDetailPage() {
                 <div className="mt-4 rounded-[14px] bg-[#EFF5FE] px-5 pb-5 pt-4">
                   <div className="flex items-center justify-between gap-3">
                     <span className="rounded-[6px] bg-[#2F6FE4] px-2 py-1 text-[13.5px] font-bold text-white">
-                      {selected.discount > 0 ? `${selected.discount}% 할인 적용중` : '앱결제 가능'}
+                      {example ? '예시 상품' : selected.discount > 0 ? `${selected.discount}% 할인 적용중` : '앱결제 가능'}
                     </span>
                     <button type="button" onClick={() => scrollToSection('desc')} className="text-[15px] text-[#8B95A1] underline underline-offset-[3px]">
                       옵션 비교하기
@@ -428,12 +433,13 @@ export default function ProductDetailPage() {
                 </div>
 
                 {/* 적립 · 안내 */}
+                {example ? <p className="mt-3 text-sm text-slate-600">가상 병원과 예시 가격·후기입니다.</p> : <>
                 <p className="mt-2.5 flex items-center gap-1.5 text-[15px] text-[#333D4B]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src="/pocket/glass-coin.webp" alt="" width={20} height={20} className="shrink-0" />
                   후기 작성 시 {REVIEW_POINT.toLocaleString()}P 적립 · VAT 포함
                 </p>
-                <p className="mt-1 text-[15px] text-[#333D4B]">이 상품은 앱결제로 바로 예약할 수 있어요.</p>
+                <p className="mt-1 text-[15px] text-[#333D4B]">{product.id === '4c7affe9-3d82-4e77-8b04-17ebfefff99f' ? '결제 테스트 전용입니다. 실제 검진은 제공되지 않으며 결제 시 200원이 청구될 수 있습니다.' : '이 상품은 앱결제로 바로 예약할 수 있어요.'}</p></>}
 
                 {/* 정보 줄 */}
                 <div className="mt-5 pb-3">
@@ -514,7 +520,7 @@ export default function ProductDetailPage() {
               <div className="mt-3">
                 {[
                   ...(categoryName ? [{ label: '진료과', value: categoryName }] : []),
-                  ...OPTION_CHECKS.map(c => ({ label: c.label === '후기 작성 시' ? '후기 적립' : c.label, value: c.label === '후기 작성 시' ? `작성 시 ${REVIEW_POINT.toLocaleString()}P` : c.value })),
+                  ...(example ? [] : OPTION_CHECKS).map(c => ({ label: c.label === '후기 작성 시' ? '후기 적립' : c.label, value: c.label === '후기 작성 시' ? `작성 시 ${REVIEW_POINT.toLocaleString()}P` : c.value })),
                   ...(tagChips.length > 0 ? [{ label: '키워드', value: tagChips.join(', ') }] : []),
                 ].map(r => (
                   <p key={r.label} className="flex min-h-11 items-center py-1.5">
@@ -772,14 +778,14 @@ export default function ProductDetailPage() {
           )}
           <div className="h-2.5 bg-[#F2F4F6]" />
           {/* ─── 자주 묻는 질문 ─── */}
-          <div id="product-faq" className="bg-white px-5 py-6">
+          {!example && <div id="product-faq" className="bg-white px-5 py-6">
             <SectionHead title="자주 묻는 질문" icon="/icons/pro-detail/bulb.svg" className="mb-1" />
             {faqItems.map((faq, i) => (
               <ExpandRow key={faq.question} label={faq.question} open={expandedFaq === i} onToggle={() => setExpandedFaq(expandedFaq === i ? null : i)}>
                 {faq.answer}
               </ExpandRow>
             ))}
-          </div>
+          </div>}
         </div>
 
       </div>
