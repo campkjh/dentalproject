@@ -7,6 +7,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { Star } from 'lucide-react';
 import { PocketIcon } from '@/components/icons/PocketIcon';
+import { reviewStats } from '@/lib/review-window';
 import { getBookingMethods } from '@/lib/booking-methods';
 import { Product } from '@/types';
 import { resolveProductImageUrl } from '@/lib/images';
@@ -26,6 +27,8 @@ function compact(n: number) {
 }
 
 export default function ProductCard({ product, index = 0 }: { product: Product; index?: number }) {
+  const reviews = useStore(s => s.reviews);
+  const {reviewCount, rating} = reviewStats(reviews.filter(r => r.productId === product.id));
   const isWished = useStore(s => s.wishlist.includes(product.id));
   const toggleWishlist = useStore(s => s.toggleWishlist);
   const [pop, setPop] = useState(false);
@@ -83,11 +86,11 @@ export default function ProductCard({ product, index = 0 }: { product: Product; 
           <b className="font-semibold">{product.hospitalName}</b>
           {product.location && <> · {product.location}</>}
         </p>
-        {(product.likeCount > 0 || product.reviewCount > 0) && (
+        {(product.likeCount > 0 || reviewCount > 0) && (
           <p className="mt-[1cqi] flex items-center" style={{ gap: '1.6cqi', fontSize: fs(4.7, 11.5, 14.5), color: sub }}>
             {product.likeCount > 0 && <span className="inline-flex items-center gap-[3px]" title="포켓에 담은 사람"><PocketIcon size={13} filled strokeWidth={1.6} />{compact(product.likeCount)}명</span>}
-            {product.likeCount > 0 && product.reviewCount > 0 && <span aria-hidden className="h-2.5 w-px" style={{ backgroundColor: sub, opacity: 0.35 }} />}
-            {product.reviewCount > 0 && <span className="inline-flex items-center gap-[3px]"><Star size={12} fill="currentColor" stroke="none" />{product.rating.toFixed(1)} ({product.reviewCount})</span>}
+            {product.likeCount > 0 && reviewCount > 0 && <span aria-hidden className="h-2.5 w-px" style={{ backgroundColor: sub, opacity: 0.35 }} />}
+            {reviewCount > 0 && <span className="inline-flex items-center gap-[3px]"><Star size={12} fill="currentColor" stroke="none" />{rating.toFixed(1)} ({reviewCount})</span>}
           </p>
         )}
         <div className="flex items-center justify-between" style={{ marginTop: '3cqi', gap: '2cqi' }}>

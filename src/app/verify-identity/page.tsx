@@ -14,11 +14,17 @@ import PortOne from '@portone/browser-sdk/v2';
 import { useSession } from '@/lib/supabase/SessionProvider';
 import { createClient as createSupabaseClient, hasSupabaseEnv } from '@/lib/supabase/client';
 import { haptic } from '@/lib/haptics';
-import { safeNextPath } from '@/lib/identity-shared';
+import { safeNextPath, identityReturnAction } from '@/lib/identity-shared';
 import { useStore } from '@/store';
 
 const STORE_ID = process.env.NEXT_PUBLIC_PORTONE_STORE_ID ?? '';
 const CHANNEL_KEY = process.env.NEXT_PUBLIC_PORTONE_IDV_CHANNEL_KEY ?? '';
+// Only a reference to the server-issued challenge. Never store an OTP or a verified flag.
+const PENDING_KEY = 'identity-pending-id';
+function clearPendingId() {
+  try { sessionStorage.removeItem(PENDING_KEY); } catch {}
+}
+
 const NEXT_KEY = 'identity-verify-next';
 
 type Phase = 'idle' | 'opening' | 'checking' | 'done' | 'error' | 'under_age' | 'signed_out';
@@ -42,18 +48,19 @@ function VerifyIdentityPage() {
   const showToast = useStore((s) => s.showToast);
   const storeLogout = useStore((s) => s.logout);
   const isHospitalView = useStore((s) => s.isDoctor); // 병원 화면으로 쓰는 계정이면 문구만 병원용으로
-  const [phase, setPhase] = useState<Phase>('idle');
+  const [phase, setPhase] = useState<Phase>('checking');
   const [message, setMessage] = useState('');
   const [doneNext, setDoneNext] = useState('/');
-  const checkedRef = useRef(false);
+  const resuming = useRef(false);
 
+  const returnTo = searchParams.get('next');
   const nextPath = useCallback(() => {
     try {
-      return safeNextPath(searchParams.get('next') ?? sessionStorage.getItem(NEXT_KEY));
+      return safeNextPath(returnTo ?? sessionStorage.getItem(NEXT_KEY));
     } catch {
-      return safeNextPath(searchParams.get('next'));
+      return safeNextPath(returnTo);
     }
-  }, [searchParams]);
+  }, [returnTo]);
 
   const confirm = useCallback(async (identityVerificationId: string) => {
     setPhase('checking');
@@ -63,7 +70,8 @@ function VerifyIdentityPage() {
       body: JSON.stringify({ identityVerificationId }),
     }).catch(() => null);
     const data = res ? await res.json().catch(() => ({})) : {};
-    if (res?.ok) {
+    if (res?.ok && data?.ok === true) {
+      clearPendingId();
       haptic('success');
       // 돌아갈 곳을 먼저 잡아 두고 임시 저장값을 지운다(지운 뒤 다시 계산하면 항상 홈으로 간다)
       const dest = nextPath();
@@ -78,51 +86,65 @@ function VerifyIdentityPage() {
       } catch {}
       return;
     }
+    if (res && res.status < 500) clearPendingId();
     haptic('error');
     if (res?.status === 401) { setMessage(SIGNED_OUT_MESSAGE); setPhase('signed_out'); return; }
     setMessage(data?.error ?? '본인인증을 확인하지 못했어요. 다시 시도해 주세요.');
     setPhase(data?.code === 'UNDER_AGE' ? 'under_age' : 'error');
   }, [nextPath]);
 
-  // 리디렉트로 돌아왔을 때(앱·모바일·PC 공통 — forceRedirect)
-  useEffect(() => {
-    if (checkedRef.current) return;
-    const id = searchParams.get('identityVerificationId');
-    if (!id) {
-      // 이미 인증을 마친 계정이 이 화면을 다시 열거나 완료 화면을 새로고침한 경우 — 다시 인증하라고 하지 않는다
-      checkedRef.current = true;
-      fetch('/api/identity/status', { cache: 'no-store' })
-        .then((res) => (res.ok ? res.json() : null))
-        .then((s: { verified?: boolean } | null) => {
-          if (!s?.verified) return;
-          setDoneNext(nextPath());
-          setPhase((p) => (p === 'idle' ? 'done' : p));
-        })
-        .catch(() => undefined);
-      return;
+  // On back/forward restoration the provider may have finished without a redirect.
+  // Only the authenticated status endpoint or a successful server confirmation can finish the flow.
+  const resume = useCallback(async () => {
+    if (resuming.current) return;
+    resuming.current = true;
+    setPhase('checking');
+    try {
+      const url = new URL(window.location.href);
+      const response = await fetch('/api/identity/status', { cache: 'no-store', signal: AbortSignal.timeout(12000) }).catch(() => null);
+      const status = response?.ok ? await response.json().catch(() => null) : null;
+      let pending: string | null = null;
+      try { pending = sessionStorage.getItem(PENDING_KEY); } catch {}
+      const id = url.searchParams.get('identityVerificationId') || pending;
+      const action = identityReturnAction(status, id, !!url.searchParams.get('code'));
+      if (action === 'complete') {
+        const next = nextPath();
+        clearPendingId();
+        try { sessionStorage.removeItem(NEXT_KEY); } catch {}
+        router.replace(next);
+        return;
+      }
+      if (action === 'signed_out') {
+        clearPendingId();
+        setMessage(SIGNED_OUT_MESSAGE);
+        setPhase('signed_out');
+        return;
+      }
+      if (action === 'cancelled') {
+        clearPendingId();
+        setMessage('본인인증이 취소되었거나 완료되지 않았어요.');
+        setPhase('error');
+      } else if (action === 'confirm' && id) {
+        await confirm(id);
+      } else if (action === 'unavailable') {
+        setMessage('인증 상태를 확인하지 못했어요. 잠시 후 다시 확인해 주세요.');
+        setPhase('error');
+      } else {
+        setPhase('idle');
+      }
+    } finally {
+      resuming.current = false;
     }
-    checkedRef.current = true;
-    const code = searchParams.get('code');
-    if (code) {
-      // KCP 설정 문제(예: CS24 = 신규 연동방식(V2) 미설정)를 진단할 수 있게 PG 코드를 남긴다
-      console.warn('[identity] 인증 실패', code, searchParams.get('pgCode') ?? '', searchParams.get('pgMessage') ?? '');
-      // 주소의 message 는 누구나 바꿔 넣을 수 있으므로 화면에는 고정 문구만 보인다
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setMessage('본인인증이 취소되었거나 완료되지 않았어요. 다시 시도해 주세요.');
-      setPhase('error');
-      return;
-    }
-    void confirm(id);
-  }, [searchParams, confirm, nextPath]);
+  }, [confirm, nextPath, router]);
 
-  // 인증 창에서 뒤로가기로 돌아오면(bfcache) '여는 중…'에 멈추지 않게 되돌린다
   useEffect(() => {
-    const onPageShow = (event: PageTransitionEvent) => {
-      if (event.persisted) setPhase((p) => (p === 'opening' ? 'idle' : p));
+    void resume();
+    const restore = (event: PageTransitionEvent) => {
+      if (event.persisted) void resume();
     };
-    window.addEventListener('pageshow', onPageShow);
-    return () => window.removeEventListener('pageshow', onPageShow);
-  }, []);
+    window.addEventListener('pageshow', restore);
+    return () => window.removeEventListener('pageshow', restore);
+  }, [resume]);
 
   const start = async () => {
     if (!STORE_ID || !CHANNEL_KEY) {
@@ -132,6 +154,12 @@ function VerifyIdentityPage() {
     }
     haptic('medium');
     setPhase('opening');
+    // Remove a cancelled attempt's callback before the next provider round trip.
+    if (searchParams.has('code') || searchParams.has('identityVerificationId')) {
+      const clean = new URL('/verify-identity', window.location.origin);
+      clean.searchParams.set('next', nextPath());
+      window.history.replaceState(window.history.state, '', clean.toString());
+    }
     const next = nextPath();
     try { sessionStorage.setItem(NEXT_KEY, next); } catch {}
 
@@ -146,6 +174,7 @@ function VerifyIdentityPage() {
       return;
     }
 
+    try { sessionStorage.setItem(PENDING_KEY, identityVerificationId); } catch {}
     const redirectUrl = new URL('/verify-identity', window.location.origin);
     if (next !== '/') redirectUrl.searchParams.set('next', next);
 
@@ -160,7 +189,7 @@ function VerifyIdentityPage() {
     // 리디렉트 없이 끝난 경우
     if (!response) { setPhase('idle'); return; }
     if ('code' in response && response.code) {
-      console.warn('[identity] 인증 실패', response.code, (response as { pgCode?: string }).pgCode ?? '');
+      clearPendingId();
       setMessage(response.message ?? '본인인증이 취소되었어요.');
       setPhase('error');
       return;
@@ -169,6 +198,7 @@ function VerifyIdentityPage() {
   };
 
   const logout = async () => {
+    clearPendingId();
     try { await signOut(); router.replace('/'); }
     catch { setMessage('로그아웃하지 못했어요. 인터넷 연결을 확인해주세요.'); setPhase('error'); }
   };

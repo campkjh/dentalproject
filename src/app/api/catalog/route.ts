@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { publicListing, publicFeed } from '@/lib/showcase';
+import { REVIEW_START } from '@/lib/review-window';
 import { NextResponse } from 'next/server';
 import { withAuthorNames } from '@/lib/author-names';
 import { loadCommunityPosts } from '@/lib/community-posts';
@@ -53,7 +54,7 @@ export async function GET() {
         `id, author_id, hospital_id, doctor_id, product_id, rating, content, treatment_name, total_cost, treatment_date, before_image, after_image, created_at,
          doctor:doctors (name, title), hospital:hospitals!inner (status)`
       )
-      .eq('hidden', false)
+      .gte('created_at', REVIEW_START).eq('hidden', false)
       .eq('hospital.status', 'approved') // 승인된 병원의 후기만
       .order('created_at', { ascending: false })
       .limit(50),
@@ -152,7 +153,7 @@ export async function GET() {
     { ...publicListing(hospitals, products, reviews), categories, posts: publicFeed(posts, 50), comments: [], announcements },
     {
       headers: {
-        'Cache-Control': 'no-store',
+        'Cache-Control': 'private, no-store',
       },
     }
   );

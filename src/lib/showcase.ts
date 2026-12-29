@@ -1,3 +1,4 @@
+import { reviewStats, REVIEW_START } from './review-window';
 import type { Hospital, Product, Post, Review } from '@/types';
 import { catalog } from './preview-catalog';
 import { conversations } from './preview-feed';
@@ -37,11 +38,15 @@ export function publicListing(hospitals: Hospital[], products: Product[], review
   const samples = catalog.products.filter(p => p.id !== 'preview-service5').map(p => ({
     ...p, hospitalName: p.hospitalName+' (예시)',
   }));
+  const feed = [
+    ...reviews.filter(r => (r.createdAt ?? '') >= REVIEW_START && active.some(p => p.id === r.productId)),
+    ...catalog.reviews.map(r=>({...r,authorName:r.authorName+' · 예시'})),
+  ];
+  const clinics = [...visible,...catalog.hospitals.map(h => ({...h, name: h.name+' (예시)'}))];
   return {
-    products: [...active,...samples],
-    hospitals: [...visible,...catalog.hospitals.map(h => ({...h, name: h.name+' (예시)'}))],
-    reviews: [...reviews.filter(r => active.some(p => p.id === r.productId)),
-      ...catalog.reviews.filter(r => samples.some(p => p.id === r.productId)).map(r=>({...r,authorName:r.authorName+' · 예시'}))],
+    products: [...active,...samples].map(p=>({...p,...reviewStats(feed.filter(r=>r.productId===p.id))})),
+    hospitals: clinics.map(h=>({...h,...reviewStats(feed.filter(r=>r.hospitalId===h.id))})),
+    reviews: feed,
   };
 }
 

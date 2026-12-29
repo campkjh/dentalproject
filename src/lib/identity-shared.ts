@@ -68,3 +68,15 @@ export function isListedUserId(list: string | null | undefined, userId: string):
   if (!userId) return false;
   return (list ?? '').split(',').some((id) => id.trim().toLowerCase() === userId.toLowerCase());
 }
+
+/** A browser history entry is never proof of identity. A pending ID only authorizes a server lookup. */
+export function identityReturnAction(
+  status: { loggedIn?: boolean; verified?: boolean } | null,
+  id: string | null, cancelled: boolean,
+) {
+  if (status?.loggedIn === false) return 'signed_out';
+  if (status?.loggedIn === true && status.verified === true) return 'complete';
+  if (cancelled) return 'cancelled';
+  if (isIdentityVerificationId(id)) return 'confirm';
+  return status ? 'idle' : 'unavailable';
+}

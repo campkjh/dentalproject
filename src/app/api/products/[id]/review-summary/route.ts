@@ -2,6 +2,8 @@
 //  · ANTHROPIC_API_KEY 가 있으면 Claude, 없으면 GEMINI_API_KEY(프리티풀과 같은 Google AI Studio 키)로 Gemini 가 요약(source 'ai').
 //    둘 다 없거나 실패하면 후기 글에서 자주 나온 말을 세어 만든 규칙 요약(source 'rule').
 //  · 후기 2건 미만이면 null(카드를 띄우지 않는다). 같은 상품·같은 후기 수는 하루 기억한다.
+import { createHash } from 'node:crypto';
+import { REVIEW_START } from '@/lib/review-window';
 import { NextResponse } from 'next/server';
 import Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod';
@@ -106,15 +108,16 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 
   const sb = await createClient();
   const [{ data: product }, { data: rows }] = await Promise.all([
-    sb.from('products').select('title').eq('id', id).maybeSingle(),
-    sb.from('reviews').select('rating, content').eq('product_id', id).order('created_at', { ascending: false }).limit(40),
+    sb.from('products').select('title').eq('id', id).eq('status','active').eq('approval_status','approved').maybeSingle(),
+    sb.from('reviews').select('rating, content').eq('product_id', id).gte('created_at', REVIEW_START).eq('hidden', false).order('created_at', { ascending: false }).limit(40),
   ]);
+  if (!product) return NextResponse.json({ data: null });
   const reviews = (rows ?? [])
     .map(r => ({ rating: Number(r.rating) || 0, content: String(r.content ?? '').trim() }))
     .filter(r => r.content.length > 0);
   if (reviews.length < 2) return NextResponse.json({ data: null });
 
-  const key = `${id}:${reviews.length}`;
+  const key = id + ':' + createHash('sha256').update(JSON.stringify(reviews)).digest('hex');
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < DAY) return NextResponse.json({ data: hit.value });
 

@@ -111,8 +111,8 @@ export default function HospitalDetailPage() {
   const coverImages = liveCoverImages ?? hospital.coverImages?.filter(u => u && !u.startsWith('data:')) ?? [];
   const hospitalLogo = resolveHospitalImageUrl(hospital);
   const todayIdx = new Date().getDay();
-  const reviewCount = hospitalReviews.length || hospital.reviewCount;
-  const rating = hospital.rating;
+  const reviewCount = hospitalReviews.length;
+  const rating = reviewCount ? hospitalReviews.reduce((sum,r)=>sum+r.rating,0)/reviewCount : 0;
   const todayHours = hospital.operatingHours.find(o => o.day === WEEK_DAYS[todayIdx].short || o.day === WEEK_DAYS[todayIdx].name);
   const reviewRows: ReviewRowData[] = hospitalReviews.map(r => {
     const doctor = hospital.doctors.find(d => d.id === r.doctorId || d.name === r.doctorName);

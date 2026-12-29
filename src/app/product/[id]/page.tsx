@@ -17,7 +17,8 @@ import Avatar from '@/components/common/Avatar';
 import ProductCard from '@/components/common/ProductCard';
 import ProductReviewCarousel from '@/components/product/ProductReviewCarousel';
 import { useProductReviews } from '@/lib/use-product-reviews';
-import ReviewShowcase from '@/components/product/ReviewShowcase';
+import ProductGuide from '@/components/product/ProductGuide';
+import { reviewStats } from '@/lib/review-window';
 import ReviewSummaryCard, { useReviewSummary } from '@/components/product/ReviewSummaryCard';
 import { Reveal, StarRating, SingleStar, SectionHead, ReviewCommentRow, ExpandRow, type ReviewRowData } from '@/components/detail/DetailKit';
 import { useStore } from '@/store';
@@ -145,9 +146,10 @@ export default function ProductDetailPage() {
   const product = products.find(p => p.id === params.id);
   // 후기 요약(실제 후기 2건 이상일 때만) — 프리티풀 스타일 소개 카드
   const fallbackProductReviews = reviews.filter(r => r.productId === product?.id).sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
-  const productReviewData = useProductReviews(product?.id, user?.id, fallbackProductReviews);
+  const sampleProduct = product?.id.startsWith('preview-') ?? false;
+  const productReviewData = useProductReviews(sampleProduct ? undefined : product?.id, user?.id, fallbackProductReviews);
   const productReviews = productReviewData.reviews;
-  const reviewSummary = useReviewSummary(product?.id, fallbackProductReviews.length);
+  const reviewSummary = useReviewSummary(sampleProduct ? undefined : product?.id, productReviews.length);
   // 담은 가방 색 = 대표 사진 색(카드와 같은 계산)
   const productTone = useImageTone(product ? resolveProductImageUrl(product.imageUrl, product.id) : null, 'square');
   const pocketColor = toneAccent(productTone) || '#6B7684';
@@ -210,9 +212,7 @@ export default function ProductDetailPage() {
 
   const hospitalReviewRows = reviews.filter(r => r.hospitalId === hospital?.id);
   const hospitalRating = hospital?.rating ?? 0;
-  // 카탈로그의 후기 목록은 최근 50건만 포함하므로 개수/평점은 상품의 DB 집계값을 사용한다.
-  const reviewCount = product.reviewCount;
-  const rating = product.rating;
+  const {reviewCount,rating} = reviewStats(productReviews);
   const productImageUrl = resolveProductImageUrl(product.imageUrl, product.id);
   // 상세페이지 이미지는 여러 장을 위에서 아래로 이어 붙인다(긴 상세를 한 장에 담지 않게)
   const detailImageUrls = product.detailImageUrls?.length
@@ -223,7 +223,7 @@ export default function ProductDetailPage() {
   // 상품 갤러리에는 선택한 썸네일만 표시한다. 병원 대문·상세 이미지는 각 영역에 둔다.
   const images = productGalleryImages(product);
   const isWished = wishlist.includes(product.id);
-  const verified = product.rating >= 4.8;
+  const verified = !sampleProduct && product.rating >= 4.8;
   const notice = hospital ? closedNotice(hospital.operatingHours) : null;
   const sameHospital = products.filter(p => p.hospitalId === product.hospitalId && p.id !== product.id);
   const alsoViewed = (sameHospital.length > 0 ? sameHospital : products.filter(p => p.category === product.category && p.id !== product.id)).slice(0, 10);
@@ -483,7 +483,7 @@ export default function ProductDetailPage() {
 
           </div>
 
-          <ProductReviewCarousel reviews={reviewRows} count={reviewCount} loggedIn={!!user} loading={productReviewData.loading} error={productReviewData.error} onSeeAll={() => scrollToSection('reviews')} />
+          <ProductReviewCarousel reviews={reviewRows} count={reviewCount} loggedIn={sampleProduct || !!user} loading={productReviewData.loading} error={productReviewData.error} onSeeAll={() => scrollToSection('reviews')} />
 
           {/* 칸 나눔 — 회색 띠 */}
           <div className="h-2.5 bg-[#F2F4F6]" />
@@ -585,7 +585,7 @@ export default function ProductDetailPage() {
                 </div>
               </Reveal>
             )}
-            {product.description?.trim() ? (
+            {sampleProduct || product.id === '4c7affe9-3d82-4e77-8b04-17ebfefff99f' ? <ProductGuide product={product} /> : product.description?.trim() ? (
               <p className="whitespace-pre-wrap break-words text-[16px] leading-[1.7] text-[#333D4B]">{product.description}</p>
             ) : !detailImageUrl && (
               <p className="text-[14px] text-[#8B95A1]">등록된 상품 설명이 없어요.</p>
@@ -616,10 +616,10 @@ export default function ProductDetailPage() {
           <div ref={sectionRefs.reviews} className="bg-white px-5 py-6">
             <h2 className="mb-5 flex items-center gap-2 text-[20px] font-bold leading-tight tracking-[-0.4px] text-[#191F28]">시술 후기 <span className="tabular-nums text-[#2F6FE4]">{reviewCount.toLocaleString()}개</span></h2>
             <ReviewSummaryCard summary={reviewSummary.value} loading={reviewSummary.loading} className="mb-5" />
-            {!user ? (
-              <ReviewShowcase mode="login" onLogin={() => window.dispatchEvent(new Event('dental:login'))} />
-            ) : reviewRows.length === 0 ? (
-              <ReviewShowcase mode="empty" writeHref={`/mypage/reviews/write?productId=${product.id}`} />
+            {reviewRows.length === 0 ? (
+              <p className="py-5 text-sm text-slate-500">아직 등록된 후기가 없어요.</p>
+            ) : !user && !sampleProduct ? (
+              <button type="button" className="w-full rounded-xl bg-slate-100 p-4" onClick={() => window.dispatchEvent(new Event('dental:login'))}>로그인하고 후기 보기</button>
             ) : (
               <>
                 <div className="mb-3 flex items-center gap-2">
@@ -629,7 +629,7 @@ export default function ProductDetailPage() {
                 </div>
                 <h3 className="mb-1 mt-5 text-[16px] font-bold text-[#191F28]">전체 후기 {reviewCount}건</h3>
                 {reviewRows.map((r, i) => (
-                  <ReviewCommentRow key={r.id} review={r} first={i === 0} menu={<ReviewActionsMenu reviewId={r.id} authorId={r.authorId} authorName={r.name} />} />
+                  <ReviewCommentRow key={r.id} review={r} first={i === 0} menu={!sampleProduct && <ReviewActionsMenu reviewId={r.id} authorId={r.authorId} authorName={r.name} />} />
                 ))}
               </>
             )}
@@ -778,7 +778,7 @@ export default function ProductDetailPage() {
           )}
           <div className="h-2.5 bg-[#F2F4F6]" />
           {/* ─── 자주 묻는 질문 ─── */}
-          {!example && <div id="product-faq" className="bg-white px-5 py-6">
+          {!example && product.id !== '4c7affe9-3d82-4e77-8b04-17ebfefff99f' && <div id="product-faq" className="bg-white px-5 py-6">
             <SectionHead title="자주 묻는 질문" icon="/icons/pro-detail/bulb.svg" className="mb-1" />
             {faqItems.map((faq, i) => (
               <ExpandRow key={faq.question} label={faq.question} open={expandedFaq === i} onToggle={() => setExpandedFaq(expandedFaq === i ? null : i)}>

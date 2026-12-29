@@ -22,6 +22,7 @@ export default function IdentityGate() {
   const router = useRouter();
   const isLoggedIn = useStore((s) => s.isLoggedIn);
   const isAdmin = useStore((s) => s.isAdmin);
+  const userId = useStore(s => s.user?.id);
   const verifiedRef = useRef<string | null>(null); // 이미 확인된 사용자는 다시 묻지 않는다
 
   useEffect(() => {
@@ -29,7 +30,7 @@ export default function IdentityGate() {
     // 병원 계정(승인된 병원 운영자·소속 의사)도 인증한다 — 누가 병원 계정인지는 서버(/api/identity/status)가 판단한다
     if (isAdmin) return;
     if (OPEN_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return;
-    if (verifiedRef.current === 'ok') return;
+    if (userId && verifiedRef.current === userId) return;
 
     let cancelled = false;
     fetch('/api/identity/status', { cache: 'no-store' })
@@ -37,7 +38,7 @@ export default function IdentityGate() {
       .then((s: { required?: boolean; verified?: boolean; loggedIn?: boolean; hospital?: boolean } | null) => {
         // 서버가 로그인을 확인하지 못했으면 '확인됨'으로 기억하지 않고 다음 화면 이동 때 다시 묻는다
         if (cancelled || !s || s.loggedIn === false) return;
-        if (!s.required || s.verified) { verifiedRef.current = 'ok'; return; }
+        if (!s.required || s.verified) { verifiedRef.current = userId ?? null; return; }
         // 입점 심사 중인 계정은 병원 화면에서 심사 상태를 볼 수 있어야 한다 — 고객 화면으로 가면 인증을 요구한다
         if (pathname.startsWith('/partner') && !s.hospital) return;
         const next = `${pathname}${window.location.search}`;
@@ -45,7 +46,7 @@ export default function IdentityGate() {
       })
       .catch(() => undefined);
     return () => { cancelled = true; };
-  }, [isLoggedIn, isAdmin, pathname, router]);
+  }, [isLoggedIn, isAdmin, userId, pathname, router]);
 
   return null;
 }

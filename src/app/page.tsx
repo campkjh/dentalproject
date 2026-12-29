@@ -503,7 +503,7 @@ export default function HomePage() {
 
         {/* 나한테 꿀이되는 후기 — 위아래 두 줄이 서로 반대로 흘러가는 캐러셀(PC 는 카드를 정비례로 크게) */}
         <div className="mb-8 pc:-mx-8">
-          <div className="pc:px-8"><SectionHeader title={reviews.some(r => r.id.startsWith('preview-')) ? '이용 후기 · 예시 포함' : '나한테 꿀이되는 후기'} /></div>
+          <div className="pc:px-8"><SectionHeader title="이용후기" /></div>
           <ReviewMarquee reviews={reviews.slice(0, 12)} products={products} />
         </div>
 
