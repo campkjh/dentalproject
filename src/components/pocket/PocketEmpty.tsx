@@ -1,14 +1,14 @@
 'use client';
 
-// 포켓 빈 화면 — 사장 시안: 위는 은은한 하늘빛 그라데이션(왼쪽 위 흰 빛 번짐) 위에 장바구니 · 체크 동전 · 유리 동전,
-//  아래로 갈수록 흰 바탕으로 녹아 제목 · 부제 · 둘러보기 버튼.
+// 흰 바탕 위 장바구니와 동전.
 //  인터랙션(은은하게): 들어올 때 장바구니는 오른쪽에서 미끄러져 들어오고 동전은 톡 떠오른다 → 이후 각자 다른 박자로 둥실,
 //  손가락·마우스를 움직이면 겹마다 조금씩 다르게 따라 기울어진다(깊이감). 움직임 줄이기면 모두 멈춘 그림.
-import { useRef } from 'react';
+import { useId, useRef } from 'react';
 import Link from 'next/link';
 import styles from './pocket-empty.module.css';
 
 export default function PocketEmpty({ title, sub, href = '/', cta = '상품 둘러보기' }: { title: string; sub: string; href?: string; cta?: string }) {
+  const colorId = useId();
   const ref = useRef<HTMLDivElement>(null);
 
   // 손 위치 → -1~1 값을 CSS 변수로(겹마다 다른 깊이로 옮긴다)
@@ -32,19 +32,29 @@ export default function PocketEmpty({ title, sub, href = '/', cta = '상품 둘�
       onPointerLeave={reset}
     >
       <div className={styles.stage} aria-hidden>
-        <span className={styles.glow} />
+        {/* 파란 부분의 시안은 줄이고 마젠타를 늘린다. 무채색과 투명도는 유지한다. */}
+        <svg width="0" height="0" className="absolute" aria-hidden="true">
+          <defs>
+            <filter id={colorId} colorInterpolationFilters="sRGB">
+              <feColorMatrix type="matrix" values="
+                .60 0 .40 0 0
+                .68 .55 -.23 0 0
+                0 0 1 0 0
+                0 0 0 1 0" />
+            </filter>
+          </defs>
+        </svg>
         <span className={`${styles.layer} ${styles.glassCoin}`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/pocket/glass-coin.webp" alt="" draggable={false} />
+          <img style={{ filter: `url(#${colorId})` }} src="/pocket/glass-coin.webp" alt="" draggable={false} />
         </span>
         <span className={`${styles.layer} ${styles.cart}`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/pocket/cart.webp" alt="" draggable={false} />
+          <img style={{ filter: `url(#${colorId})` }} src="/pocket/cart.webp" alt="" draggable={false} />
         </span>
-        <span className={styles.cartShadow} />
         <span className={`${styles.layer} ${styles.checkCoin}`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/pocket/check-coin.webp" alt="" draggable={false} />
+          <img style={{ filter: `url(#${colorId})` }} src="/pocket/check-coin.webp" alt="" draggable={false} />
         </span>
       </div>
       <div className={styles.copy}>

@@ -24,7 +24,6 @@ import { reviewStats } from '@/lib/review-window';
 import ReviewSummaryCard, { useReviewSummary } from '@/components/product/ReviewSummaryCard';
 import { Reveal, StarRating, SingleStar, SectionHead, ReviewCommentRow, ExpandRow, type ReviewRowData } from '@/components/detail/DetailKit';
 import { useStore } from '@/store';
-import { toneAccent, useImageTone } from '@/lib/image-tone';
 import { productGalleryImages, resolveHospitalImageUrl, resolveProductImageUrl } from '@/lib/images';
 import MonoIcon from '@/components/common/MonoIcon';
 import TossBubble, { BubbleMoonIcon } from '@/components/common/TossBubble';
@@ -152,9 +151,6 @@ export default function ProductDetailPage() {
   const productReviewData = useProductReviews(sampleProduct ? undefined : product?.id, user?.id, fallbackProductReviews);
   const productReviews = productReviewData.reviews;
   const reviewSummary = useReviewSummary(sampleProduct ? undefined : product?.id, productReviews.length);
-  // 담은 가방 색 = 대표 사진 색(카드와 같은 계산)
-  const productTone = useImageTone(product ? resolveProductImageUrl(product.imageUrl, product.id) : null, 'square');
-  const pocketColor = toneAccent(productTone) || '#6B7684';
   const hospital = hospitals.find(h => h.id === product?.hospitalId);
 
   // 의사 상품 인사이트 '조회' — 상세를 열면 1회(같은 기기·하루 한 번)
@@ -305,7 +301,7 @@ export default function ProductDetailPage() {
         </svg>
       </button>
       <button type="button" aria-label={isWished ? '포켓에서 빼기' : '포켓에 담기'} aria-pressed={isWished} onClick={wish} className="flex h-14 w-11 shrink-0 items-center justify-center transition-transform active:scale-90">
-        <PocketIcon size={30} filled={isWished} strokeWidth={1.9} className={heartAnim ? 'heart-pop' : undefined} style={{ color: isWished ? pocketColor : '#9E9E9E' }} />
+        <PocketIcon size={30} filled={isWished} strokeWidth={1.9} className={heartAnim ? 'heart-pop' : undefined} style={{ color: 'var(--primary)' }} />
       </button>
       <button
         type="button"
@@ -342,8 +338,8 @@ export default function ProductDetailPage() {
           <p className="min-w-0 flex-1 truncate text-[13px] font-bold leading-tight text-[#191F28]">{product.title}</p>
         </div>
         <div className={`flex shrink-0 items-center gap-2 ${headerSolid ? '' : 'ml-auto'}`}>
-          <button type="button" aria-label={isWished ? '포켓에서 빼기' : '포켓에 담기'} onClick={wish} className={roundBtn(headerSolid)}>
-            <PocketIcon size={26} filled={isWished} strokeWidth={1.9} className={heartAnim ? 'heart-pop' : undefined} style={{ color: isWished ? pocketColor : '#191F28' }} />
+          <button type="button" aria-label={isWished ? '포켓에서 빼기' : '포켓에 담기'} onClick={wish} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white transition-transform active:scale-90">
+            <PocketIcon size={26} filled={isWished} strokeWidth={1.9} className={heartAnim ? 'heart-pop' : undefined} style={{ color: 'var(--primary)' }} />
           </button>
           <button type="button" aria-label="공유" onClick={share} className={roundBtn(headerSolid)}>
             <Share2 size={23} strokeWidth={2} className="text-[#191F28]" />
@@ -457,7 +453,7 @@ export default function ProductDetailPage() {
                           <svg width="17" height="17" viewBox="0 0 24 24" aria-label="받은 하트" className="shrink-0"><path d="M12 20.3s-7.8-4.6-7.8-10.4A4.4 4.4 0 0 1 12 7.2a4.4 4.4 0 0 1 7.8 2.7c0 5.8-7.8 10.4-7.8 10.4z" fill="#F04452" /></svg>
                           <span className="tabular-nums">{Math.max(0, heartBase.likes - (heartBase.liked ? 1 : 0) + (liked ? 1 : 0)).toLocaleString()}</span>
                           <span className="mx-1.5 h-3 w-px bg-[#E5E8EB]" aria-hidden />
-                          <PocketIcon size={18} filled strokeWidth={1.9} style={{ color: pocketColor }} />
+                          <PocketIcon size={18} filled strokeWidth={1.9} style={{ color: 'var(--primary)' }} />
                           <span className="tabular-nums">{Math.max(0, heartBase.pockets - (heartBase.wished ? 1 : 0) + (isWished ? 1 : 0)).toLocaleString()}</span>
                         </>
                       )}

@@ -110,7 +110,7 @@ export default function PocketRow({
           onClick={onTogglePocket}
           aria-label={inPocket ? `${product.title} 포켓에서 빼기` : `${product.title} 포켓에 담기`}
           aria-pressed={inPocket}
-          className={`absolute right-0 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-[12px] transition active:scale-90 ${inPocket ? 'bg-primary-light text-primary' : 'bg-[#F2F4F6] text-[#6B7684]'}`}
+          className={`absolute right-0 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-[12px] bg-white text-primary shadow-none transition active:scale-90`}
         >
           <PocketIcon size={20} filled={inPocket} />
         </button>

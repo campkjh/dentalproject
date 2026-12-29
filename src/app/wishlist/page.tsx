@@ -95,7 +95,6 @@ export default function PocketPage() {
   const entrance = useTabEntrance('pocket');
   const displayed: { id: string }[] = activeTab === 'pocket' ? pocketProducts : activeTab === 'posts' ? pocketPosts : recentProducts;
   // 빈 화면 — 머리부터 탭까지 하늘빛 그라데이션이 끊김 없이 이어져 아래로 흰 바탕에 녹는다
-  const emptyView = isLoggedIn && displayed.length === 0 && !(activeTab === 'posts' && postsLoading);
   const enterProps = useListEntrance(displayed.map((p) => `${activeTab}:${p.id}`), entrance);
 
   useEffect(() => {
@@ -187,10 +186,7 @@ export default function PocketPage() {
   const bookLabel = selected.length > 1 ? `${selected.length}개 중 하나씩 예약하기` : '예약하기';
 
   return (
-    <div
-      className="min-h-screen w-full bg-white"
-      style={emptyView ? { background: 'linear-gradient(180deg, #FFFFFF 0px, #FFFFFF 96px, #EEF4FF 170px, #E2ECFF 250px, #E8F0FF 340px, #F3F7FF 460px, #FFFFFF 680px)' } : undefined}
-    >
+    <div className="min-h-screen w-full bg-white">
       {/* 탭 머리 — 모바일은 프리티풀 탭 머리 표준(왼쪽 16 · 20 굵게 · 오른쪽 돋보기), PC 는 전체 헤더 아래 큰 제목 */}
       <div className="sticky top-0 z-40 flex items-center justify-between bg-white px-4 pc:hidden" style={{ height: 'calc(56px + env(safe-area-inset-top, 0px))', paddingTop: 'env(safe-area-inset-top, 0px)' }}>
         <h1 className={`text-[20px] font-bold leading-none text-[#191F28] ${entrance ? matchStyles.enterTitle : ''}`}>포켓</h1>
@@ -207,16 +203,14 @@ export default function PocketPage() {
         <LoginRequired title="포켓은 로그인하고 쓸 수 있어요" sub="마음에 드는 시술을 담아 두고 한 번에 비교해 보세요" />
       ) : (
         <>
-          {/* 탭 — 상세 섹션 탭과 같은 결: 회색 트랙 위 흰 알약이 미끄러진다(빈 화면에선 트랙이 반투명 흰색) */}
+          {/* 탭 — 상세 섹션 탭과 같은 결: 회색 트랙 위 흰 알약이 미끄러진다 */}
                     <div
             className="sticky top-[56px] z-10 bg-white px-4 pb-3 pt-1 pc:top-[72px] pc:px-0"
           >
-            {/* 탭 아래 흰 그늘 — 탭 칸에서 끊기지 않고 아래로 길게 녹는다(바탕 하늘빛은 탭 아래부터 천천히 차오른다) */}
-            {emptyView && <span aria-hidden className="pointer-events-none absolute inset-x-0 top-full h-10" style={{ background: 'linear-gradient(180deg, #FFFFFF 0%, rgba(255,255,255,0.7) 45%, rgba(255,255,255,0) 100%)' }} />}
             <div className="relative flex gap-1 rounded-2xl bg-[#F2F3F5] p-1">
               <span
                 aria-hidden
-                className="absolute bottom-1 top-1 rounded-[13px] bg-white shadow-[0_1px_4px_rgba(25,31,40,0.08)] transition-all duration-500"
+                className="absolute bottom-1 top-1 rounded-[13px] bg-white transition-all duration-500"
                 style={{
                   left: `calc(4px + ${activeIndex} * (${PILL_W} + 4px))`,
                   width: `calc(${PILL_W})`,
@@ -461,7 +455,7 @@ export default function PocketPage() {
           type="button"
           onClick={scrollToTop}
           aria-label="맨 위로"
-          className={`fixed right-4 z-40 flex h-10 w-10 items-center justify-center rounded-full border border-[#E5E8EB] bg-white shadow-lg transition-colors hover:bg-[#F9FAFB] pc:bottom-8 pc:right-8 ${showCheckout ? 'bottom-[200px]' : 'bottom-24'}`}
+          className={`fixed right-4 z-40 flex h-10 w-10 items-center justify-center rounded-full border border-[#E5E8EB] bg-white transition-colors hover:bg-[#F9FAFB] pc:bottom-8 pc:right-8 ${showCheckout ? 'bottom-[200px]' : 'bottom-24'}`}
         >
           <ArrowUp size={18} className="text-[#6B7684]" />
         </button>
