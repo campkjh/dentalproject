@@ -236,7 +236,7 @@ export default function PocketPage() {
                     className={`relative flex flex-1 items-center justify-center gap-1 rounded-[13px] py-2.5 text-[14px] transition-colors duration-300 ${active ? 'font-bold text-[#191F28]' : 'font-semibold text-[#8B95A1]'}`}
                   >
                     {label}
-                    {count > 0 && <span className={active ? 'text-[#3180F7]' : ''}>{count}</span>}
+                    {count > 0 && <span className={active ? 'text-primary' : ''}>{count}</span>}
                     {tab === 'recent' && hasNew && <span aria-label="새 항목" className="h-1.5 w-1.5 rounded-full bg-[#F04452]" />}
                   </button>
                 );
@@ -267,7 +267,7 @@ export default function PocketPage() {
               {activeTab !== 'posts' && topProducts.length > 0 && (
                 <section className="mt-2 pb-10 pt-6">
                   <h2 className="mb-4 px-4 text-[20px] font-bold leading-[28px] tracking-[-0.4px] text-[#191F28] pc:px-0">
-                    실시간 <span className="text-[#3180F7]">TOP 10</span> 인기 시술
+                    실시간 <span className="text-primary">TOP 10</span> 인기 시술
                   </h2>
                   <TopProductsCarousel products={topProducts} />
                 </section>
@@ -310,8 +310,8 @@ export default function PocketPage() {
                           open: openSwipeId === p.id,
                           onOpenChange: (o) => setOpenSwipeId((cur) => (o ? p.id : cur === p.id ? null : cur)),
                           actions: [
-                            { key: 'book', label: '예약하기', icon: 'calendar-check', bg: '#EFF5FE', color: '#2F6FE4', onClick: () => goBooking(p.id) },
-                            { key: 'pay', label: '결제하기', icon: 'coin', bg: '#4A82EE', color: '#FFFFFF', onClick: () => goAppPayment(p.id) },
+                            { key: 'book', label: '예약하기', icon: 'calendar-check', bg: '#F4EFFF', color: '#8037FF', onClick: () => goBooking(p.id) },
+                            { key: 'pay', label: '결제하기', icon: 'coin', bg: '#8037FF', color: '#FFFFFF', onClick: () => goAppPayment(p.id) },
                           ],
                         }}
                         className={enter.className}
@@ -329,13 +329,13 @@ export default function PocketPage() {
               <aside className="hidden pc:block pc:self-stretch">
                 <div className="sticky top-[132px] rounded-[24px] bg-[#F9FAFB] p-6">
                   <div className="flex items-center gap-2">
-                    <PocketIcon size={20} filled className="text-[#3180F7]" />
+                    <PocketIcon size={20} filled className="text-primary" />
                     <h2 className="text-[16px] font-bold text-[#191F28]">선택한 상품</h2>
                     <span className="ml-auto rounded-full bg-white px-2 py-0.5 text-[12px] font-semibold tabular-nums text-[#4E5968]">{selected.length}개</span>
                   </div>
                   <dl className="mt-5 space-y-2.5 text-[15px] tracking-[-0.2px]">
                     <div className="flex justify-between"><dt className="text-[#6B7684]">상품 금액</dt><dd className="tabular-nums text-[#333D4B]">{won(originalTotal)}</dd></div>
-                    <div className="flex justify-between"><dt className="text-[#6B7684]">할인 금액</dt><dd className="tabular-nums text-[#2F6FE4]">{saved > 0 ? `-${won(saved)}` : '0원'}</dd></div>
+                    <div className="flex justify-between"><dt className="text-[#6B7684]">할인 금액</dt><dd className="tabular-nums text-primary">{saved > 0 ? `-${won(saved)}` : '0원'}</dd></div>
                   </dl>
                   <div className="my-4 h-px bg-[#E5E8EB]" />
                   <div className="flex items-baseline justify-between">
@@ -346,7 +346,7 @@ export default function PocketPage() {
                     type="button"
                     onClick={startBooking}
                     disabled={selected.length === 0}
-                    className="mt-5 flex h-[54px] w-full items-center justify-center rounded-[17px] bg-[#3180F7] text-[17px] font-bold tracking-[-0.2px] text-white transition hover:bg-[#2272EB] active:scale-[0.98] disabled:bg-[#D1D6DB]"
+                    className="mt-5 flex h-[54px] w-full items-center justify-center rounded-[17px] bg-primary text-[17px] font-bold tracking-[-0.2px] text-white transition hover:bg-primary active:scale-[0.98] disabled:bg-[#D1D6DB]"
                   >
                     {selected.length === 0 ? '상품을 골라 주세요' : bookLabel}
                   </button>
@@ -402,10 +402,10 @@ export default function PocketPage() {
         <div className={pocketStyles.checkoutBar}>
           <div className={pocketStyles.checkoutInner}>
             <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-full h-8 bg-gradient-to-b from-white/0 to-white" />
-            <div className="flex items-center justify-between rounded-[14px] bg-[#EFF5FE] px-4 py-3">
+            <div className="flex items-center justify-between rounded-[14px] bg-primary-light px-4 py-3">
               <span className="text-[14.5px] tracking-[-0.2px] text-[#4E5968]">
                 선택 <b className="font-bold tabular-nums text-[#1E3A78]">{selected.length}개</b>
-                {saved > 0 && <span className="ml-1.5 font-semibold text-[#2F6FE4]">{won(saved)} 할인</span>}
+                {saved > 0 && <span className="ml-1.5 font-semibold text-primary">{won(saved)} 할인</span>}
               </span>
               <span className="text-[20px] font-bold tabular-nums tracking-[-0.5px] text-[#1E3A78]">{won(total)}</span>
             </div>
@@ -413,7 +413,7 @@ export default function PocketPage() {
               type="button"
               onClick={startBooking}
               disabled={selected.length === 0}
-              className="mt-2 flex h-14 w-full items-center justify-center rounded-[18px] bg-[#4A82EE] text-[17px] font-bold tracking-[-0.2px] text-white transition active:scale-[0.98] disabled:bg-[#D1D6DB]"
+              className="mt-2 flex h-14 w-full items-center justify-center rounded-[18px] bg-primary text-[17px] font-bold tracking-[-0.2px] text-white transition active:scale-[0.98] disabled:bg-[#D1D6DB]"
             >
               {selected.length === 0 ? '상품을 골라 주세요' : bookLabel}
             </button>
@@ -442,7 +442,7 @@ export default function PocketPage() {
                       <span className="block truncate text-[13px] text-[#8B95A1]">{p.hospitalName}</span>
                       <span className="block truncate text-[15px] font-bold tracking-[-0.2px] text-[#191F28]">{p.title}</span>
                     </span>
-                    <span className="shrink-0 text-[15px] font-bold tabular-nums text-[#3180F7]">{won(p.price)}</span>
+                    <span className="shrink-0 text-[15px] font-bold tabular-nums text-primary">{won(p.price)}</span>
                   </button>
                 </li>
               ))}

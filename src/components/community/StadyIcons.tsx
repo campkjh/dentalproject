@@ -94,7 +94,7 @@ const mk = (from: string, to: string, color: string, inkA: string): BoardTone =>
   bg: `linear-gradient(135deg, ${from}, ${to})`, color,
   ink: `linear-gradient(90deg, ${inkA} 0%, #111827 100%)`,
 });
-const TONE_BLUE = mk('#5a90f3', '#5087f0', '#fff', '#2f6fe8');
+const TONE_BLUE = mk('#5a90f3', '#5087f0', '#fff', '#8037FF');
 const TONE_GRAY = mk('#b7bdc3', '#adb4bb', '#4e5968', '#6b7684');
 const TONE_RED = mk('#e6767b', '#e56e73', '#fff', '#d9434b');
 const TONE_ORANGE = mk('#f3b14e', '#f3af49', '#fff', '#e8830a');

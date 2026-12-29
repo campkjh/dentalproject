@@ -319,7 +319,7 @@ function ProductRow({ product }: { product: HospitalProduct }) {
       </div>
       <div className="min-w-0 flex-1">
         {category && (
-          <p className="mb-1 text-[11px] font-medium text-[#3182F6]">{category}</p>
+          <p className="mb-1 text-[11px] font-medium text-primary">{category}</p>
         )}
         <p className="line-clamp-2 text-[14px] font-semibold leading-[19px] text-gray-900">
           {product.title}

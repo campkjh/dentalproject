@@ -533,13 +533,13 @@ function SearchPage() {
                 className="srch-input ml-1.5 flex h-9 max-w-[42%] shrink-0 items-center gap-1 rounded-[10px] pl-2 pr-1.5 transition-colors active:bg-black/5"
               >
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="shrink-0">
-                  <path d="M12 21.2s-6.6-5.7-6.6-11.1a6.6 6.6 0 0 1 13.2 0c0 5.4-6.6 11.1-6.6 11.1z" fill={regionPicked ? '#3180F7' : '#8B95A1'} />
+                  <path d="M12 21.2s-6.6-5.7-6.6-11.1a6.6 6.6 0 0 1 13.2 0c0 5.4-6.6 11.1-6.6 11.1z" fill={regionPicked ? '#8037FF' : '#8B95A1'} />
                   <circle cx="12" cy="10" r="2.4" fill="#fff" />
                 </svg>
-                <span className={`truncate text-[15px] font-semibold ${regionPicked ? 'text-[#3180F7]' : 'text-[#4E5968]'}`}>
+                <span className={`truncate text-[15px] font-semibold ${regionPicked ? 'text-primary' : 'text-[#4E5968]'}`}>
                   {regionPicked ? regionLabel : '전국'}
                 </span>
-                <ChevronDown size={15} strokeWidth={2.4} className={`shrink-0 ${regionPicked ? 'text-[#3180F7]' : 'text-[#B0B8C1]'}`} />
+                <ChevronDown size={15} strokeWidth={2.4} className={`shrink-0 ${regionPicked ? 'text-primary' : 'text-[#B0B8C1]'}`} />
               </button>
               <span aria-hidden className="mx-1.5 h-4 w-px shrink-0 bg-[#D1D6DB]" />
               <input
@@ -617,7 +617,7 @@ function SearchPage() {
                 className="qd-a-item -mx-2 flex h-[52px] items-center gap-3 rounded-[14px] px-2 transition-colors active:bg-[#F9FAFB]"
                 style={{ animationDelay: '0.26s' }}
               >
-                <span className="inline-flex h-6 shrink-0 items-center rounded-[7px] bg-[#EDF4FF] px-2 text-[12.5px] font-bold text-[#3180F7]">추천</span>
+                <span className="inline-flex h-6 shrink-0 items-center rounded-[7px] bg-primary-light px-2 text-[12.5px] font-bold text-primary">추천</span>
                 <span className="min-w-0 flex-1 truncate text-[16px] font-semibold text-[#191F28]">{promoProductData.title}</span>
                 <span className="shrink-0 text-[12px] font-medium text-[#B0B8C1]">AD</span>
               </Link>
@@ -630,7 +630,7 @@ function SearchPage() {
                 className="qd-a-item -mx-2 flex h-[52px] items-center gap-3 rounded-[14px] px-2 text-left transition-colors active:bg-[#F9FAFB]"
                 style={{ animationDelay: `${0.3 + index * 0.04}s` }}
               >
-                <span className={`w-6 shrink-0 text-center text-[16px] font-bold tabular-nums ${index < 3 ? 'text-[#3180F7]' : 'text-[#8B95A1]'}`}>{index + 1}</span>
+                <span className={`w-6 shrink-0 text-center text-[16px] font-bold tabular-nums ${index < 3 ? 'text-primary' : 'text-[#8B95A1]'}`}>{index + 1}</span>
                 <span className="min-w-0 flex-1 truncate text-[16px] font-medium text-[#333D4B]">{keyword}</span>
               </button>
             ))}
@@ -664,8 +664,8 @@ function SearchPage() {
           <div className="flex-1 overflow-y-auto">
             {sortOptions.map((o) => (
               <button key={o} onClick={() => { if (o !== selectedSort) haptic('selection'); setSelectedSort(o); setShowSortModal(false); }}
-                className={`w-full flex items-center justify-between px-5 py-3.5 text-sm hover:bg-gray-50 ${selectedSort === o ? 'text-[#3180F7] font-medium bg-[#EDF4FF]' : 'text-gray-700'}`}>
-                <span>{o}</span>{selectedSort === o && <Check size={16} className="text-[#3180F7]" />}
+                className={`w-full flex items-center justify-between px-5 py-3.5 text-sm hover:bg-gray-50 ${selectedSort === o ? 'text-primary font-medium bg-primary-light' : 'text-gray-700'}`}>
+                <span>{o}</span>{selectedSort === o && <Check size={16} className="text-primary" />}
               </button>
             ))}
           </div>
@@ -798,7 +798,7 @@ function FiltersBottomSheet({
 
   // 체크 동그라미 — 켤 때 톡 튀며 체크가 그려지고, 끌 때 살짝 움츠렸다 돌아온다(globals .chk-dot)
   const checkDot = (on: boolean) => (
-    <span key={String(on)} className={`chk-dot flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${on ? 'is-on bg-[#2F6FE4]' : 'is-off border-2 border-[#E5E8EB]'}`}>
+    <span key={String(on)} className={`chk-dot flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${on ? 'is-on bg-primary' : 'is-off border-2 border-[#E5E8EB]'}`}>
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={on ? '#fff' : '#D1D6DB'} strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
     </span>
   );
@@ -856,7 +856,7 @@ function FiltersBottomSheet({
                   className={`relative z-[1] flex h-10 flex-1 items-center justify-center gap-1 text-[15.5px] transition-colors ${isActive ? 'font-bold text-[#191F28]' : 'font-semibold text-[#8B95A1]'}`}
                 >
                   {t.label}
-                  {t.hasValue && <span className="h-1.5 w-1.5 rounded-full bg-[#3180F7]" />}
+                  {t.hasValue && <span className="h-1.5 w-1.5 rounded-full bg-primary" />}
                 </button>
               );
             })}
@@ -870,8 +870,8 @@ function FiltersBottomSheet({
             <div className="flex h-full overflow-hidden">
               <ProvinceDial provinces={provinceKeys} active={activeProvince} onChange={setActiveProvince} marked={(prov) => selectedRegions.some((r) => r.split(' ')[0] === prov)} />
               <div className="flex-1 overflow-y-auto px-5">
-                <button type="button" onClick={() => { haptic('light'); onLocate(); }} className="mt-2 flex h-11 w-full items-center justify-center gap-1.5 rounded-[12px] bg-[#EFF5FE] text-[15px] font-bold text-[#2F6FE4] transition-all active:scale-[0.98]">
-                  <MonoIcon name="pin-location" size={17} color="#2F6FE4" />
+                <button type="button" onClick={() => { haptic('light'); onLocate(); }} className="mt-2 flex h-11 w-full items-center justify-center gap-1.5 rounded-[12px] bg-primary-light text-[15px] font-bold text-primary transition-all active:scale-[0.98]">
+                  <MonoIcon name="pin-location" size={17} color="#8037FF" />
                   {locating ? '위치 찾는 중…' : '현재 위치로 설정'}
                 </button>
                 {(PROVINCES[activeProvince] ?? []).map((district) => {
@@ -881,7 +881,7 @@ function FiltersBottomSheet({
                   return (
                     <button key={district} type="button" onClick={() => { haptic('selection'); toggleRegion(fullKey); }} className="flex w-full items-center gap-3 py-3.5 text-left">
                       {checkDot(isChecked)}
-                      <span className={`text-[17px] ${isChecked ? 'font-semibold text-[#2F6FE4]' : 'text-[#333D4B]'}`}>{label}</span>
+                      <span className={`text-[17px] ${isChecked ? 'font-semibold text-primary' : 'text-[#333D4B]'}`}>{label}</span>
                     </button>
                   );
                 })}
@@ -910,7 +910,7 @@ function FiltersBottomSheet({
                   <button key={m} type="button" onClick={() => { if (m !== selectedBooking) haptic('selection'); setSelectedBooking(m); }} className="flex w-full items-center gap-3 py-3.5 text-left">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={BOOKING_ICONS[m]} alt="" width={22} height={22} className="shrink-0" />
-                    <span className={`min-w-0 flex-1 text-[17px] transition-colors ${isChecked ? 'font-semibold text-[#2F6FE4]' : 'text-[#333D4B]'}`}>{m}</span>
+                    <span className={`min-w-0 flex-1 text-[17px] transition-colors ${isChecked ? 'font-semibold text-primary' : 'text-[#333D4B]'}`}>{m}</span>
                     {checkDot(isChecked)}
                   </button>
                 );
@@ -926,7 +926,7 @@ function FiltersBottomSheet({
           <button type="button" onClick={() => { haptic('light'); resetAll(); }} className="flex h-14 flex-1 items-center justify-center rounded-[18px] bg-[#F2F4F6] text-[17px] font-bold text-[#4E5968] transition-all active:scale-[0.98]">
             초기화
           </button>
-          <button type="button" onClick={() => { setOpen(false); setTimeout(() => { onApply?.(); onClose(); }, 240); }} className="flex h-14 flex-1 items-center justify-center rounded-[18px] bg-[#4A82EE] text-[17px] font-bold text-white transition-all active:scale-[0.98]">
+          <button type="button" onClick={() => { setOpen(false); setTimeout(() => { onApply?.(); onClose(); }, 240); }} className="flex h-14 flex-1 items-center justify-center rounded-[18px] bg-primary text-[17px] font-bold text-white transition-all active:scale-[0.98]">
             결과 보기
           </button>
         </div>
@@ -1032,7 +1032,7 @@ function ProvinceDial({ provinces, active, onChange, marked }: { provinces: stri
               style={{ height: ROW, transformOrigin: 'center', willChange: 'transform, opacity' }}
             >
               {prov}
-              {marked(prov) && <span className="h-1.5 w-1.5 rounded-full bg-[#3180F7]" />}
+              {marked(prov) && <span className="h-1.5 w-1.5 rounded-full bg-primary" />}
             </button>
           );
         })}
@@ -1059,7 +1059,7 @@ function PriceScrubField({ label, value, onChange, placeholder }: { label: strin
 
   return (
     <label
-      className={`relative flex h-14 select-none items-center rounded-[14px] px-4 transition-all duration-200 ${scrubbing ? 'scale-[1.02] bg-[#EFF5FE] shadow-[0_0_0_2px_#2F6FE4_inset]' : 'bg-[#F2F4F6] focus-within:bg-[#EDEFF2]'}`}
+      className={`relative flex h-14 select-none items-center rounded-[14px] px-4 transition-all duration-200 ${scrubbing ? 'scale-[1.02] bg-primary-light shadow-[0_0_0_2px_#2F6FE4_inset]' : 'bg-[#F2F4F6] focus-within:bg-[#EDEFF2]'}`}
       style={{ touchAction: 'pan-y', WebkitTouchCallout: 'none' }}
       onPointerDown={(e) => {
         end();
@@ -1092,8 +1092,8 @@ function PriceScrubField({ label, value, onChange, placeholder }: { label: strin
       onPointerCancel={end}
       onContextMenu={(e) => e.preventDefault()}
     >
-      <span className={`mr-3 shrink-0 text-[15px] transition-colors ${scrubbing ? 'font-semibold text-[#2F6FE4]' : 'text-[#8B95A1]'}`}>{label}</span>
-      {scrubbing && <ChevronLeft size={18} strokeWidth={2.4} className="scrub-hint-l shrink-0 text-[#2F6FE4]" />}
+      <span className={`mr-3 shrink-0 text-[15px] transition-colors ${scrubbing ? 'font-semibold text-primary' : 'text-[#8B95A1]'}`}>{label}</span>
+      {scrubbing && <ChevronLeft size={18} strokeWidth={2.4} className="scrub-hint-l shrink-0 text-primary" />}
       <input
         ref={inputRef}
         type="text"
@@ -1105,10 +1105,10 @@ function PriceScrubField({ label, value, onChange, placeholder }: { label: strin
         }}
         placeholder={placeholder}
         readOnly={scrubbing}
-        className={`min-w-0 flex-1 bg-transparent text-right text-[17px] font-semibold tabular-nums outline-none placeholder:font-normal placeholder:text-[#B0B8C1] ${scrubbing ? 'text-[#2F6FE4]' : 'text-[#191F28]'}`}
+        className={`min-w-0 flex-1 bg-transparent text-right text-[17px] font-semibold tabular-nums outline-none placeholder:font-normal placeholder:text-[#B0B8C1] ${scrubbing ? 'text-primary' : 'text-[#191F28]'}`}
       />
-      <span className={`ml-1.5 text-[16px] ${scrubbing ? 'text-[#2F6FE4]' : 'text-[#333D4B]'}`}>원</span>
-      {scrubbing && <ChevronRight size={18} strokeWidth={2.4} className="scrub-hint-r ml-1 shrink-0 text-[#2F6FE4]" />}
+      <span className={`ml-1.5 text-[16px] ${scrubbing ? 'text-primary' : 'text-[#333D4B]'}`}>원</span>
+      {scrubbing && <ChevronRight size={18} strokeWidth={2.4} className="scrub-hint-r ml-1 shrink-0 text-primary" />}
     </label>
   );
 }
@@ -1158,9 +1158,9 @@ function ListPageFilters({
   // 칩 — 상품 상세 순위 알약 결(261031): 모서리 8 · 회색 면 · 고르면 연파랑 면 + 파랑 글자
   const chip = (active: boolean) =>
     `inline-flex h-9 shrink-0 items-center gap-0.5 whitespace-nowrap rounded-[8px] pl-3 pr-2 text-[14.5px] font-semibold tracking-[-0.2px] transition-all active:scale-[0.97] ${
-      active ? 'bg-[#EFF5FE] text-[#2F6FE4]' : 'bg-[#F2F4F6] text-[#333D4B] active:bg-[#E5E8EB]'
+      active ? 'bg-primary-light text-primary' : 'bg-[#F2F4F6] text-[#333D4B] active:bg-[#E5E8EB]'
     }`;
-  const caret = (active: boolean) => <ChevronDown size={16} strokeWidth={2.4} className={active ? 'text-[#2F6FE4]' : 'text-[#8B95A1]'} />;
+  const caret = (active: boolean) => <ChevronDown size={16} strokeWidth={2.4} className={active ? 'text-primary' : 'text-[#8B95A1]'} />;
   const regionOn = selectedRegions.length > 0;
   const bookingOn = selectedBooking !== '전체' && !isAppPay;
 
@@ -1181,7 +1181,7 @@ function ListPageFilters({
           {caret(bookingOn)}
         </button>
         <button type="button" onClick={() => { haptic('light'); setSelectedBooking(isAppPay ? '전체' : '앱결제'); }} aria-pressed={isAppPay} className={`${chip(isAppPay)} !gap-1 !px-3`}>
-          <span className={`flex h-[18px] w-[18px] items-center justify-center rounded-full transition-colors ${isAppPay ? 'bg-[#2F6FE4]' : 'border-[1.6px] border-[#C9CED6]'}`}>
+          <span className={`flex h-[18px] w-[18px] items-center justify-center rounded-full transition-colors ${isAppPay ? 'bg-primary' : 'border-[1.6px] border-[#C9CED6]'}`}>
             {isAppPay && <Check size={12} strokeWidth={3.4} className="text-white" />}
           </span>
           앱결제
@@ -1216,7 +1216,7 @@ function ListPageFilters({
                       style={{ animationDelay: `${0.07 + i * 0.035}s` }}
                     >
                       <span className="flex h-6 w-6 shrink-0 items-center justify-center">
-                        {on && <Check size={20} strokeWidth={2.6} className="text-[#3180F7]" />}
+                        {on && <Check size={20} strokeWidth={2.6} className="text-primary" />}
                       </span>
                       <span className={`text-[17px] leading-[24px] ${on ? 'font-semibold text-[#191F28]' : 'text-[#333D4B]'}`}>{o}</span>
                     </button>

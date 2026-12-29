@@ -109,7 +109,7 @@ function PaymentPage() {
           <button
             type="button"
             onClick={() => router.push('/search')}
-            className="mt-6 h-12 rounded-[14px] bg-[#4A82EE] px-6 text-[16px] font-bold text-white transition-all active:scale-[0.98]"
+            className="mt-6 h-12 rounded-[14px] bg-primary px-6 text-[16px] font-bold text-white transition-all active:scale-[0.98]"
           >
             상품 다시 찾기
           </button>
@@ -311,15 +311,15 @@ function PaymentPage() {
         </div>
 
         {/* 금액 카드 — 상품 상세 가격 카드와 같은 연파랑 · 남색 */}
-        <div className="qd-a-item mt-4 rounded-[14px] bg-[#EFF5FE] px-5 pb-5 pt-4" style={stag(1)}>
+        <div className="qd-a-item mt-4 rounded-[14px] bg-primary-light px-5 pb-5 pt-4" style={stag(1)}>
           <div className="flex items-center gap-2">
-            <span className="rounded-[6px] bg-[#2F6FE4] px-2 py-1 text-[13.5px] font-bold text-white">{paymentMethod === '앱결제' ? '앱결제' : '현장결제'}</span>
-            {discountRate > 0 && <span className="text-[14px] font-semibold text-[#2F6FE4]">상품 {discountRate}% 할인 적용</span>}
+            <span className="rounded-[6px] bg-primary px-2 py-1 text-[13.5px] font-bold text-white">{paymentMethod === '앱결제' ? '앱결제' : '현장결제'}</span>
+            {discountRate > 0 && <span className="text-[14px] font-semibold text-primary">상품 {discountRate}% 할인 적용</span>}
           </div>
           <p className="mt-3 text-[15px] font-semibold text-[#1E3A78]">최종 결제금액</p>
           <p key={totalPrice} className={cx('mt-0.5 text-[30px] font-bold tracking-[-0.8px] text-[#1E3A78]', s.pop)}>{totalPrice.toLocaleString()}원</p>
           {totalSavings > 0 && (
-            <p key={totalSavings} className="mt-1 text-[14px] font-semibold text-[#2F6FE4]">쿠폰·포인트로 {totalSavings.toLocaleString()}원 아꼈어요</p>
+            <p key={totalSavings} className="mt-1 text-[14px] font-semibold text-primary">쿠폰·포인트로 {totalSavings.toLocaleString()}원 아꼈어요</p>
           )}
         </div>
 
@@ -343,21 +343,21 @@ function PaymentPage() {
       <div className="qd-a-item px-5 py-7" style={stag(3)}>
         <div className="flex items-baseline justify-between">
           <SectionTitle>할인</SectionTitle>
-          <span className="text-[14px] text-[#8B95A1]">사용 가능 쿠폰 <b className="font-bold text-[#3180F7]">{availableCoupons.length}</b>장</span>
+          <span className="text-[14px] text-[#8B95A1]">사용 가능 쿠폰 <b className="font-bold text-primary">{availableCoupons.length}</b>장</span>
         </div>
         <button
           type="button"
           onClick={() => setShowCouponSheet(true)}
           className={cx(
             'mt-4 flex h-14 w-full items-center gap-2 rounded-[14px] px-4 text-left transition-all active:scale-[0.99]',
-            selectedCoupon ? 'bg-[#EFF5FE]' : 'bg-[#F2F4F6]'
+            selectedCoupon ? 'bg-primary-light' : 'bg-[#F2F4F6]'
           )}
         >
-          <MonoIcon name="tag" size={18} color={selectedCoupon ? '#2F6FE4' : '#8B95A1'} />
+          <MonoIcon name="tag" size={18} color={selectedCoupon ? '#8037FF' : '#8B95A1'} />
           <span className={cx('min-w-0 flex-1 truncate text-[16px]', selectedCoupon ? 'font-semibold text-[#191F28]' : 'text-[#8B95A1]')}>
             {selectedCoupon ? selectedCoupon.name : availableCoupons.length > 0 ? '쿠폰을 선택해 주세요' : '사용 가능한 쿠폰이 없어요'}
           </span>
-          {selectedCoupon && <span className="shrink-0 text-[16px] font-bold text-[#2F6FE4]">-{selectedCoupon.discountAmount.toLocaleString()}원</span>}
+          {selectedCoupon && <span className="shrink-0 text-[16px] font-bold text-primary">-{selectedCoupon.discountAmount.toLocaleString()}원</span>}
           <ChevronRight size={20} className="shrink-0 text-[#B0B8C1]" />
         </button>
         <div className="mt-2 flex gap-2">
@@ -400,9 +400,9 @@ function PaymentPage() {
                 type="button"
                 onClick={() => setPaymentMethod(method)}
                 aria-pressed={on}
-                className={cx('flex w-full items-center gap-3 rounded-[14px] px-4 py-4 text-left transition-all active:scale-[0.99]', on ? 'bg-[#EFF5FE]' : 'bg-[#F2F4F6]')}
+                className={cx('flex w-full items-center gap-3 rounded-[14px] px-4 py-4 text-left transition-all active:scale-[0.99]', on ? 'bg-primary-light' : 'bg-[#F2F4F6]')}
               >
-                <MonoIcon name={icon} size={22} color={on ? '#2F6FE4' : '#8B95A1'} />
+                <MonoIcon name={icon} size={22} color={on ? '#8037FF' : '#8B95A1'} />
                 <span className="min-w-0 flex-1">
                   <span className={cx('block text-[17px] font-bold', on ? 'text-[#191F28]' : 'text-[#333D4B]')}>{method}</span>
                   <span className="mt-0.5 block text-[14px] text-[#6B7684]">{hint}</span>
@@ -423,7 +423,7 @@ function PaymentPage() {
                     type="button"
                     aria-pressed={on}
                     onClick={() => setAppPayMethod(method)}
-                    className={cx('h-9 rounded-[8px] px-3 text-[14.5px] font-semibold transition-all active:scale-[0.97]', on ? 'bg-[#EFF5FE] text-[#2F6FE4]' : 'bg-[#F2F4F6] text-[#333D4B]')}
+                    className={cx('h-9 rounded-[8px] px-3 text-[14.5px] font-semibold transition-all active:scale-[0.97]', on ? 'bg-primary-light text-primary' : 'bg-[#F2F4F6] text-[#333D4B]')}
                   >
                     {label}
                   </button>
@@ -468,7 +468,7 @@ function PaymentPage() {
           type="button"
           onClick={toggleAgreeAll}
           aria-pressed={allAgreed}
-          className={cx('mt-4 flex h-14 w-full items-center gap-3 rounded-[14px] px-4 text-left transition-all active:scale-[0.99]', allAgreed ? 'bg-[#EFF5FE]' : 'bg-[#F2F4F6]')}
+          className={cx('mt-4 flex h-14 w-full items-center gap-3 rounded-[14px] px-4 text-left transition-all active:scale-[0.99]', allAgreed ? 'bg-primary-light' : 'bg-[#F2F4F6]')}
         >
           {checkDot(allAgreed)}
           <span className="min-w-0 flex-1 text-[17px] font-bold text-[#191F28]">전체 약관에 동의해요</span>
@@ -539,7 +539,7 @@ function PaymentPage() {
             onClick={handleCta}
             disabled={submitting}
             className={cx(
-              'relative flex h-14 w-full items-center justify-center overflow-hidden rounded-[18px] bg-[#4A82EE] text-[17px] font-bold text-white transition-all active:scale-[0.98]',
+              'relative flex h-14 w-full items-center justify-center overflow-hidden rounded-[18px] bg-primary text-[17px] font-bold text-white transition-all active:scale-[0.98]',
               submitting && 'opacity-60'
             )}
           >
@@ -580,7 +580,7 @@ function PaymentPage() {
 /** 전역 .chk-dot — 켜짐 파랑 채움 + 흰 체크 그리기, 꺼짐 회색 테두리(search 거르기 시트와 같은 결) */
 function checkDot(on: boolean) {
   return (
-    <span key={String(on)} className={`chk-dot flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${on ? 'is-on bg-[#2F6FE4]' : 'is-off border-2 border-[#E5E8EB]'}`}>
+    <span key={String(on)} className={`chk-dot flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${on ? 'is-on bg-primary' : 'is-off border-2 border-[#E5E8EB]'}`}>
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={on ? '#fff' : '#D1D6DB'} strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
     </span>
   );
@@ -604,7 +604,7 @@ function PriceLine({ label, value, minus, faint }: { label: string; value: strin
   return (
     <p className={cx('flex items-center justify-between', faint ? 'min-h-8 py-0.5' : 'min-h-11 py-1.5')}>
       <span className={faint ? 'text-[15px] text-[#B0B8C1]' : 'text-[17px] text-[#8B95A1]'}>{label}</span>
-      <span className={cx(faint ? 'text-[15px] text-[#B0B8C1]' : 'text-[17px]', minus ? 'font-semibold text-[#3180F7]' : !faint && 'text-[#333D4B]')}>{value}</span>
+      <span className={cx(faint ? 'text-[15px] text-[#B0B8C1]' : 'text-[17px]', minus ? 'font-semibold text-primary' : !faint && 'text-[#333D4B]')}>{value}</span>
     </p>
   );
 }
@@ -629,7 +629,7 @@ function CouponSheet({
           <button
             type="button"
             onClick={() => close(() => onSelect(null))}
-            className={cx('flex w-full items-center gap-3 rounded-[14px] px-4 py-4 text-left transition-all active:scale-[0.99]', !selectedId ? 'bg-[#EFF5FE]' : 'bg-[#F2F4F6]')}
+            className={cx('flex w-full items-center gap-3 rounded-[14px] px-4 py-4 text-left transition-all active:scale-[0.99]', !selectedId ? 'bg-primary-light' : 'bg-[#F2F4F6]')}
           >
             <span className="min-w-0 flex-1 text-[17px] font-semibold text-[#333D4B]">쿠폰 미사용</span>
             {checkDot(!selectedId)}
@@ -641,12 +641,12 @@ function CouponSheet({
                 key={c.id}
                 type="button"
                 onClick={() => close(() => onSelect(c.id))}
-                className={cx('flex w-full items-center gap-3 rounded-[14px] px-4 py-4 text-left transition-all active:scale-[0.99]', on ? 'bg-[#EFF5FE]' : 'bg-[#F2F4F6]')}
+                className={cx('flex w-full items-center gap-3 rounded-[14px] px-4 py-4 text-left transition-all active:scale-[0.99]', on ? 'bg-primary-light' : 'bg-[#F2F4F6]')}
               >
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[17px] font-semibold text-[#191F28]">{c.name}</span>
                   <span className="mt-0.5 block text-[14px] text-[#6B7684]">
-                    <b className="font-bold text-[#2F6FE4]">-{c.discountAmount.toLocaleString()}원</b>
+                    <b className="font-bold text-primary">-{c.discountAmount.toLocaleString()}원</b>
                     {c.daysLeft !== undefined && ` · ${c.daysLeft}일 남음`}
                   </span>
                 </span>

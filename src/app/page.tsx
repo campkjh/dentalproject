@@ -437,7 +437,7 @@ export default function HomePage() {
               <button
                 type="button"
                 onClick={() => chooseArea('all')}
-                className="h-8 shrink-0 rounded-[8px] px-2.5 text-[14px] font-semibold text-[#3180F7] transition active:scale-[0.96] active:bg-[#E5E8EB]"
+                className="h-8 shrink-0 rounded-[8px] px-2.5 text-[14px] font-semibold text-primary transition active:scale-[0.96] active:bg-[#E5E8EB]"
               >
                 전체 보기
               </button>
@@ -631,7 +631,7 @@ export default function HomePage() {
                     role="menuitemradio"
                     aria-checked={on}
                     className="pop-menu-item"
-                    style={{ animationDelay: `${0.04 + Math.min(i, 8) * 0.05}s`, ...(on ? { color: '#2F6FE4', fontWeight: 700 } : {}) }}
+                    style={{ animationDelay: `${0.04 + Math.min(i, 8) * 0.05}s`, ...(on ? { color: '#8037FF', fontWeight: 700 } : {}) }}
                     onClick={() => chooseArea(item.key)}
                   >
                     {item.icon === 'all' ? (
@@ -639,11 +639,11 @@ export default function HomePage() {
                       <img src="/icons/color/grid.svg" alt="" />
                     ) : (
                       <span className="flex h-6 w-6 shrink-0 items-center justify-center">
-                        <MonoIcon name={item.icon === 'pin' ? 'pin-location' : 'hospital'} size={22} color={on ? '#2F6FE4' : '#6B7684'} />
+                        <MonoIcon name={item.icon === 'pin' ? 'pin-location' : 'hospital'} size={22} color={on ? '#8037FF' : '#6B7684'} />
                       </span>
                     )}
                     <span className="flex-1">{item.label}</span>
-                    <span className={`ml-4 text-[15px] tabular-nums ${on ? 'text-[#2F6FE4]' : 'text-[#8B95A1]'}`}>{item.sub}</span>
+                    <span className={`ml-4 text-[15px] tabular-nums ${on ? 'text-primary' : 'text-[#8B95A1]'}`}>{item.sub}</span>
                   </button>
                 );
               })}

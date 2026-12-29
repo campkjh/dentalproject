@@ -84,15 +84,15 @@
   margin-top: 22px;
   padding: 0 28px;
   border-radius: 17px;
-  background: #3180F7;
+  background: var(--primary);
   color: #fff;
   font-size: 17px;
   font-weight: 700;
   letter-spacing: -0.3px;
-  box-shadow: 0 8px 20px rgba(49, 128, 247, 0.22);
+  box-shadow: 0 8px 20px rgba(128,55,255, 0.22);
   transition: transform .15s ease, box-shadow .2s ease;
 }
-.cta:active { transform: scale(.97); box-shadow: 0 4px 12px rgba(49, 128, 247, 0.2); }
+.cta:active { transform: scale(.97); box-shadow: 0 4px 12px rgba(128,55,255, 0.2); }
 @keyframes peCartIn { from { opacity: 0; transform: translate(36px, 10px) rotate(4deg); } to { opacity: 1; transform: none; } }
 @keyframes pePop { from { opacity: 0; transform: translateY(14px) scale(.6); } to { opacity: 1; transform: none; } }
 @keyframes peFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }

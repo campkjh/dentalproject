@@ -213,8 +213,8 @@ export default function CommunityComposer({ initialBoard = 'question', initialCa
           <span className={styles.cmpCount}>{content.length.toLocaleString()}/5,000</span>
         </div>
         {!post && mode === 'customer' && <button type="button" onClick={() => setSecret(v => !v)} aria-pressed={secret}
-          className={`mt-3 flex w-full items-center gap-2.5 rounded-[14px] px-3.5 py-3 text-left transition-colors ${secret ? 'bg-[#EFF5FE]' : 'bg-[#F2F4F6]'}`}>
-          <span key={String(secret)} aria-hidden className={`chk-dot flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${secret ? 'is-on bg-[#2F6FE4]' : 'is-off border-2 border-[#D1D6DB] bg-white'}`}>
+          className={`mt-3 flex w-full items-center gap-2.5 rounded-[14px] px-3.5 py-3 text-left transition-colors ${secret ? 'bg-primary-light' : 'bg-[#F2F4F6]'}`}>
+          <span key={String(secret)} aria-hidden className={`chk-dot flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${secret ? 'is-on bg-primary' : 'is-off border-2 border-[#D1D6DB] bg-white'}`}>
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={secret ? '#fff' : '#D1D6DB'} strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
           </span>
           <span className="min-w-0 flex-1">
@@ -223,7 +223,7 @@ export default function CommunityComposer({ initialBoard = 'question', initialCa
           </span>
         </button>}
         {!post && mode !== 'customer' && <p className="mt-3 flex items-center gap-1.5 text-[13.5px] text-[#8B95A1]">
-          <span className="inline-flex h-5 items-center rounded-[5px] bg-[#EFF5FE] px-1.5 text-[11.5px] font-bold text-[#2F6FE4]">AI</span>
+          <span className="inline-flex h-5 items-center rounded-[5px] bg-primary-light px-1.5 text-[11.5px] font-bold text-primary">AI</span>
           태그는 글을 읽고 자동으로 붙여요
         </p>}
         {post && mode !== 'customer' && <><p className={styles.cmpLabel}>태그 · 최대 5개</p>

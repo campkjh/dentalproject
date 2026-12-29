@@ -10,7 +10,7 @@ export default function ProductReviewCarousel({ reviews, count, loggedIn, loadin
   if (!count && !reviews.length) return null;
   return <section aria-label="상품 후기 미리보기" className="bg-white py-6">
     <div className="mb-4 flex items-center justify-between gap-3 px-5">
-      <h2 className="text-[19px] font-bold tracking-[-.4px] text-[#191F28]">시술 후기 <span className="text-[#2F6FE4]">{count.toLocaleString()}</span></h2>
+      <h2 className="text-[19px] font-bold tracking-[-.4px] text-[#191F28]">시술 후기 <span className="text-primary">{count.toLocaleString()}</span></h2>
       <button type="button" onClick={onSeeAll} className="inline-flex min-h-10 items-center gap-1 text-[14px] font-medium text-[#8B95A1]">전체보기<ChevronRight size={17} /></button>
     </div>
     {!loggedIn ? <button type="button" onClick={() => window.dispatchEvent(new Event('dental:login'))} className="mx-5 flex min-h-24 w-[calc(100%_-_40px)] items-center justify-center rounded-[20px] bg-[#F2F4F6] px-5 text-[15px] font-semibold text-[#4E5968]">로그인하고 시술 후기 보기<ChevronRight size={19} className="ml-2 shrink-0" /></button>

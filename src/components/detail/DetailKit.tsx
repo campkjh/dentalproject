@@ -9,7 +9,7 @@ import { useRouter } from 'next/navigation';
 import Avatar from '@/components/common/Avatar';
 import { reviewerHref } from '@/lib/reviewer';
 
-export const BRAND = '#3180F7';
+export const BRAND = '#8037FF';
 
 export function useReveal(threshold = 0.15) {
   const ref = useRef<HTMLDivElement>(null);

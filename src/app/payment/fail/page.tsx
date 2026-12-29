@@ -118,7 +118,7 @@ function PaymentFailPage() {
           <button
             type="button"
             onClick={() => router.push('/')}
-            className="flex h-14 min-w-0 flex-1 items-center justify-center rounded-[18px] bg-[#4A82EE] text-[17px] font-bold text-white transition-all active:scale-[0.98]"
+            className="flex h-14 min-w-0 flex-1 items-center justify-center rounded-[18px] bg-primary text-[17px] font-bold text-white transition-all active:scale-[0.98]"
           >
             홈으로
           </button>

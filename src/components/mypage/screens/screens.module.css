@@ -58,8 +58,8 @@
   cursor: pointer;
   transition: background-color 0.2s ease-out, box-shadow 0.2s ease-out, opacity 0.2s;
 }
-.switch[aria-checked='true'] { background: #3180F7; box-shadow: inset 0 0 0 1px rgba(49, 128, 247, 0.18); }
-.switch:focus-visible { outline: none; box-shadow: 0 0 0 4px rgba(49, 128, 247, 0.15); }
+.switch[aria-checked='true'] { background: var(--primary); box-shadow: inset 0 0 0 1px rgba(128,55,255, 0.18); }
+.switch:focus-visible { outline: none; box-shadow: 0 0 0 4px rgba(128,55,255, 0.15); }
 .switch:disabled { opacity: 0.45; cursor: default; }
 .knob {
   display: block;

@@ -20,7 +20,7 @@ import {
 
 
 // 약관 상세 — 읽기 좋은 본문 타이포(프리티풀 마이 결).
-//  · 글자 #191F28 · 본문 #4E5968 16/1.75 · 보조 #8B95A1 · 테두리 #E5E8EB · 옅은 바탕 #F7F8FA · 강조 파랑 #3180F7.
+//  · 글자 #191F28 · 본문 #4E5968 16/1.75 · 보조 #8B95A1 · 테두리 #E5E8EB · 옅은 바탕 #F7F8FA · 강조 파랑 #8037FF.
 //  · 머리는 공통 TopBar(큰 제목 + 회색 부제 = 마지막 업데이트). 본문 조각은 아래 공용 부품으로만 그린다.
 
 /* -----------------------------------------------
@@ -30,7 +30,7 @@ import {
 type InfoBoxVariant = 'info' | 'warning' | 'tip' | 'success';
 
 const INFO_TONE: Record<InfoBoxVariant, { bg: string; fg: string }> = {
-  info: { bg: '#F2F7FF', fg: '#3180F7' },
+  info: { bg: '#F4EFFF', fg: '#8037FF' },
   warning: { bg: '#FFF4F4', fg: '#F04452' },
   tip: { bg: '#FFF8E6', fg: '#E59A00' },
   success: { bg: '#EFFAF4', fg: '#16A36A' },
@@ -102,7 +102,7 @@ function AccordionSection({ title, children, defaultOpen = false }: { title: str
         className="flex min-h-[56px] w-full items-center justify-between gap-3 rounded-[16px] px-[18px] py-3.5 text-left transition-colors active:bg-[#F8F9FA] pc:hover:bg-[#FAFBFC]"
       >
         <span className="text-[16px] font-semibold text-[#191F28]">{title}</span>
-        <ChevronDown size={18} className="shrink-0 transition-transform duration-300" style={{ color: open ? '#3180F7' : '#B0B8C1', transform: open ? 'rotate(180deg)' : undefined }} />
+        <ChevronDown size={18} className="shrink-0 transition-transform duration-300" style={{ color: open ? '#8037FF' : '#B0B8C1', transform: open ? 'rotate(180deg)' : undefined }} />
       </button>
       <div className="grid transition-all duration-500" style={{ gridTemplateRows: open ? '1fr' : '0fr', opacity: open ? 1 : 0, transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)' }}>
         <div className="min-h-0 overflow-hidden">
@@ -119,7 +119,7 @@ function StepDiagram({ steps }: { steps: string[] }) {
       {steps.map((step, i) => (
         <div key={i} className="flex items-stretch gap-3.5">
           <div className="flex flex-col items-center">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E8F1FE] text-[14px] font-bold text-[#3180F7]">{i + 1}</div>
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-light text-[14px] font-bold text-primary">{i + 1}</div>
             {i < steps.length - 1 && <div className="my-1 w-px flex-1 bg-[#E5E8EB]" />}
           </div>
           <p className="break-keep pb-5 pt-[5px] text-[15px] leading-[1.6] text-[#333D4B]">{step}</p>
@@ -1190,7 +1190,7 @@ export default function TermsDetailPage() {
         title={title}
         sub={
           <span className="inline-flex items-center gap-2">
-            <span className="rounded-[8px] bg-[#E8F1FE] px-2 py-[3px] text-[12px] font-semibold text-[#3180F7]">최신</span>
+            <span className="rounded-[8px] bg-primary-light px-2 py-[3px] text-[12px] font-semibold text-primary">최신</span>
             마지막 업데이트 {updatedLabel}
           </span>
         }

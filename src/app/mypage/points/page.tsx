@@ -26,14 +26,14 @@ function PointRow({ item }: { item: PointHistory }) {
   const value = Math.abs(item.amount).toLocaleString();
   return (
     <div className="flex items-center gap-3.5 px-[18px] py-3.5">
-      <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] ${earn ? 'bg-[#E8F3FF]' : 'bg-[#F2F4F6]'}`}>
+      <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] ${earn ? 'bg-primary-light' : 'bg-[#F2F4F6]'}`}>
         <TossIcon name={earn ? 'coin' : 'pay-card'} />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
         <span className="truncate text-[16px] font-semibold tracking-[-0.3px] text-[#333D4B]">{item.description || (earn ? '포인트 적립' : '포인트 사용')}</span>
         <span className="truncate text-[13px] text-[#8B95A1]">{item.date}{item.date ? ' · ' : ''}{earn ? '적립' : '사용'}</span>
       </span>
-      <span className={`shrink-0 text-[16px] font-bold tabular-nums tracking-[-0.3px] ${earn ? 'text-[#3182F6]' : 'text-[#191F28]'}`}>
+      <span className={`shrink-0 text-[16px] font-bold tabular-nums tracking-[-0.3px] ${earn ? 'text-primary' : 'text-[#191F28]'}`}>
         {earn ? '+' : '−'}{value}P
       </span>
     </div>
@@ -92,7 +92,7 @@ export default function PointsPage() {
 
       <QdBody key={filter} className="space-y-6 px-5 pc:px-0">
         {/* 큰 잔액 카드 */}
-        <section className="overflow-hidden rounded-[24px] bg-[#F2F7FF]">
+        <section className="overflow-hidden rounded-[24px] bg-primary-light">
           <div className="flex items-center justify-between gap-3 px-6 pb-5 pt-6">
             <div className="min-w-0">
               <p className="text-[15px] font-semibold text-[#4E5968]">보유 포인트</p>
@@ -107,7 +107,7 @@ export default function PointsPage() {
           <div className="grid grid-cols-2 border-t border-white/80 bg-white/50">
             <div className="px-6 py-3.5">
               <p className="text-[13px] text-[#6B7684]">총 적립</p>
-              <p className="mt-0.5 text-[16px] font-bold tabular-nums text-[#3182F6]">+{totals.earn.toLocaleString()}P</p>
+              <p className="mt-0.5 text-[16px] font-bold tabular-nums text-primary">+{totals.earn.toLocaleString()}P</p>
             </div>
             <div className="border-l border-white/80 px-6 py-3.5">
               <p className="text-[13px] text-[#6B7684]">총 사용</p>

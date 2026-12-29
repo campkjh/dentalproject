@@ -41,13 +41,13 @@ export function BubbleClockIcon() {
       <defs>
         <linearGradient id="tbClock" x1="4" y1="3" x2="24" y2="25" gradientUnits="userSpaceOnUse">
           <stop stopColor="#6AA8FF" />
-          <stop offset="1" stopColor="#2F6FE8" />
+          <stop offset="1" stopColor="#8037FF" />
         </linearGradient>
       </defs>
       <circle cx="14" cy="14" r="11.5" fill="url(#tbClock)" />
       <circle cx="14" cy="14" r="8.6" fill="#fff" fillOpacity=".96" />
-      <path d="M14 9.2V14l3.2 2.1" stroke="#2F6FE8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="14" cy="14" r="1.3" fill="#2F6FE8" />
+      <path d="M14 9.2V14l3.2 2.1" stroke="#8037FF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="14" cy="14" r="1.3" fill="#8037FF" />
     </svg>
   );
 }

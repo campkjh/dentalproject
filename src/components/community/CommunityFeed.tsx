@@ -453,6 +453,6 @@ const WeeklyCards = memo(function WeeklyCards({ posts, onOpen }: { posts: Post[]
 function FilterChips({ items, value, onChange }: { items: readonly (readonly [string, string])[]; value: string; onChange: (value: string) => void }) {
   return <div className="no-scrollbar mt-2.5 flex gap-1.5 overflow-x-auto pb-1" role="tablist">
     {items.map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={value === key} onClick={() => { if (key !== value) haptic('selection'); onChange(key); }}
-      className={`h-9 shrink-0 rounded-[8px] px-3 text-[14.5px] font-semibold tracking-[-0.2px] transition-colors active:scale-[0.97] ${value === key ? 'bg-[#EFF5FE] text-[#2F6FE4]' : 'bg-[#F2F4F6] text-[#4E5968]'}`}>{label}</button>)}
+      className={`h-9 shrink-0 rounded-[8px] px-3 text-[14.5px] font-semibold tracking-[-0.2px] transition-colors active:scale-[0.97] ${value === key ? 'bg-primary-light text-primary' : 'bg-[#F2F4F6] text-[#4E5968]'}`}>{label}</button>)}
   </div>;
 }

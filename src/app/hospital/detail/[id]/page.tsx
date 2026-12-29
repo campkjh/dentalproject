@@ -336,7 +336,7 @@ export default function HospitalDetailPage() {
           <>
             <div className="h-2.5 bg-[#F2F4F6]" />
             <div className="bg-white px-4 py-7">
-              <h2 className="mb-5 px-1 text-[22px] font-bold leading-tight text-[#191F28]">상품 <span className="text-[#3180F7]">{hospitalProducts.length}</span></h2>
+              <h2 className="mb-5 px-1 text-[22px] font-bold leading-tight text-[#191F28]">상품 <span className="text-primary">{hospitalProducts.length}</span></h2>
               <div className="-mx-1.5 flex snap-x gap-2.5 overflow-x-auto scroll-px-2.5 px-2.5 hide-scrollbar">
                 {hospitalProducts.map((p, i) => (
                   <div key={p.id} className="w-[calc((min(100vw,640px)-30px)/2)] shrink-0 snap-start">
@@ -351,7 +351,7 @@ export default function HospitalDetailPage() {
         {/* ─── 의료진 — 테두리 둥근 칸 안 줄 ─── */}
         <div className="h-2.5 bg-[#F2F4F6]" />
         <div ref={sectionRefs.doctors} className="bg-white px-5 py-7">
-          <h2 className="text-[22px] font-bold leading-tight text-[#191F28]">의료진 {hospital.doctors.length > 0 && <span className="text-[#3180F7]">{hospital.doctors.length}</span>}</h2>
+          <h2 className="text-[22px] font-bold leading-tight text-[#191F28]">의료진 {hospital.doctors.length > 0 && <span className="text-primary">{hospital.doctors.length}</span>}</h2>
           <Reveal>
             {hospital.doctors.length > 0 ? (
               <div className="mt-5 divide-y divide-[#F2F4F6] rounded-[16px] border border-[#E5E8EB] px-4">

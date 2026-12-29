@@ -44,7 +44,7 @@ const statusLabel: Record<Status, string> = {
 /** 유리 배지 색 점 — 대기=주황 · 결제=파랑 · 이용완료=초록 · 취소=빨강 */
 const statusDot: Record<Status, string> = {
   pending: '#FFB331',
-  confirmed: '#3182F6',
+  confirmed: '#8037FF',
   completed: '#12B76A',
   cancelled: '#F04452',
 };

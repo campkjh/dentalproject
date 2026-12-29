@@ -1,4 +1,4 @@
-/* 포켓(장바구니) — 프리티풀 토스 결(#191F28 글자 · #3180F7 파랑 · #F2F4F6 회색).
+/* 포켓(장바구니) — 프리티풀 토스 결(#191F28 글자 · var(--primary) 파랑 · #F2F4F6 회색).
    시트는 프리티풀 globals .ft-* 어법을 모듈로 옮긴 것(모바일 = 아래에서 올라오는 흰 시트 · ≥640 = 가운데 카드 · 버튼 56/r17/17). */
 
 /* 모바일 결제 영역은 항상 고정된 하단 탭(58 + 안전영역) 바로 위에 둔다. */
@@ -17,7 +17,7 @@
   border-radius: 999px; border: 1.5px solid #D1D6DB; background: #fff; color: transparent;
   transition: background-color .15s ease, border-color .15s ease, transform .1s ease;
 }
-.check[data-on="true"] { border-color: #3180F7; background: #3180F7; color: #fff; animation: checkPop .28s cubic-bezier(.22, 1, .36, 1); }
+.check[data-on="true"] { border-color: var(--primary); background: var(--primary); color: #fff; animation: checkPop .28s cubic-bezier(.22, 1, .36, 1); }
 @keyframes checkPop { 0% { transform: scale(.82); } 60% { transform: scale(1.08); } 100% { transform: scale(1); } }
 
 /* 줄 빠질 때 — 옆으로 밀리며 접힌다 */
@@ -34,8 +34,8 @@
 .btn { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; height: 54px; padding: 0 16px; border: 0; border-radius: 17px; font-size: 17px; font-weight: 600; letter-spacing: -0.2px; line-height: 1; cursor: pointer; font-family: inherit; transition: transform .1s ease, background-color .15s ease, opacity .15s ease; }
 .btn:active:not(:disabled) { transform: scale(.97); }
 .btn:disabled { opacity: .5; cursor: default; }
-.primary { background: #3180F7; color: #fff; }
-.primary:active:not(:disabled) { background: #2272EB; }
+.primary { background: var(--primary); color: #fff; }
+.primary:active:not(:disabled) { background: var(--primary); }
 .secondary { background: #F2F4F6; color: #4E5968; }
 .secondary:active:not(:disabled) { background: #E5E8EB; }
 @media (min-width: 640px) {

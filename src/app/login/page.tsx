@@ -364,7 +364,7 @@ function LoginInner() {
               {/* 병원 회원은 병원페이지 로그인으로 */}
               {isLogin && (
                 <Link href="/partner/login" className={`${styles.socialBtn} ${styles.partner}`}>
-                  <MonoIcon name="hospital" size={20} color="#2F6FE4" />
+                  <MonoIcon name="hospital" size={20} color="#8037FF" />
                   병원페이지로 로그인
                 </Link>
               )}

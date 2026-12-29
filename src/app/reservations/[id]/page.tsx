@@ -28,7 +28,7 @@ const statusLabel: Record<Status, string> = {
 /** 예약내역 목록과 같은 배지 색 — 확인중=회색 · 확정=파랑 · 완료=초록 · 취소=빨강 */
 function statusTone(status: Status) {
   if (status === 'completed') return 'bg-[#E6F7EE] text-[#03A94D]';
-  if (status === 'confirmed') return 'bg-[#E8F3FF] text-[#3180F7]';
+  if (status === 'confirmed') return 'bg-primary-light text-primary';
   if (status === 'cancelled') return 'bg-[#FFEEEF] text-[#F04452]';
   return 'bg-[#F2F4F6] text-[#6B7684]';
 }
@@ -145,7 +145,7 @@ export default function ReservationDetailPage() {
       <button
         type="button"
         onClick={() => router.push(`/mypage/reviews/write?productId=${r.productId ?? ''}&reservationId=${r.id}`)}
-        className="flex h-14 w-full items-center justify-center rounded-[18px] bg-[#4A82EE] text-[17px] font-bold text-white transition-all active:scale-[0.98]"
+        className="flex h-14 w-full items-center justify-center rounded-[18px] bg-primary text-[17px] font-bold text-white transition-all active:scale-[0.98]"
       >
         후기 쓰고 500P 받기
       </button>
@@ -177,8 +177,8 @@ export default function ReservationDetailPage() {
         </Link>
 
         {/* 금액 카드 — 상품 상세 가격 카드와 같은 연파랑 · 남색 */}
-        <div className="mt-4 rounded-[14px] bg-[#EFF5FE] px-5 pb-5 pt-4">
-          <span className="rounded-[6px] bg-[#2F6FE4] px-2 py-1 text-[13.5px] font-bold text-white">{appPay ? '앱결제' : '현장결제'}</span>
+        <div className="mt-4 rounded-[14px] bg-primary-light px-5 pb-5 pt-4">
+          <span className="rounded-[6px] bg-primary px-2 py-1 text-[13.5px] font-bold text-white">{appPay ? '앱결제' : '현장결제'}</span>
           <p className="mt-3 text-[15px] font-semibold text-[#1E3A78]">{appPay && paid ? '결제한 금액' : appPay ? '결제 금액' : '예약 금액'}</p>
           <p className="mt-0.5 text-[30px] font-bold tracking-[-0.8px] text-[#1E3A78]">{r.amount.toLocaleString()}원</p>
         </div>

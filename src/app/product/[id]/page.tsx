@@ -310,14 +310,14 @@ export default function ProductDetailPage() {
       <button
         type="button"
         onClick={() => router.push(`/booking?productId=${product.id}${selected.id !== 'base' ? '&optionId=' + encodeURIComponent(selected.id) : ''}`)}
-        className="ml-1 flex h-14 flex-1 items-center justify-center rounded-[18px] bg-[#EBF2FD] text-[17px] font-bold text-[#3A6FDB] transition-all active:scale-[0.98]"
+        className="ml-1 flex h-14 flex-1 items-center justify-center rounded-[18px] bg-primary-light text-[17px] font-bold text-primary transition-all active:scale-[0.98]"
       >
         상담받기
       </button>
       <button
         type="button"
         onClick={() => router.push(`/booking?productId=${product.id}&payment=app${selected.id !== 'base' ? '&optionId=' + encodeURIComponent(selected.id) : ''}`)}
-        className="flex h-14 flex-1 items-center justify-center rounded-[18px] bg-[#4A82EE] text-[17px] font-bold text-white transition-all active:scale-[0.98]"
+        className="flex h-14 flex-1 items-center justify-center rounded-[18px] bg-primary text-[17px] font-bold text-white transition-all active:scale-[0.98]"
       >
         앱결제하기
       </button>
@@ -403,9 +403,9 @@ export default function ProductDetailPage() {
                 <h1 className="mt-3 break-keep text-[20px] font-medium leading-[1.4] tracking-[-0.4px] text-[#191F28]">{product.title}</h1>
 
                 {/* 가격 카드 — 연한 파랑 바탕 · 파란 띠 · 남색 큰 값 */}
-                <div className="mt-4 rounded-[14px] bg-[#EFF5FE] px-5 pb-5 pt-4">
+                <div className="mt-4 rounded-[14px] bg-primary-light px-5 pb-5 pt-4">
                   <div className="flex items-center justify-between gap-3">
-                    <span className="rounded-[6px] bg-[#2F6FE4] px-2 py-1 text-[13.5px] font-bold text-white">
+                    <span className="rounded-[6px] bg-primary px-2 py-1 text-[13.5px] font-bold text-white">
                       {example ? '예시 상품' : selected.discount > 0 ? `${selected.discount}% 할인 적용중` : '앱결제 가능'}
                     </span>
                     <button type="button" onClick={() => scrollToSection('desc')} className="text-[15px] text-[#8B95A1] underline underline-offset-[3px]">
@@ -429,7 +429,7 @@ export default function ProductDetailPage() {
                     <div className="overflow-hidden">
                       <div className="mt-3 space-y-1.5 border-t border-[#DCE7FA] pt-3 text-[14px]">
                         <p className="flex justify-between text-[#4E5968]"><span>정가</span><span>{selected.original.toLocaleString()}원</span></p>
-                        {selected.original > selected.price && <p className="flex justify-between text-[#4E5968]"><span>할인</span><span className="text-[#2F6FE4]">-{(selected.original - selected.price).toLocaleString()}원</span></p>}
+                        {selected.original > selected.price && <p className="flex justify-between text-[#4E5968]"><span>할인</span><span className="text-primary">-{(selected.original - selected.price).toLocaleString()}원</span></p>}
                         <p className="flex justify-between font-bold text-[#191F28]"><span>결제 금액(VAT 포함)</span><span>{selected.price.toLocaleString()}원</span></p>
                       </div>
                     </div>
@@ -542,7 +542,7 @@ export default function ProductDetailPage() {
               <p className="mt-7 flex items-center gap-2 text-[16px]">
                 <span className="text-[#8B95A1]">옵션 비교</span>
                 <span className="h-3.5 w-px bg-[#E5E8EB]" />
-                <span className="font-bold text-[#3180F7]">{optionRows.length}개</span>
+                <span className="font-bold text-primary">{optionRows.length}개</span>
               </p>
               <div className="-mx-1 mt-2 space-y-1">
                 {optionRows.map(o => {
@@ -552,13 +552,13 @@ export default function ProductDetailPage() {
                       key={o.id}
                       type="button"
                       onClick={() => { if (!on) haptic('selection'); setOptionId(o.id); }}
-                      className={`flex w-full items-center gap-3.5 rounded-[16px] px-4 py-4 text-left transition-colors ${on ? 'bg-[#EFF5FE]' : 'bg-white active:bg-[#F9FAFB]'}`}
+                      className={`flex w-full items-center gap-3.5 rounded-[16px] px-4 py-4 text-left transition-colors ${on ? 'bg-primary-light' : 'bg-white active:bg-[#F9FAFB]'}`}
                     >
-                      <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-colors ${on ? 'bg-[#2F6FE4]' : 'border-2 border-[#E5E8EB]'}`}>
+                      <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-colors ${on ? 'bg-primary' : 'border-2 border-[#E5E8EB]'}`}>
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={on ? '#fff' : '#D1D6DB'} strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className={`block break-keep text-[16px] leading-[1.4] ${on ? 'font-bold text-[#3180F7]' : 'text-[#333D4B]'}`}>{o.name}</span>
+                        <span className={`block break-keep text-[16px] leading-[1.4] ${on ? 'font-bold text-primary' : 'text-[#333D4B]'}`}>{o.name}</span>
                         <span className="mt-1.5 flex flex-wrap items-baseline gap-x-1.5">
                           {o.discount > 0 && <span className="text-[15px] font-bold text-[#1E3A78]">{o.discount}%</span>}
                           <span className="text-[18px] font-bold tracking-[-0.4px] text-[#191F28]">{o.price.toLocaleString()}원</span>
@@ -566,7 +566,7 @@ export default function ProductDetailPage() {
                         </span>
                       </span>
                       {o.id === cheapestId && optionRows.length > 1 && (
-                        <span className="shrink-0 self-start rounded-[6px] bg-[#DCE9FD] px-2 py-1 text-[12px] font-semibold text-[#2F6FE4]">최저가</span>
+                        <span className="shrink-0 self-start rounded-[6px] bg-primary-pressed px-2 py-1 text-[12px] font-semibold text-primary">최저가</span>
                       )}
                     </button>
                   );
@@ -618,7 +618,7 @@ export default function ProductDetailPage() {
           <div className="h-2.5 bg-[#F2F4F6]" />
           {/* ─── 시술 후기 — 로그인해야 자세한 후기를 보여 준다(사장 견본). 로그인 전·후기 없음 = 프리티풀 비즈 '카드 3장' 예시 장면 ─── */}
           <div ref={sectionRefs.reviews} className="bg-white px-5 py-6">
-            <h2 className="mb-5 flex items-center gap-2 text-[20px] font-bold leading-tight tracking-[-0.4px] text-[#191F28]">시술 후기 <span className="tabular-nums text-[#2F6FE4]">{reviewCount.toLocaleString()}개</span></h2>
+            <h2 className="mb-5 flex items-center gap-2 text-[20px] font-bold leading-tight tracking-[-0.4px] text-[#191F28]">시술 후기 <span className="tabular-nums text-primary">{reviewCount.toLocaleString()}개</span></h2>
             <ReviewSummaryCard summary={reviewSummary.value} loading={reviewSummary.loading} className="mb-5" />
             {reviewRows.length === 0 ? (
               <p className="py-5 text-sm text-slate-500">아직 등록된 후기가 없어요.</p>
@@ -711,7 +711,7 @@ export default function ProductDetailPage() {
 
                 {hospital.doctors.length > 0 && (
                   <Reveal>
-                    <h3 className="mt-8 text-[17px] font-bold text-[#191F28]">의료진 <span className="text-[#3180F7]">{hospital.doctors.length}</span></h3>
+                    <h3 className="mt-8 text-[17px] font-bold text-[#191F28]">의료진 <span className="text-primary">{hospital.doctors.length}</span></h3>
                     <div className="mt-1">
                       {hospital.doctors.map(d => (
                         <Link key={d.id} href={`/doctor/${d.id}`} className="-mx-2 flex items-center gap-3 rounded-[16px] px-2 py-3 transition-colors active:bg-[#F9FAFB]">

@@ -1,13 +1,13 @@
 /* ─────────────────────────────────────────────────────────────
- * 예약·결제 흐름 공통 — 프리티풀 퀵매칭(.qm-*)·모달(.ft-*) 어법을 마이닥 톤(파랑 #3180F7)으로 옮긴 것.
+ * 예약·결제 흐름 공통 — 프리티풀 퀵매칭(.qm-*)·모달(.ft-*) 어법을 마이닥 톤(파랑 var(--primary))으로 옮긴 것.
  * 한 화면 한 질문 · 큰 제목 · 진행 막대 · 선택 카드 · 아래 큰 버튼(56 · r17 · 17px) · 단계 등장 애니메이션.
  * 글자 굵기 최대 700.
  * ──────────────────────────────────────────────────────────── */
 .root, .sheet {
-  --blue: #3180F7;
-  --blue-press: #2270E6;
-  --blue-bg: #EDF4FF;
-  --blue-soft: #E8F3FF;
+  --blue: var(--primary);
+  --blue-press: var(--primary-dark);
+  --blue-bg: var(--primary-light);
+  --blue-soft: var(--primary-light);
   --red: #F04452;
   --t-strong: #191F28;
   --t: #333D4B;
@@ -121,8 +121,8 @@
 .grab { width: 40px; height: 4px; margin: 0 auto 22px; border-radius: 999px; background: #D1D6DB; }
 .sheetTitle { margin: 0; font-size: 22px; font-weight: 700; line-height: 1.42; letter-spacing: -.4px; color: #191F28; }
 .sheetActions { display: flex; gap: 8px; margin-top: 24px; }
-.sheetBtn { flex: 1; display: flex; align-items: center; justify-content: center; height: 56px; padding: 0 16px; border: 0; border-radius: 17px; font-size: 17px; font-weight: 600; letter-spacing: -.2px; cursor: pointer; font-family: inherit; background: #3180F7; color: #fff; transition: transform .1s ease, background-color .15s ease, opacity .15s ease; }
-.sheetBtn:active:not(:disabled) { transform: scale(.97); background: #2270E6; }
+.sheetBtn { flex: 1; display: flex; align-items: center; justify-content: center; height: 56px; padding: 0 16px; border: 0; border-radius: 17px; font-size: 17px; font-weight: 600; letter-spacing: -.2px; cursor: pointer; font-family: inherit; background: var(--primary); color: #fff; transition: transform .1s ease, background-color .15s ease, opacity .15s ease; }
+.sheetBtn:active:not(:disabled) { transform: scale(.97); background: var(--primary-dark); }
 .sheetBtn:disabled { opacity: .5; cursor: default; }
 .scrim.out { animation: scrimOut .24s ease forwards; }
 .scrim.out .sheet { animation: sheetDown .24s cubic-bezier(.4, 0, 1, 1) forwards; }
@@ -148,15 +148,15 @@
 .calNav button:disabled { color: #D1D6DB; cursor: default; }
 .calWeek { display: grid; grid-template-columns: repeat(7, 1fr); margin-top: 14px; text-align: center; font-size: 13px; font-weight: 500; color: #8B95A1; }
 .calWeek .sun { color: #F04452; }
-.calWeek .sat { color: #3180F7; }
+.calWeek .sat { color: var(--primary); }
 .calGrid { margin-top: 4px; }
 .calRow { display: grid; grid-template-columns: repeat(7, 1fr); height: 46px; align-items: center; justify-items: center; animation: rise .44s cubic-bezier(.22, .61, .36, 1) both; }
 .calDay { position: relative; width: 44px; height: 42px; padding: 0; border: 0; border-radius: 14px; background: transparent; font-family: inherit; font-size: 19px; font-weight: 500; color: #333D4B; letter-spacing: -.2px; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color .2s, color .2s, transform .12s; }
 .calDay:active:not(:disabled) { transform: scale(.93); }
 .calDay:disabled { color: #D1D6DB; cursor: default; }
-.calDay.on { background: #E8F3FF; color: #3180F7; font-weight: 700; }
+.calDay.on { background: var(--primary-light); color: var(--primary); font-weight: 700; }
 /* 오늘 — 숫자 아래 작은 점 */
-.calDay.today::after { content: ''; position: absolute; left: 50%; bottom: 4px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: #3180F7; }
+.calDay.today::after { content: ''; position: absolute; left: 50%; bottom: 4px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--primary); }
 .calDay.today:disabled::after { background: #D1D6DB; }
 .tlabel { margin: 16px 0 0; font-size: 18px; font-weight: 600; color: #4E5968; letter-spacing: -.3px; }
 .tlabel strong { color: #191F28; font-weight: 700; }
@@ -167,7 +167,7 @@
 .tchip { flex: 0 0 calc((100% - 40px) / 6); min-width: 0; height: 40px; padding: 0; border: 0; border-radius: 12px; background: #F2F4F6; font-family: inherit; font-size: 16px; font-weight: 600; color: #6B7684; letter-spacing: -.2px; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color .2s, color .2s, transform .12s; }
 .tchip:active:not(:disabled) { transform: scale(.95); }
 .tchip:disabled { background: #F9FAFB; color: #D1D6DB; cursor: default; }
-.tchip.on { background: #E8F3FF; color: #3180F7; font-weight: 700; }
+.tchip.on { background: var(--primary-light); color: var(--primary); font-weight: 700; }
 .tempty { margin: 12px 0 0; height: 40px; display: flex; align-items: center; font-size: 15px; color: #8B95A1; }
 @media (min-width: 640px) {
   .tchips { margin: 12px -28px 0; padding: 0 28px; }

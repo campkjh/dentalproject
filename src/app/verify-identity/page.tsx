@@ -252,8 +252,8 @@ function VerifyIdentityPage() {
   return (
     <div className="mx-auto flex min-h-screen max-w-[500px] flex-col bg-white px-6 pb-[calc(24px+env(safe-area-inset-bottom))] pt-[calc(56px+env(safe-area-inset-top))]">
       <div className="flex-1">
-        <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#EAF2FE]">
-          <ShieldCheck size={30} className="text-[#3182F6]" />
+        <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-light">
+          <ShieldCheck size={30} className="text-primary" />
         </div>
 
         {phase === 'done' ? (
@@ -291,12 +291,12 @@ function VerifyIdentityPage() {
         <button
           type="button"
           onClick={() => router.replace(doneNext)}
-          className="h-14 w-full rounded-2xl bg-[#3182F6] text-[17px] font-bold text-white"
+          className="h-14 w-full rounded-2xl bg-primary text-[17px] font-bold text-white"
         >
           계속하기
         </button>
       ) : phase === 'signed_out' ? (
-        <button type="button" onClick={relogin} className="h-14 w-full rounded-2xl bg-[#3182F6] text-[17px] font-bold text-white">
+        <button type="button" onClick={relogin} className="h-14 w-full rounded-2xl bg-primary text-[17px] font-bold text-white">
           로그인하기
         </button>
       ) : phase === 'under_age' ? (
@@ -316,7 +316,7 @@ function VerifyIdentityPage() {
             type="button"
             onClick={start}
             disabled={phase === 'opening' || phase === 'checking'}
-            className="h-14 w-full rounded-2xl bg-[#3182F6] text-[17px] font-bold text-white disabled:opacity-60"
+            className="h-14 w-full rounded-2xl bg-primary text-[17px] font-bold text-white disabled:opacity-60"
           >
             {phase === 'checking' ? '인증 결과 확인 중…' : phase === 'opening' ? '본인인증 여는 중…' : '휴대폰 본인인증'}
           </button>

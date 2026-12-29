@@ -51,7 +51,7 @@ const statusIcon: Record<Status, string> = {
 // 웨딩숲 배지 색(프리티풀 매칭 getStatusTone)과 같은 값 — 확인중=회색 · 확정=파랑 · 완료=초록 · 취소=빨강
 function statusTone(status: Status) {
   if (status === 'completed') return 'bg-[#E6F7EE] text-[#03A94D]';
-  if (status === 'confirmed') return 'bg-[#E8F3FF] text-[#3180F7]';
+  if (status === 'confirmed') return 'bg-primary-light text-primary';
   if (status === 'cancelled') return 'bg-[#FFEEEF] text-[#F04452]';
   return 'bg-[#F2F4F6] text-[#6B7684]';
 }
@@ -153,7 +153,7 @@ function ReservationCard({ r, onCancel, onReview }: { r: Reservation; onCancel: 
             <button
               type="button"
               onClick={() => onReview(r)}
-              className="flex h-12 flex-1 items-center justify-center rounded-[14px] bg-[#EFF5FE] text-[15px] font-bold tracking-[-0.2px] text-[#2F6FE4] transition-all active:scale-[0.98] active:bg-[#E2ECFD]"
+              className="flex h-12 flex-1 items-center justify-center rounded-[14px] bg-primary-light text-[15px] font-bold tracking-[-0.2px] text-primary transition-all active:scale-[0.98] active:bg-primary-pressed"
             >
               리뷰 쓰고 500P
             </button>
@@ -308,7 +308,7 @@ export default function ReservationsPage() {
                 {/* 프리티풀 시안('팔로우' 버튼) — 연파랑 면 · 파랑 굵은 글자 · 모서리 높이의 1/4 */}
                 <Link
                   href="/"
-                  className={`mt-5 inline-flex h-[46px] items-center rounded-[12px] bg-[#E8F3FF] px-5 text-[16px] font-bold tracking-[-0.3px] text-[#3180F7] transition active:scale-[0.97] active:bg-[#DCEBFF] ${enterWindow ? styles.enterSub : ''}`}
+                  className={`mt-5 inline-flex h-[46px] items-center rounded-[12px] bg-primary-light px-5 text-[16px] font-bold tracking-[-0.3px] text-primary transition active:scale-[0.97] active:bg-primary-pressed ${enterWindow ? styles.enterSub : ''}`}
                   style={{ animationDelay: '.38s' }}
                 >
                   시술 둘러보기
@@ -329,10 +329,10 @@ export default function ReservationsPage() {
                           onClick={() => pickFilter(on ? 'all' : s)}
                           className="flex flex-col items-center gap-0.5 transition-transform active:scale-95"
                         >
-                          <span className={`text-[20px] font-bold tabular-nums tracking-[-0.4px] transition-colors ${on ? 'text-[#2F6FE4]' : counts[s] ? 'text-[#191F28]' : 'text-[#B0B8C1]'}`}>
+                          <span className={`text-[20px] font-bold tabular-nums tracking-[-0.4px] transition-colors ${on ? 'text-primary' : counts[s] ? 'text-[#191F28]' : 'text-[#B0B8C1]'}`}>
                             {counts[s]}
                           </span>
-                          <span className={`text-[13px] font-semibold tracking-[-0.2px] transition-colors ${on ? 'text-[#2F6FE4]' : 'text-[#8B95A1]'}`}>{statusLabel[s]}</span>
+                          <span className={`text-[13px] font-semibold tracking-[-0.2px] transition-colors ${on ? 'text-primary' : 'text-[#8B95A1]'}`}>{statusLabel[s]}</span>
                         </button>
                       );
                     })}
@@ -352,7 +352,7 @@ export default function ReservationsPage() {
                     <button
                       type="button"
                       onClick={() => pickFilter('all')}
-                      className="mt-1.5 text-[15px] tracking-[-0.2px] text-[#3180F7] active:opacity-70"
+                      className="mt-1.5 text-[15px] tracking-[-0.2px] text-primary active:opacity-70"
                     >
                       전체 예약 보기
                     </button>
@@ -395,7 +395,7 @@ export default function ReservationsPage() {
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={statusIcon[s]} alt="" className="h-[22px] w-[22px]" />
                         <span className={`flex-1 text-left ${filter === s ? 'font-semibold text-[#191F28]' : 'text-[#333D4B]'}`}>{statusLabel[s]}</span>
-                        <span className={`font-semibold tabular-nums ${filter === s ? 'text-[#2F6FE4]' : 'text-[#8B95A1]'}`}>{counts[s]}</span>
+                        <span className={`font-semibold tabular-nums ${filter === s ? 'text-primary' : 'text-[#8B95A1]'}`}>{counts[s]}</span>
                       </button>
                     </li>
                   ))}
@@ -409,7 +409,7 @@ export default function ReservationsPage() {
                 </p>
                 <Link
                   href="/search"
-                  className="mt-4 flex h-12 w-full items-center justify-center rounded-[14px] bg-[#4A82EE] text-[15px] font-bold text-white transition-all hover:bg-[#3F76E2] active:scale-[0.98]"
+                  className="mt-4 flex h-12 w-full items-center justify-center rounded-[14px] bg-primary text-[15px] font-bold text-white transition-all hover:bg-primary active:scale-[0.98]"
                 >
                   시술 더 찾아보기
                 </Link>

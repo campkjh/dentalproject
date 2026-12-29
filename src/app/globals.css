@@ -3,6 +3,8 @@
 :root {
   --primary: #8037FF;
   --primary-light: #F4EFFF;
+  --primary-pressed: #E9DFFF;
+  --primary-dark: #6321D5;
   --background: #ffffff;
   --foreground: #171717;
   --gray-50: #f9fafb;
@@ -20,6 +22,8 @@
 @theme inline {
   --color-primary: var(--primary);
   --color-primary-light: var(--primary-light);
+  --color-primary-pressed: var(--primary-pressed);
+  --color-primary-dark: var(--primary-dark);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   /* Consumer app is a fixed 500px mobile column on every screen.
@@ -544,7 +548,7 @@ tbody tr.admin-row-hover:hover { background: #F9FAFB; }
   content: '';
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at var(--ripple-x, 50%) var(--ripple-y, 50%), rgba(49,130,246,0.15) 0%, transparent 60%);
+  background: radial-gradient(circle at var(--ripple-x, 50%) var(--ripple-y, 50%), rgba(128,55,255,0.15) 0%, transparent 60%);
   opacity: 0;
   transition: opacity 0.4s ease;
 }
@@ -7549,13 +7553,13 @@ body.partner-profile-editing .partner-bottom-nav {
 .qd-body > :nth-child(9) { animation-delay: .86s; }
 .qd-body > :nth-child(n+10) { animation-delay: .93s; }
 .qd-card { border: 1.5px solid #E5E8EB; border-radius: 16px; background: #fff; }
-.qd-cta { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 56px; border: 0; border-radius: 16px; background: #3182F6; color: #fff; font-size: 17px; font-weight: 600; cursor: pointer; transition: transform .05s, background-color .15s; font-family: inherit; }
-.qd-cta:active:not(:disabled) { transform: scale(.99); background: #2272EB; }
+.qd-cta { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 56px; border: 0; border-radius: 16px; background: var(--primary); color: #fff; font-size: 17px; font-weight: 600; cursor: pointer; transition: transform .05s, background-color .15s; font-family: inherit; }
+.qd-cta:active:not(:disabled) { transform: scale(.99); background: var(--primary-dark); }
 .qd-cta:disabled { background: #F2F4F6; color: #B0B8C1; cursor: default; }
 .qd-cta.ghost { background: #F2F4F6; color: #4E5968; }
 .qd-cta.ghost:active:not(:disabled) { background: #E5E8EB; }
 .qd-input { width: 100%; height: 60px; padding: 0 18px; border: 1.5px solid #E5E8EB; border-radius: 16px; background: #fff; font-size: 16px; color: #191F28; outline: none; transition: border-color .15s; font-family: inherit; }
-.qd-input:focus { border-color: #3182F6; }
+.qd-input:focus { border-color: var(--primary); }
 .qd-input::placeholder { color: #B0B8C1; }
 textarea.qd-input { height: auto; min-height: 140px; padding: 16px 18px; line-height: 1.55; resize: none; }
 @keyframes qdSlideIn { from { opacity: 0; transform: translateX(22px); } to { opacity: 1; transform: translateX(0); } }

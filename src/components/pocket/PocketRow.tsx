@@ -24,7 +24,7 @@ export type PocketRowSwipe = {
 /** 동그란 체크 — 거르기 시트와 같은 결(globals .chk-dot): 켜면 톡 튀며 체크가 그려지고, 끄면 살짝 움츠렸다 돌아온다 */
 export function CheckCircle({ on }: { on: boolean }) {
   return (
-    <span key={String(on)} aria-hidden="true" className={`chk-dot flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${on ? 'is-on bg-[#2F6FE4]' : 'is-off border-2 border-[#E5E8EB] bg-white'}`}>
+    <span key={String(on)} aria-hidden="true" className={`chk-dot flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${on ? 'is-on bg-primary' : 'is-off border-2 border-[#E5E8EB] bg-white'}`}>
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={on ? '#fff' : '#D1D6DB'} strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
     </span>
   );
@@ -110,7 +110,7 @@ export default function PocketRow({
           onClick={onTogglePocket}
           aria-label={inPocket ? `${product.title} 포켓에서 빼기` : `${product.title} 포켓에 담기`}
           aria-pressed={inPocket}
-          className={`absolute right-0 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-[12px] transition active:scale-90 ${inPocket ? 'bg-[#EFF5FE] text-[#2F6FE4]' : 'bg-[#F2F4F6] text-[#6B7684]'}`}
+          className={`absolute right-0 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-[12px] transition active:scale-90 ${inPocket ? 'bg-primary-light text-primary' : 'bg-[#F2F4F6] text-[#6B7684]'}`}
         >
           <PocketIcon size={20} filled={inPocket} />
         </button>

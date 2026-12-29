@@ -256,7 +256,7 @@ export default function NotificationsView({
           <span className="flex shrink-0 flex-col items-end gap-2 pt-[3px]">
             <span className="text-[13px] leading-none text-[#B0B8C1]">{dayLabel(n.date)}</span>
             {count > 1 && (
-              <span className="rounded-[6px] bg-[#E8F3FF] px-1.5 py-[2px] text-[14px] font-semibold leading-[1.3] text-[#3182F6]">{count}건</span>
+              <span className="rounded-[6px] bg-primary-light px-1.5 py-[2px] text-[14px] font-semibold leading-[1.3] text-primary">{count}건</span>
             )}
           </span>
         </button>

@@ -1,8 +1,8 @@
 /* 이메일 로그인·가입 — 퀵매칭 어법 + 261101 상품 상세 톤(테두리 없는 회색 입력칸·h56 r18 버튼·보라·파랑 윗 빛). 글자 굵기 최대 700 */
 .root {
-  --lg-blue: #3180f7;
-  --lg-btn: #4a82ee;
-  --lg-btn-press: #3f74db;
+  --lg-blue: var(--primary);
+  --lg-btn: var(--primary);
+  --lg-btn-press: var(--primary);
   --lg-gray: #f2f4f6;
   --lg-gray-focus: #edeff2;
   --lg-red: #f04452;
@@ -123,11 +123,11 @@
   margin-top: 16px;
   padding: 14px 16px;
   border-radius: 14px;
-  background: #eff5fe;
+  background: var(--primary-light);
   font-size: 14px;
   font-weight: 500;
   line-height: 1.55;
-  color: #2f6fe4;
+  color: var(--primary);
   animation: lgFade .2s ease both;
 }
 .link {
@@ -181,7 +181,7 @@
 .socialBtn:disabled { opacity: .6; cursor: default; }
 .kakao { background: #fee500; color: #191919; }
 .apple { background: #000; color: #fff; }
-.partner { margin-top: 6px; background: #eff5fe; color: #2f6fe4; text-decoration: none; }
+.partner { margin-top: 6px; background: var(--primary-light); color: var(--primary); text-decoration: none; }
 
 /* ── 아래 큰 버튼 ── */
 .ctaWrap {
@@ -238,7 +238,7 @@
     align-items: center;
     justify-content: center;
     padding: 32px 16px;
-    background: linear-gradient(165deg, #ecebff 0%, #e9f1ff 38%, #f6f8ff 62%, #fff 100%);
+    background: linear-gradient(165deg, #ecebff 0%, var(--primary-light) 38%, #f6f8ff 62%, #fff 100%);
   }
   .page {
     width: 100%;

@@ -22,8 +22,8 @@ const THEME: DaumPostcodeTheme = {
   pageBgColor: '#F9FAFB',
   textColor: '#333D4B',
   queryTextColor: '#191F28',
-  postcodeTextColor: '#2F6FE4',
-  emphTextColor: '#2F6FE4',
+  postcodeTextColor: '#8037FF',
+  emphTextColor: '#8037FF',
   outlineColor: '#F2F4F6',
 };
 

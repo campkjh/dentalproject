@@ -214,7 +214,7 @@ function ReviewWritePage({ partner }: { partner: boolean }) {
           </div>
           <p
             key={rating}
-            className={`mt-2 text-center text-[16px] font-bold ${rating > 0 ? 'text-[#3180F7] fade-in-up' : 'text-[#B0B8C1]'}`}
+            className={`mt-2 text-center text-[16px] font-bold ${rating > 0 ? 'text-primary fade-in-up' : 'text-[#B0B8C1]'}`}
           >
             {rating > 0 ? RATING_LABELS[rating - 1] : '별을 눌러 평가해 주세요'}
           </p>
@@ -289,7 +289,7 @@ function ReviewWritePage({ partner }: { partner: boolean }) {
                     <div
                       className="relative flex h-[60px] w-[60px] items-center justify-center overflow-hidden rounded-full"
                       style={{
-                        backgroundColor: selected ? '#EFF5FE' : '#F2F4F6',
+                        backgroundColor: selected ? '#F4EFFF' : '#F2F4F6',
                         transform: selected ? 'scale(1.05)' : 'scale(1)',
                         transition: 'all 240ms cubic-bezier(0.22, 1, 0.36, 1)',
                       }}
@@ -301,12 +301,12 @@ function ReviewWritePage({ partner }: { partner: boolean }) {
                         <Avatar role="doctor" seed={d.id} size={52} />
                       )}
                       {selected && (
-                        <span className="absolute inset-0 rounded-full ring-[2.5px] ring-inset ring-[#2F6FE4] check-pop" />
+                        <span className="absolute inset-0 rounded-full ring-[2.5px] ring-inset ring-primary check-pop" />
                       )}
                     </div>
                     <p
                       className={`w-full line-clamp-1 text-center text-[14px] ${
-                        selected ? 'font-bold text-[#2F6FE4]' : 'font-semibold text-[#333D4B]'
+                        selected ? 'font-bold text-primary' : 'font-semibold text-[#333D4B]'
                       }`}
                     >
                       {d.name}
@@ -322,9 +322,9 @@ function ReviewWritePage({ partner }: { partner: boolean }) {
             </div>
           )}
           {selectedDoctorId && (
-            <div className="mt-3 flex items-center gap-2 rounded-[14px] bg-[#EFF5FE] px-4 py-3 fade-in-up">
-              <MonoIcon name="stethoscope" size={18} color="#2F6FE4" />
-              <p className="text-[14px] font-semibold text-[#2F6FE4]">
+            <div className="mt-3 flex items-center gap-2 rounded-[14px] bg-primary-light px-4 py-3 fade-in-up">
+              <MonoIcon name="stethoscope" size={18} color="#8037FF" />
+              <p className="text-[14px] font-semibold text-primary">
                 {selectedDoctor?.name} 원장님을 지정해서 리뷰해요
               </p>
             </div>
@@ -343,7 +343,7 @@ function ReviewWritePage({ partner }: { partner: boolean }) {
                   const approximate = timing === '1주 이내' ? subDays(current, 7) : timing === '1년 전' ? subYears(current, 1) : subMonths(current, Number(timing[0]));
                   setTreatmentTiming(timing); setTreatmentDate(format(approximate, 'yyyy-MM-dd'));
                 }}
-                className={`h-9 rounded-[8px] px-3 text-[14px] font-semibold ${treatmentTiming === timing ? 'bg-[#EFF5FE] text-[#2F6FE4]' : 'bg-[#F2F4F6] text-[#333D4B]'}`}>{timing}</button>)}
+                className={`h-9 rounded-[8px] px-3 text-[14px] font-semibold ${treatmentTiming === timing ? 'bg-primary-light text-primary' : 'bg-[#F2F4F6] text-[#333D4B]'}`}>{timing}</button>)}
             </div>
             <input
               type="date"
@@ -383,7 +383,7 @@ function ReviewWritePage({ partner }: { partner: boolean }) {
                     type="button"
                     onClick={() => setHasDiscountCheck(v === '받았음')}
                     className={`h-12 flex-1 rounded-[14px] text-[15px] transition-colors ${
-                      isActive ? 'bg-[#EFF5FE] font-bold text-[#2F6FE4]' : 'bg-[#F2F4F6] font-semibold text-[#4E5968]'
+                      isActive ? 'bg-primary-light font-bold text-primary' : 'bg-[#F2F4F6] font-semibold text-[#4E5968]'
                     }`}
                   >
                     {v === '받았음' ? '받았어요' : '안 받았어요'}
@@ -392,7 +392,7 @@ function ReviewWritePage({ partner }: { partner: boolean }) {
               })}
             </div>
             {hasDiscount && (
-              <p className="mt-1.5 text-[13.5px] text-[#3180F7]">
+              <p className="mt-1.5 text-[13.5px] text-primary">
                 결제 상품에 {product?.discount}% 할인이 적용돼 자동으로 골라 뒀어요.
               </p>
             )}
@@ -409,7 +409,7 @@ function ReviewWritePage({ partner }: { partner: boolean }) {
               type="button"
               onClick={aiFill}
               disabled={rating === 0 || !product || submitting}
-              className="inline-flex h-9 items-center gap-1.5 rounded-[8px] bg-[#EFF5FE] px-3 text-[14.5px] font-semibold text-[#2F6FE4] disabled:bg-[#F2F4F6] disabled:text-[#B0B8C1]"
+              className="inline-flex h-9 items-center gap-1.5 rounded-[8px] bg-primary-light px-3 text-[14.5px] font-semibold text-primary disabled:bg-[#F2F4F6] disabled:text-[#B0B8C1]"
             >
               <MonoIcon name="pencil" size={16} color="currentColor" />
               후기 초안 쓰기
@@ -425,7 +425,7 @@ function ReviewWritePage({ partner }: { partner: boolean }) {
             className="w-full resize-none rounded-[14px] bg-[#F2F4F6] px-4 py-3.5 text-[16px] leading-[1.6] text-[#191F28] outline-none transition-colors placeholder:text-[#B0B8C1] focus:bg-[#EDEFF2]"
           />
           <div className="mt-2 flex items-center justify-between">
-            <span className={`text-[13.5px] ${content.length < 50 ? 'text-[#F04452]' : 'text-[#3180F7]'}`}>
+            <span className={`text-[13.5px] ${content.length < 50 ? 'text-[#F04452]' : 'text-primary'}`}>
               {content.length < 50
                 ? `${50 - content.length}자 더 써 주세요`
                 : '충분히 작성했어요'}
@@ -448,7 +448,7 @@ function ReviewWritePage({ partner }: { partner: boolean }) {
           onClick={handleSubmit}
           disabled={submitting || !canSubmit}
           className={`h-14 w-full rounded-[18px] text-[17px] font-bold transition-colors btn-press disabled:opacity-60 ${
-            canSubmit ? 'bg-[#4A82EE] text-white active:bg-[#3D74DF]' : 'bg-[#F2F4F6] text-[#B0B8C1]'
+            canSubmit ? 'bg-primary text-white active:bg-[#3D74DF]' : 'bg-[#F2F4F6] text-[#B0B8C1]'
           }`}
         >
           {submitting ? '사진을 저장하고 등록하는 중…' : partner ? '초기 리뷰 등록하기' : '리뷰 등록하고 500P 받기'}

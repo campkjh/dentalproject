@@ -139,7 +139,7 @@ function PaymentSuccessPage() {
   if (status === 'confirming') {
     return (
       <div className="mx-auto flex min-h-screen max-w-[640px] flex-col items-center justify-center bg-white px-6 text-center">
-        <Loader2 size={40} className="mb-5 animate-spin text-[#4A82EE]" />
+        <Loader2 size={40} className="mb-5 animate-spin text-primary" />
         <h1 className="text-[20px] font-bold tracking-[-0.4px] text-[#191F28]">결제를 승인하고 있어요</h1>
         <p className="mt-2 text-[15px] text-[#8B95A1]">잠시만 기다려 주세요. 창을 닫지 마세요.</p>
       </div>
@@ -204,8 +204,8 @@ function PaymentSuccessPage() {
       }
     >
       {virtualAccount && (
-        <div className="qd-a-item mt-7 rounded-[14px] bg-[#EFF5FE] px-5 pb-4 pt-4" style={{ animationDelay: '.3s' }}>
-          <span className="rounded-[6px] bg-[#2F6FE4] px-2 py-1 text-[13.5px] font-bold text-white">무통장입금</span>
+        <div className="qd-a-item mt-7 rounded-[14px] bg-primary-light px-5 pb-4 pt-4" style={{ animationDelay: '.3s' }}>
+          <span className="rounded-[6px] bg-primary px-2 py-1 text-[13.5px] font-bold text-white">무통장입금</span>
           <div className="mt-3">
             <VaRow label="은행" value={BANK_NAMES[virtualAccount.bankCode ?? ''] ?? virtualAccount.bankCode ?? '-'} />
             <VaRow label="계좌번호" value={virtualAccount.accountNumber ?? '-'} copyable />
@@ -233,7 +233,7 @@ function PaymentSuccessPage() {
   );
 }
 
-const BTN_MAIN = 'flex h-14 min-w-0 flex-1 items-center justify-center rounded-[18px] bg-[#4A82EE] text-[17px] font-bold text-white transition-all active:scale-[0.98]';
+const BTN_MAIN = 'flex h-14 min-w-0 flex-1 items-center justify-center rounded-[18px] bg-primary text-[17px] font-bold text-white transition-all active:scale-[0.98]';
 const BTN_SUB = 'flex h-14 min-w-0 flex-1 items-center justify-center rounded-[18px] bg-[#F2F4F6] text-[17px] font-bold text-[#4E5968] transition-all active:scale-[0.98]';
 
 /** 결과 화면 껍데기 — 가운데 큰 컬러 아이콘(통 튀며 등장) · 20 굵은 제목 · 회색 부제 · 바닥 떠 있는 버튼(같은 폭) */
@@ -287,7 +287,7 @@ function VaRow({ label, value, copyable }: { label: string; value: string; copya
             onClick={() => {
               navigator.clipboard?.writeText(value.replace(/-/g, '')).then(() => setCopied(true)).catch(() => {});
             }}
-            className="h-8 shrink-0 rounded-[8px] bg-white px-3 text-[13.5px] font-semibold text-[#2F6FE4] transition-all active:scale-[0.97]"
+            className="h-8 shrink-0 rounded-[8px] bg-white px-3 text-[13.5px] font-semibold text-primary transition-all active:scale-[0.97]"
           >
             {copied ? '복사됨' : '복사'}
           </button>

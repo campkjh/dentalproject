@@ -4,7 +4,7 @@
   display: flex;
   min-height: 132px;
   border-radius: 20px;
-  background: #F2F7FF;
+  background: var(--primary-light);
   overflow: hidden;
 }
 .ticket.off { background: #F7F8FA; }
@@ -18,7 +18,7 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  border-left: 1.5px dashed rgba(49, 128, 247, 0.28);
+  border-left: 1.5px dashed rgba(128,55,255, 0.28);
 }
 .off .stub { border-left-color: #E5E8EB; }
 

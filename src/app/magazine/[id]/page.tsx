@@ -36,7 +36,7 @@ function Hero({ banner }: { banner: HomeBanner }) {
         {/* 사진 → 글 사이는 흰 그라데이션(261101 사장 요청) — 아래 흰 본문과 이어진다 */}
         <div aria-hidden className="absolute inset-x-0 bottom-0 h-[64%]" style={{ background: 'linear-gradient(to top, #fff 0%, #fff 30%, rgba(255,255,255,0.85) 52%, rgba(255,255,255,0) 100%)' }} />
         <div className="absolute inset-x-0 bottom-0 px-6 pb-7 pc:px-8 pc:pb-8">
-          <span className="inline-flex h-6 items-center rounded-[6px] bg-[#EFF5FE] px-2 text-[13.5px] font-semibold text-[#2F6FE4]" style={RISE(0.05)}>
+          <span className="inline-flex h-6 items-center rounded-[6px] bg-primary-light px-2 text-[13.5px] font-semibold text-primary" style={RISE(0.05)}>
             {banner.badgeText || '마이닥 매거진'}
           </span>
           <h1 className="mt-3 whitespace-pre-line break-keep text-[clamp(26px,7.6vw,30px)] font-bold leading-[1.3] tracking-[-0.7px] text-[#191F28]" style={RISE(0.12)}>
@@ -205,7 +205,7 @@ export default function MagazineStoryPage() {
         <div className="fixed inset-x-0 bottom-0 z-40 bg-white px-4" style={{ paddingBottom: 'max(calc(env(safe-area-inset-bottom, 0px) + 12px), 20px)' }}>
           <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-full h-8 bg-gradient-to-b from-white/0 to-white" />
           <div className="mx-auto max-w-[680px] pt-2">
-            <Link href={cta} className="flex h-14 w-full items-center justify-center rounded-[18px] bg-[#4A82EE] text-[17px] font-bold text-white transition-transform active:scale-[0.98]">
+            <Link href={cta} className="flex h-14 w-full items-center justify-center rounded-[18px] bg-primary text-[17px] font-bold text-white transition-transform active:scale-[0.98]">
               관련 시술 보러가기
             </Link>
           </div>

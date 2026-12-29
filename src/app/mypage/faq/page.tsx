@@ -146,7 +146,7 @@ export default function FAQPage() {
                       className="flex min-h-[60px] w-full items-center justify-between gap-3 rounded-[16px] px-[18px] py-4 text-left transition-colors active:bg-[#F8F9FA] pc:hover:bg-[#FAFBFC]"
                     >
                       <span className={`break-keep text-[17px] font-semibold leading-snug ${isOpen ? 'text-[#191F28]' : 'text-[#333D4B]'}`}>
-                        <span className="mr-1.5 text-[#3180F7]">Q.</span>
+                        <span className="mr-1.5 text-primary">Q.</span>
                         {faq.question}
                       </span>
                       <svg
@@ -154,7 +154,7 @@ export default function FAQPage() {
                         className="shrink-0 transition-transform duration-300"
                         style={{ transform: isOpen ? 'rotate(180deg)' : undefined }}
                       >
-                        <path d="M6 9l6 6 6-6" stroke={isOpen ? '#3180F7' : '#B0B8C1'} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+                        <path d="M6 9l6 6 6-6" stroke={isOpen ? '#8037FF' : '#B0B8C1'} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
                       </svg>
                     </button>
                     <div className={`${s.expand} ${isOpen ? s.open : ''}`}>

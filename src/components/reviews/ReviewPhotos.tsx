@@ -67,7 +67,7 @@ export default function ReviewPhotos({ value, onChange, disabled = false }: {
             <img src={value[key]} alt={label} className="aspect-square w-full object-contain" />
             <button type="button" disabled={busy} aria-label={`${label} 삭제`} onClick={() => onChange({ ...value, [key]: '' })} className="absolute right-2 top-2 h-8 w-8 rounded-full bg-black/60 text-white">×</button>
           </div>
-          <button type="button" disabled={busy} onClick={() => setEditing(key)} className="mt-2 h-11 w-full rounded-[12px] bg-[#EFF5FE] text-[14px] font-semibold text-[#2F6FE4]">모자이크 편집</button>
+          <button type="button" disabled={busy} onClick={() => setEditing(key)} className="mt-2 h-11 w-full rounded-[12px] bg-primary-light text-[14px] font-semibold text-primary">모자이크 편집</button>
         </> : <label className={`flex aspect-square cursor-pointer flex-col items-center justify-center gap-2 rounded-[14px] border border-dashed border-[#D1D6DB] bg-[#F9FAFB] text-[#8B95A1] ${busy ? 'opacity-50' : ''}`}>
           <span className="text-[28px]">+</span><span className="text-[14px]">{reading ? '사진 읽는 중…' : `${label} 사진 추가`}</span>
           <input type="file" accept="image/*" disabled={busy} className="sr-only" aria-label={`${label} 사진 추가`} onChange={(e) => { void pick(key, e.currentTarget.files?.[0]); e.currentTarget.value = ''; }} />
@@ -159,6 +159,6 @@ function MosaicEditor({ src, onCancel, onSave }: { src: string; onCancel: () => 
         onPointerUp={(e) => { e.currentTarget.releasePointerCapture(e.pointerId); last.current = null; }} onPointerCancel={() => { last.current = null; }} />
     </div>
     {error && <p role="alert" className="px-5 py-2 text-[#F04452]">{error}</p>}
-    <footer className="flex gap-3 p-4"><button type="button" disabled={!ready} onClick={() => { const c = canvasRef.current; if (c && sourceRef.current) c.getContext('2d')?.drawImage(sourceRef.current, 0, 0); }} className="h-14 flex-1 rounded-[16px] bg-[#F2F4F6] font-semibold text-[#4E5968]">다시 편집</button><button type="button" disabled={!ready} onClick={() => { if (canvasRef.current) onSave(canvasRef.current.toDataURL('image/jpeg', .9)); }} className="h-14 flex-1 rounded-[16px] bg-[#3180F7] font-semibold text-white disabled:opacity-40">적용하기</button></footer>
+    <footer className="flex gap-3 p-4"><button type="button" disabled={!ready} onClick={() => { const c = canvasRef.current; if (c && sourceRef.current) c.getContext('2d')?.drawImage(sourceRef.current, 0, 0); }} className="h-14 flex-1 rounded-[16px] bg-[#F2F4F6] font-semibold text-[#4E5968]">다시 편집</button><button type="button" disabled={!ready} onClick={() => { if (canvasRef.current) onSave(canvasRef.current.toDataURL('image/jpeg', .9)); }} className="h-14 flex-1 rounded-[16px] bg-primary font-semibold text-white disabled:opacity-40">적용하기</button></footer>
   </div>, document.body);
 }

@@ -67,11 +67,11 @@
   padding: 0 22px;
   border: 0;
   border-radius: 14px;
-  background: #EFF5FE;
+  background: var(--primary-light);
   font-family: inherit;
   font-size: 16px;
   font-weight: 600;
-  color: #2F6FE4;
+  color: var(--primary);
   cursor: pointer;
   transition: transform 0.08s;
 }

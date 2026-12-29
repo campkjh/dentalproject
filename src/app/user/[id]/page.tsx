@@ -152,7 +152,7 @@ export default function ReviewerProfilePage() {
                   disabled={busy}
                   aria-pressed={data.isFollowing}
                   className={`flex h-8 shrink-0 items-center gap-1 rounded-[8px] px-3 text-[14px] font-bold transition-all active:scale-95 ${
-                    data.isFollowing ? 'bg-[#F2F4F6] text-[#6B7684]' : 'bg-[#4A82EE] text-white'
+                    data.isFollowing ? 'bg-[#F2F4F6] text-[#6B7684]' : 'bg-primary text-white'
                   }`}
                 >
                   {data.isFollowing && <Check size={15} strokeWidth={2.6} />}
@@ -211,7 +211,7 @@ export default function ReviewerProfilePage() {
                 className={`relative flex flex-1 items-center justify-center gap-1 rounded-[13px] py-2.5 text-[14px] transition-colors duration-300 ${active ? 'font-bold text-[#191F28]' : 'font-semibold text-[#8B95A1]'}`}
               >
                 {t.label}
-                {counts[t.key] > 0 && <span className={active ? 'text-[#3180F7]' : ''}>{counts[t.key]}</span>}
+                {counts[t.key] > 0 && <span className={active ? 'text-primary' : ''}>{counts[t.key]}</span>}
               </button>
             );
           })}
@@ -247,7 +247,7 @@ export default function ReviewerProfilePage() {
                     type="button"
                     onClick={() => toggleRow(tab, u)}
                     className={`h-8 shrink-0 rounded-[8px] px-3 text-[14px] font-semibold transition-transform active:scale-95 ${
-                      u.isFollowing ? 'bg-[#F2F4F6] text-[#6B7684]' : 'bg-[#EFF5FE] text-[#2F6FE4]'
+                      u.isFollowing ? 'bg-[#F2F4F6] text-[#6B7684]' : 'bg-primary-light text-primary'
                     }`}
                   >
                     {u.isFollowing ? '팔로잉' : '팔로우'}

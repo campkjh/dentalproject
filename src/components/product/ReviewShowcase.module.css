@@ -94,7 +94,7 @@
 .d1List.on .d1In{opacity:1;transform:none;transition:opacity .35s cubic-bezier(.16,1,.3,1),transform .35s cubic-bezier(.16,1,.3,1)}
 .d1Ic{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:10px;flex:none}
 .d1Name{font-size:19px;font-weight:600;color:#191F28;letter-spacing:-.02em;white-space:nowrap}
-.d1Score{font-size:19px;font-weight:600;color:#3180F7;letter-spacing:-.01em}
+.d1Score{font-size:19px;font-weight:600;color:var(--primary);letter-spacing:-.01em}
 
 /* 카드 2 — 언급 키워드 판. 흰 유리 판 + 판(제 폭을 재서 칩을 놓으므로 무대 밖) */
 .orb{position:absolute;inset:0;pointer-events:none}
@@ -116,7 +116,7 @@
 .d3List{display:flex;flex-direction:column;gap:8px;margin-top:8px;overflow:hidden}
 .d3Row{display:flex;align-items:center;justify-content:space-between;height:60px;flex:none;padding:0 14px;border-radius:16px;
   background:rgba(255,255,255,.4);border:1px solid rgba(255,255,255,.6);transition:background-color .28s ease-in-out,border-color .28s ease-in-out}
-.p3.on .d3Row.best{background:rgb(234,242,254);border-color:#3180F7;transition-duration:.29s}
+.p3.on .d3Row.best{background:rgb(234,242,254);border-color:var(--primary);transition-duration:.29s}
 .d3Left{display:flex;align-items:center;gap:8px}
 .d3Ic{flex:none}
 .d3Label{font-size:19px;font-weight:600;color:rgba(25,31,40,.89);letter-spacing:-.02em;white-space:nowrap}
@@ -126,7 +126,7 @@
 @keyframes spin{to{transform:rotate(360deg)}}
 .d3Badge{flex:none;font-size:14px;font-weight:600;line-height:1;padding:4px 8px;border-radius:13px;background:rgba(7,25,76,.05);color:#4E5968;
   animation:badge .285s cubic-bezier(.22,.61,.36,1) both}
-.d3Badge.best{background:rgba(49,128,247,.16);color:#1B64DA}
+.d3Badge.best{background:rgba(128,55,255,.16);color:var(--primary-dark)}
 @keyframes badge{from{opacity:0;transform:translate3d(32px,0,0)}to{opacity:1;transform:none}}
 
 /* 아래 안내 + 버튼 */
@@ -137,7 +137,7 @@
   background:#fff;border:1px solid #E5E8EB;color:#191F28;font-size:15px;font-weight:700;letter-spacing:-.02em;text-decoration:none;cursor:pointer;
   transition:background-color .15s ease,transform .15s ease}
 .btn:active{background:#F7F8FA;transform:scale(.98)}
-.btn:focus-visible{outline:2px solid #3180F7;outline-offset:3px}
+.btn:focus-visible{outline:2px solid var(--primary);outline-offset:3px}
 
 /* 줄인 움직임 — 완성 상태로 멈춤 */
 .still *,.still *::before,.still *::after{transition:none!important;animation:none!important}

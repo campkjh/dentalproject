@@ -73,7 +73,7 @@ export default function DoctorDetailPage() {
             <div className="flex items-center gap-4">
               <Avatar src={doctor.profileImage} role="doctor" seed={doctor.name} size={72} alt={doctor.name} className="shrink-0" />
               <div className="min-w-0 flex-1">
-                <span className={`inline-flex h-6 items-center rounded-[6px] px-2 text-[13.5px] font-semibold ${doctor.isOwner ? 'bg-[#2F6FE4] text-white' : 'bg-[#EFF5FE] text-[#2F6FE4]'}`}>{roleLabel}</span>
+                <span className={`inline-flex h-6 items-center rounded-[6px] px-2 text-[13.5px] font-semibold ${doctor.isOwner ? 'bg-primary text-white' : 'bg-primary-light text-primary'}`}>{roleLabel}</span>
                 <h1 className="mt-1 truncate text-[22px] font-bold tracking-[-0.5px] text-[#191F28]">{doctor.name}</h1>
                 <p className="mt-0.5 flex items-center gap-1 text-[14px] text-[#4E5968]">
                   <SingleStar size={15} />

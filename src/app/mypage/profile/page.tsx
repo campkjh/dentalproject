@@ -143,7 +143,7 @@ export default function ProfilePage() {
             </span>
             {uploadingPhoto && (
               <span className="absolute inset-0 flex items-center justify-center rounded-full bg-white/60">
-                <span className="h-6 w-6 animate-spin rounded-full border-[2.5px] border-[#3180F7] border-t-transparent" />
+                <span className="h-6 w-6 animate-spin rounded-full border-[2.5px] border-primary border-t-transparent" />
               </span>
             )}
             <span className="absolute -bottom-0.5 -right-0.5 flex h-[34px] w-[34px] items-center justify-center rounded-full border-[2.5px] border-white bg-[#F2F4F6] shadow-[0_2px_8px_rgba(0,0,0,0.12)]">
@@ -190,7 +190,7 @@ export default function ProfilePage() {
         <section>
           <div className="flex items-baseline justify-between">
             <MySectionTitle>관심있는 진료과목</MySectionTitle>
-            <span className="pb-2.5 pr-1 text-[13px] font-semibold text-[#3180F7]">{interestedCategories.length}개 선택</span>
+            <span className="pb-2.5 pr-1 text-[13px] font-semibold text-primary">{interestedCategories.length}개 선택</span>
           </div>
           <p className="-mt-1 mb-3.5 break-keep px-1 text-[14px] leading-[1.5] text-[#8B95A1]">
             관심 있는 카테고리를 선택하면 홈에서 관련 시술과 병원을 더 많이 만날 수 있어요.
@@ -209,16 +209,16 @@ export default function ProfilePage() {
                   <span
                     className="flex h-14 w-14 items-center justify-center rounded-[16px] transition-all duration-200"
                     style={{
-                      backgroundColor: selected ? '#EDF4FF' : '#F2F4F6',
-                      boxShadow: selected ? 'inset 0 0 0 1.5px #3180F7' : 'none',
+                      backgroundColor: selected ? '#F4EFFF' : '#F2F4F6',
+                      boxShadow: selected ? 'inset 0 0 0 1.5px #8037FF' : 'none',
                     }}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={cat.icon} alt="" className="h-9 w-9" />
                   </span>
-                  <span className={`text-[13px] ${selected ? 'font-semibold text-[#3180F7]' : 'text-[#4E5968]'}`}>{cat.name}</span>
+                  <span className={`text-[13px] ${selected ? 'font-semibold text-primary' : 'text-[#4E5968]'}`}>{cat.name}</span>
                   {selected && (
-                    <span className="check-pop absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[#3180F7] shadow-[0_2px_6px_rgba(49,128,247,0.3)]">
+                    <span className="check-pop absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-primary shadow-[0_2px_6px_rgba(128,55,255,0.3)]">
                       <svg width="11" height="11" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#fff" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
                     </span>
                   )}
@@ -323,11 +323,11 @@ function ListChoice({
             type="button"
             onClick={() => onSelect(opt)}
             aria-pressed={selected}
-            className={`flex min-h-[56px] w-full items-center justify-between rounded-[14px] px-4 text-left transition-colors active:bg-[#F2F4F6] pc:hover:bg-[#F9FAFB] ${selected ? 'bg-[#F2F7FF]' : ''}`}
+            className={`flex min-h-[56px] w-full items-center justify-between rounded-[14px] px-4 text-left transition-colors active:bg-[#F2F4F6] pc:hover:bg-[#F9FAFB] ${selected ? 'bg-primary-light' : ''}`}
           >
-            <span className={`text-[17px] ${selected ? 'font-semibold text-[#3180F7]' : 'text-[#333D4B]'}`}>{opt}</span>
+            <span className={`text-[17px] ${selected ? 'font-semibold text-primary' : 'text-[#333D4B]'}`}>{opt}</span>
             {selected && (
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#3180F7" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#8037FF" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
             )}
           </button>
         );

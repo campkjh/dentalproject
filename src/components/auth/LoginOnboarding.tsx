@@ -313,7 +313,7 @@ export default function LoginOnboarding({ onClose }: { onClose: () => void }) {
               <button type="button" className={styles.email} onClick={goEmailLogin} disabled={socialPending !== null}>이메일로 로그인</button>
               {/* 병원 회원은 병원페이지(/partner/login)로 — 연파랑으로 손님 로그인과 구분 */}
               <button type="button" className={styles.partner} onClick={goPartnerLogin} disabled={socialPending !== null}>
-                <MonoIcon name="hospital" size={20} color="#2F6FE4" />
+                <MonoIcon name="hospital" size={20} color="#8037FF" />
                 병원페이지로 로그인
               </button>
               <button type="button" className={styles.sheetCancel} onClick={closeSheet}>닫기</button>

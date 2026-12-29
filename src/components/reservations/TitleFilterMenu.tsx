@@ -80,7 +80,7 @@ export default function TitleFilterMenu<K extends string>({
                   <span className="flex h-6 w-6 shrink-0 items-center justify-center">{o.icon}</span>
                   <span className={`text-[17px] leading-[24px] ${on ? 'font-semibold text-[#191F28]' : 'text-[#333D4B]'}`}>{o.label}</span>
                   {typeof o.count === 'number' && (
-                    <span className={`ml-auto pl-5 text-[15px] tabular-nums ${on ? 'font-semibold text-[#3180F7]' : 'text-[#B0B8C1]'}`}>{o.count}</span>
+                    <span className={`ml-auto pl-5 text-[15px] tabular-nums ${on ? 'font-semibold text-primary' : 'text-[#B0B8C1]'}`}>{o.count}</span>
                   )}
                 </button>
               );

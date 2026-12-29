@@ -1,7 +1,7 @@
 'use client';
 
 // 로그인 필요 화면 — 최신 톤(261031): 회색 둥근 칸 안 토스 흑백 자물쇠 · 19 굵은 제목 · 15 회색 부제 ·
-// 연파랑 면 + 파랑 굵은 글자 버튼(예약내역 빈 화면과 같은 결). 누르면 로그인 시트(dental:login)를 연다.
+// 연보라 면 + 보라색 굵은 글자 버튼(예약내역 빈 화면과 같은 결). 누르면 로그인 시트(dental:login)를 연다.
 import MonoIcon from './MonoIcon';
 
 export default function LoginRequired({
@@ -21,7 +21,7 @@ export default function LoginRequired({
       <button
         type="button"
         onClick={() => window.dispatchEvent(new Event('dental:login'))}
-        className="qd-a-item mt-5 inline-flex h-[46px] items-center rounded-[12px] bg-[#E8F3FF] px-5 text-[16px] font-bold tracking-[-0.3px] text-[#3180F7] transition active:scale-[0.97] active:bg-[#DCEBFF]"
+        className="qd-a-item mt-5 inline-flex h-[46px] items-center rounded-[12px] bg-primary-light px-5 text-[16px] font-bold tracking-[-0.3px] text-primary transition active:scale-[0.97] active:bg-primary-pressed"
         style={{ animationDelay: '.18s' }}
       >
         로그인 / 회원가입

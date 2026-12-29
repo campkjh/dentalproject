@@ -147,7 +147,7 @@ export default function AllCategoriesSheet({
                     <button key={c.id} type="button" onClick={() => pick(c.id)} className="-mx-2 flex h-14 items-center gap-3.5 rounded-[14px] px-2 text-left transition-colors active:bg-[#F2F4F6]">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       {c.icon ? <img src={c.icon} alt="" width={32} height={32} className="shrink-0" /> : <span className="h-8 w-8 shrink-0 rounded-full bg-[#F2F4F6]" />}
-                      <span className={`truncate text-[17px] tracking-[-0.3px] ${on ? 'font-bold text-[#3180F7]' : 'text-[#191F28]'}`}>{c.name}</span>
+                      <span className={`truncate text-[17px] tracking-[-0.3px] ${on ? 'font-bold text-primary' : 'text-[#191F28]'}`}>{c.name}</span>
                     </button>
                   );
                 })}

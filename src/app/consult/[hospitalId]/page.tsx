@@ -287,7 +287,7 @@ export default function ConsultChatPage() {
             backgroundColor: input.trim() && !pending && authUser ? '#8037FF' : '#E5E7EB',
             color: '#fff',
             transition: 'background-color 220ms ease',
-            boxShadow: input.trim() && !pending && authUser ? '0 4px 12px rgba(49,130,246,0.3)' : 'none',
+            boxShadow: input.trim() && !pending && authUser ? '0 4px 12px rgba(128,55,255,0.3)' : 'none',
           }}
         >
           <Send size={18} />

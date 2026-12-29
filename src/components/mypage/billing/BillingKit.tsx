@@ -60,7 +60,7 @@ export function BillingEmpty({
         // 프리티풀 빈 화면 버튼 — 연파랑 면 · 파랑 굵은 글자
         <Link
           href={cta.href}
-          className="mt-5 inline-flex h-[46px] items-center rounded-[12px] bg-[#E8F3FF] px-5 text-[16px] font-bold tracking-[-0.3px] text-[#3180F7] transition active:scale-[0.97] active:bg-[#DCEBFF]"
+          className="mt-5 inline-flex h-[46px] items-center rounded-[12px] bg-primary-light px-5 text-[16px] font-bold tracking-[-0.3px] text-primary transition active:scale-[0.97] active:bg-primary-pressed"
         >
           {cta.label}
         </Link>
