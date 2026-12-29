@@ -185,6 +185,8 @@ async function fetchHospitalRows(
     ascending?: boolean;
     limit?: number;
     notNull?: string;
+    from?: [column: string, value: string];
+    statuses?: string[];
   } = {}
 ) {
   let baseResult: any = null;
@@ -199,6 +201,8 @@ async function fetchHospitalRows(
       .eq('hospital_id', key);
 
     if (options.notNull) query = query.not(options.notNull, 'is', null);
+    if (options.from) query = query.gte(options.from[0], options.from[1]);
+    if (options.statuses) query = query.in('status', options.statuses);
     if (options.orderBy) query = query.order(options.orderBy, { ascending: options.ascending ?? false });
     if (options.limit) query = query.limit(options.limit);
 
@@ -259,7 +263,7 @@ export async function GET() {
   await cancelExpiredPendingReservations(admin, { hospitalId: hospital.id });
   await completePastConfirmedReservations(admin, { hospitalId: hospital.id });
 
-  const [productsRes, reviewsRes, reservationsRes] = await Promise.all([
+  const [productsRes, reviewsRes, reservationsRes, upcomingRes] = await Promise.all([
     fetchHospitalProductsWithFallback(admin, hospital),
     fetchHospitalRows(
       admin,
@@ -280,6 +284,22 @@ export async function GET() {
          payment_method, payment_status, memo, created_at, updated_at`,
       { orderBy: 'reservation_at', ascending: false, limit: 100 }
     ),
+    // 오래전에 받은 예약도 방문일이 남았으면 달력에 보여야 한다(위 100건은 예약한 순서라 밀려날 수 있다)
+    fetchHospitalRows(
+      admin,
+      'reservations',
+      hospital,
+        `id, user_id, hospital_id, product_id, doctor_id, status, visit_at, reservation_at,
+         cancel_at, cancel_reason, amount, customer_name, customer_phone, payment_type,
+         payment_method, payment_status, memo, created_at, updated_at`,
+      {
+        orderBy: 'visit_at',
+        ascending: true,
+        limit: 100,
+        from: ['visit_at', new Date().toISOString()],
+        statuses: ['pending', 'confirmed'],
+      }
+    ),
   ]);
 
   let products: any[] = (productsRes.data ?? []).map(normalizeProductRow).filter(Boolean);
@@ -295,6 +315,11 @@ export async function GET() {
     );
     reservationsRes.data = fallbackReservations.data;
     reservationsRes.error = fallbackReservations.error;
+  }
+
+  if (upcomingRes.data?.length) {
+    const byId = new Map([...(reservationsRes.data ?? []), ...upcomingRes.data].map((row: any) => [row.id, row]));
+    reservationsRes.data = Array.from(byId.values());
   }
 
   const reservationCountByProduct = new Map<string, number>();
@@ -313,15 +338,16 @@ export async function GET() {
     `/reservations/${reservation.id}`,
     `/partner/reservations/${reservation.id}`,
   ]);
-  const { data: scheduleNotifications } = reservationLinks.length
-    ? await admin
-        .from('notifications')
-        .select('id, title, content, link, created_at')
-        .in('link', reservationLinks)
-        .order('created_at', { ascending: false })
-        .limit(300)
-    : { data: [] };
-  const reservationsWithHistory = attachScheduleHistory(reservationRows, scheduleNotifications ?? []);
+  // 링크가 많으면 조회 주소가 너무 길어지므로 예약 100건(링크 200개)씩 나눠 찾는다
+  const linkChunks = Array.from({ length: Math.ceil(reservationLinks.length / 200) }, (_, i) => reservationLinks.slice(i * 200, (i + 1) * 200));
+  const scheduleNotifications = (await Promise.all(linkChunks.map((links) => admin
+    .from('notifications')
+    .select('id, title, content, link, created_at')
+    .in('link', links)
+    .order('created_at', { ascending: false })
+    .limit(300)
+  ))).flatMap((result) => result.data ?? []);
+  const reservationsWithHistory = attachScheduleHistory(reservationRows, scheduleNotifications);
 
   return NextResponse.json({
     hospital: { ...hospital, products, paymentSettings },

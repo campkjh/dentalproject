@@ -32,12 +32,12 @@ export function formatScheduleDate(value?: string | null) {
 export function buildScheduleChangeContent(hospitalName: string, previous?: string | null, next?: string | null) {
   const before = formatScheduleDate(previous);
   const after = formatScheduleDate(next);
-  return `${hospitalName}의 예약일시가 ${before}에서 ${after}(으)로 변경되었습니다.`;
+  return `${hospitalName}의 방문일시가 ${before}에서 ${after}(으)로 변경되었습니다.`;
 }
 
 function isScheduleNotification(row: NotificationRow) {
   const text = `${row.title ?? ''} ${row.content ?? ''}`;
-  return text.includes('스케줄') || text.includes('예약일시');
+  return text.includes('스케줄') || text.includes('방문일시') || text.includes('예약일시');
 }
 
 function reservationIdFromLink(link?: string | null) {

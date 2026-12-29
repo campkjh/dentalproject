@@ -223,7 +223,7 @@ export default function PartnerReservationCancelPage() {
             <div className="flex items-center gap-2">
               <span className={`inline-flex h-7 items-center rounded-[6px] px-2 text-[14px] font-bold ${statusCopy.tone}`}>{statusCopy.label}</span>
               <span className="min-w-0 truncate text-[15px] text-[#4E5968]">{statusCopy.guide}</span>
-              <span className="ml-auto shrink-0 text-[14px] tabular-nums text-[#8B95A1]">{fmtDate(reservation.reservation_at)}</span>
+              <span className="ml-auto shrink-0 text-[14px] tabular-nums text-[#8B95A1]">{fmtDate(reservation.visit_at)}</span>
             </div>
 
             <div className="mt-4 flex items-center gap-3.5 py-2">

@@ -881,7 +881,7 @@ export default function PartnerReservationsPage() {
 
   /* ── 꾹 눌러 끌어서 다른 날로 옮기기 ──
    *  · 카드를 꾹(0.38초) 누르면 들어 올려지고, 아래쪽에 2주 날짜 판이 뜬다. 달력 칸·목록 날짜 머리에도 놓을 수 있다.
-   *  · 놓으면 '같은 시간으로 옮길까요?' 확인 → PATCH(reservationAt·visitAt, 서버가 고객에게 일정 변경 알림).
+   *  · 놓으면 '같은 시간으로 옮길까요?' 확인 → PATCH(visitAt, 서버가 고객에게 일정 변경 알림).
    *  · 대기·확정 예약만 옮긴다. */
   const [drag, setDrag] = useState<{ row: ReservationRow; x: number; y: number; over: string | null } | null>(null);
   const press = useRef<{ row: ReservationRow; x: number; y: number; timer: number } | null>(null);
@@ -929,19 +929,20 @@ export default function PartnerReservationsPage() {
     const nextAt = moveToDate(row.visit_at, key);
     const previous = hospitalData;
     mutateHospital((current) => current
-      ? { ...current, reservations: current.reservations.map((r) => (r.id === row.id ? { ...r, visit_at: nextAt, reservation_at: nextAt } : r)) }
+      ? { ...current, reservations: current.reservations.map((r) => (r.id === row.id ? { ...r, visit_at: nextAt } : r)) }
       : current
     );
     try {
       const res = await fetch(`/api/reservations/${row.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ reservationAt: nextAt, visitAt: nextAt }),
+        body: JSON.stringify({ visitAt: nextAt }),
       });
       if (!res.ok) {
         mutateHospital(() => previous ?? null);
         const payload = await res.json().catch(() => ({}));
         showToast(payload.error || '예약 일정을 옮기지 못했어요.');
+        void refreshHospital({ force: true, showLoading: false });
         return;
       }
       haptic('success');

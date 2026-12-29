@@ -61,6 +61,7 @@ export async function GET() {
       method: normalizeMethod(r.payment_method, r.payment_type),
       datetime: r.reservation_at
         ? new Date(r.reservation_at).toLocaleString('ko-KR', {
+            timeZone: 'Asia/Seoul',
             year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
           })
         : '',

@@ -121,7 +121,7 @@ export async function GET(req: Request) {
       product: r.product?.title ?? '-',
       amount: r.amount,
       status: r.status,
-      date: new Date(r.created_at).toLocaleDateString('ko-KR'),
+      date: new Date(r.created_at).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul' }),
     }));
 
   return NextResponse.json({
