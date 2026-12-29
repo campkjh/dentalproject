@@ -134,7 +134,7 @@ export default function PaymentsPage() {
             const productImage = resolveProductImageUrl(payment.productImage, payment.productId ?? payment.id);
             const isApp = isAppPayment({ payment_type: payment.paymentType, payment_method: payment.paymentMethod });
             const paidOn = formatKDay(payment.date);
-            const visitRaw = payment.reservationDate || payment.visitDate;
+            const visitRaw = payment.visitDate || payment.reservationDate;
             // 방문 일정은 칸이 좁아 연도를 뺀다('10.30 (금) 오전 11:00')
             const visit = formatKDay(visitRaw, true).replace(/^\d{4}\./, '');
             const rows: ToneListRow[] = [{ label: '결제금액', value: `${payment.amount.toLocaleString()}원` }];

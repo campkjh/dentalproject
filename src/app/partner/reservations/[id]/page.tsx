@@ -66,18 +66,12 @@ const SectionTitle = ({ children }: { children: React.ReactNode }) => (
   <h2 className="text-[20px]! font-bold leading-tight! tracking-[-0.4px] text-[#191F28]">{children}</h2>
 );
 
-const TIME_OPTIONS = [
-  { label: '9:00오전', hour: 9, minute: 0 },
-  { label: '10:00오전', hour: 10, minute: 0 },
-  { label: '11:00오전', hour: 11, minute: 0 },
-  { label: '12:00오후', hour: 12, minute: 0 },
-  { label: '1:00오후', hour: 13, minute: 0 },
-  { label: '2:00오후', hour: 14, minute: 0 },
-  { label: '3:00오후', hour: 15, minute: 0 },
-  { label: '4:00오후', hour: 16, minute: 0 },
-  { label: '5:00오후', hour: 17, minute: 0 },
-  { label: '6:00오후', hour: 18, minute: 0 },
-];
+// 06:00 ~ 23:30, 30분 단위(고객 예약과 같은 단위). 병원 운영시간 밖이면 서버가 막는다
+const TIME_OPTIONS = Array.from({ length: 36 }, (_, index) => {
+  const hour = 6 + Math.floor(index / 2);
+  const minute = index % 2 ? 30 : 0;
+  return { label: `${hour < 12 ? '오전' : '오후'} ${hour % 12 || 12}:${String(minute).padStart(2, '0')}`, hour, minute };
+});
 
 function fmtDate(value?: string | null) {
   if (!value) return '-';
@@ -151,15 +145,14 @@ export default function PartnerReservationDetailPage() {
   const [draftSchedule, setDraftSchedule] = useState<Date>(() => new Date());
   const [viewDate, setViewDate] = useState<Date>(() => new Date());
 
-  const loadReservation = useCallback(async (options: { showLoading?: boolean; syncPicker?: boolean } = {}) => {
-    const { showLoading = false, syncPicker = true } = options;
+  const loadReservation = useCallback(async (options: { showLoading?: boolean } = {}) => {
+    const { showLoading = false } = options;
     if (showLoading) setLoading(true);
     try {
       const res = await fetch(`/api/reservations/${params.id}`, { cache: 'no-store' });
       const payload = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(payload.error || '예약 정보를 불러오지 못했습니다.');
       const data = payload.reservation as ReservationDetail;
-      const initialSchedule = toDate(data.reservation_at ?? data.visit_at);
       setReservation(data);
       mutateHospital((current) => current
         ? {
@@ -170,10 +163,6 @@ export default function PartnerReservationDetailPage() {
         }
         : current
       );
-      if (syncPicker) {
-        setDraftSchedule(initialSchedule);
-        setViewDate(new Date(initialSchedule.getFullYear(), initialSchedule.getMonth(), 1));
-      }
     } catch (error) {
       showToast(error instanceof Error ? error.message : '예약 정보를 불러오지 못했습니다.');
     } finally {
@@ -187,10 +176,7 @@ export default function PartnerReservationDetailPage() {
 
   useEffect(() => {
     if (!reservation && cachedReservation) {
-      const initialSchedule = toDate(cachedReservation.reservation_at ?? cachedReservation.visit_at);
       setReservation(cachedReservation);
-      setDraftSchedule(initialSchedule);
-      setViewDate(new Date(initialSchedule.getFullYear(), initialSchedule.getMonth(), 1));
       setLoading(false);
     }
   }, [cachedReservation, reservation]);
@@ -198,7 +184,7 @@ export default function PartnerReservationDetailPage() {
   useReservationRealtimeRefresh({
     enabled: Boolean(reservation?.hospital?.id),
     hospitalId: reservation?.hospital?.id,
-    onChange: () => loadReservation({ showLoading: false, syncPicker: false }),
+    onChange: () => loadReservation({ showLoading: false }),
   });
 
   const statusCopy = STATUS_COPY[reservation?.status ?? 'pending'];
@@ -209,7 +195,7 @@ export default function PartnerReservationDetailPage() {
   const unpaid = reservation ? unpaidBlockReason(reservation) : null;
   const productImage = normalizeProductImageUrl(reservation?.product?.image_url);
   const scheduleHistory = reservation?.schedule_history ?? [];
-  const isChanged = !sameMinute(reservation?.reservation_at, getApiIso(draftSchedule));
+  const isChanged = !sameMinute(reservation?.visit_at, getApiIso(draftSchedule));
   const days = useMemo(() => monthDays(viewDate), [viewDate]);
   const matchedTimeOption = TIME_OPTIONS.find((item) => (
     item.hour === draftSchedule.getHours() && item.minute === draftSchedule.getMinutes()
@@ -258,7 +244,7 @@ export default function PartnerReservationDetailPage() {
     if (!reservation || updating) return;
     showConfirm(
       '정말로 스케줄을 변경 하시겠습니까?',
-      '변경된 스케줄이 고객에게 전달됩니다.',
+      `${fmtDateTime(getApiIso(draftSchedule))}로 바꾸고 고객에게 알려요.`,
       async () => {
         setUpdating(true);
         try {
@@ -266,11 +252,11 @@ export default function PartnerReservationDetailPage() {
           const res = await fetch(`/api/reservations/${params.id}`, {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ reservationAt: nextSchedule }),
+            body: JSON.stringify({ visitAt: nextSchedule }),
           });
           const payload = await res.json().catch(() => ({}));
           if (!res.ok) throw new Error(payload.error || '스케줄 변경에 실패했습니다.');
-          patchReservation((prev) => prev ? { ...prev, reservation_at: nextSchedule, schedule_history: payload.scheduleHistory ?? prev.schedule_history } : prev);
+          patchReservation((prev) => prev ? { ...prev, visit_at: nextSchedule, schedule_history: payload.scheduleHistory ?? prev.schedule_history } : prev);
           setShowSchedulePicker(false);
           showToast('스케줄을 변경했어요.');
         } catch (error) {
@@ -304,10 +290,18 @@ export default function PartnerReservationDetailPage() {
     });
   };
 
+  // 달력 시트는 늘 지금 방문일시에서 시작한다(고르다 닫은 값이 남지 않게)
+  const openSchedulePicker = () => {
+    const current = toDate(reservation?.visit_at);
+    setDraftSchedule(current);
+    setViewDate(new Date(current.getFullYear(), current.getMonth(), 1));
+    setShowSchedulePicker(true);
+  };
+
   // 스케줄 변경 버튼 — 처음 누르면 달력 시트를 열고, 연 뒤엔 바뀐 일정을 보낸다
   const onScheduleButton = () => {
     if (!showSchedulePicker) {
-      setShowSchedulePicker(true);
+      openSchedulePicker();
       return;
     }
     if (!isChanged) {
@@ -370,7 +364,7 @@ export default function PartnerReservationDetailPage() {
             <div className="flex items-center gap-2">
               <span className={`inline-flex h-7 items-center rounded-[6px] px-2 text-[14px] font-bold ${statusCopy.tone}`}>{statusCopy.label}</span>
               <span className="min-w-0 truncate text-[15px] text-[#4E5968]">{statusCopy.guide}</span>
-              <span className="ml-auto shrink-0 text-[14px] tabular-nums text-[#8B95A1]">{fmtDate(reservation.reservation_at)}</span>
+              <span className="ml-auto shrink-0 text-[14px] tabular-nums text-[#8B95A1]">{fmtDate(reservation.visit_at)}</span>
             </div>
 
             <div className="mt-4 flex items-center gap-3.5 py-2">
@@ -396,22 +390,22 @@ export default function PartnerReservationDetailPage() {
             <div className="mt-3">
               <InfoRows
                 rows={[
-                  { label: '방문일시', value: fmtDateTime(reservation.visit_at) },
                   {
-                    label: '예약일시',
+                    label: '방문일시',
                     value: reservation.status === 'confirmed' ? (
                       <button
                         type="button"
-                        onClick={() => setShowSchedulePicker(true)}
+                        onClick={openSchedulePicker}
                         className="-my-1 inline-flex min-h-9 items-center gap-0.5 rounded-[10px] bg-[#F2F4F6] pl-3 pr-2 text-left text-[16px] font-semibold text-[#191F28] transition-all active:scale-[0.98] active:bg-[#E5E8EB]"
                       >
-                        {fmtDateTime(getApiIso(draftSchedule))}
+                        {fmtDateTime(reservation.visit_at)}
                         <ChevronRight size={18} className="shrink-0 text-[#8B95A1]" />
                       </button>
                     ) : (
-                      fmtDateTime(reservation.reservation_at)
+                      <strong className="font-semibold text-[#191F28]">{fmtDateTime(reservation.visit_at)}</strong>
                     ),
                   },
+                  { label: '예약일시', value: fmtDateTime(reservation.reservation_at) },
                   ...(reservation.status === 'cancelled' ? [{ label: '취소일시', value: fmtDateTime(reservation.cancel_at) }] : []),
                   ...(reservation.doctor?.name ? [{ label: '담당', value: `${reservation.doctor.name} ${reservation.doctor.title || '원장'}` }] : []),
                   { label: '주소', value: address || '주소 미등록' },
@@ -477,7 +471,7 @@ export default function PartnerReservationDetailPage() {
               <MonoIcon name="info-circle" size={18} color="#B0B8C1" className="mt-px" />
               <span className="min-w-0 flex-1">
                 서비스 안 병원 예약은 원활한 진료 운영과 다른 이용자의 예약 기회를 지키기 위해 취소 정책이 적용돼요.
-                예약을 취소하면 고객에게 바로 전달되고, 스케줄을 바꾸면 바뀐 예약일시가 고객에게 전달돼요.
+                예약을 취소하면 고객에게 바로 전달되고, 스케줄을 바꾸면 바뀐 방문일시가 고객에게 전달돼요.
               </span>
             </p>
           </div>
@@ -523,7 +517,7 @@ export default function PartnerReservationDetailPage() {
               <select
                 value={currentTimeLabel}
                 onChange={(event) => selectTime(event.target.value)}
-                aria-label="예약 시간"
+                aria-label="방문 시간"
                 className="h-12 min-w-[140px] rounded-[14px] bg-[#F2F4F6] px-4 text-[16px] font-semibold text-[#191F28] outline-none focus:bg-[#EDEFF2]"
               >
                 {!matchedTimeOption && <option value={currentTimeLabel}>{currentTimeLabel}</option>}

@@ -254,8 +254,8 @@ export default function HospitalHomePage() {
                     <span className="text-gray-700">{reservation.customerName}</span>
                   </div>
                   <div className="flex items-center justify-between text-sm">
-                    <span className="text-gray-500">예약일시</span>
-                    <span className="text-gray-700">{reservation.reservationDate}</span>
+                    <span className="text-gray-500">방문일시</span>
+                    <span className="text-gray-700">{reservation.visitDate}</span>
                   </div>
                   <div className="flex items-center justify-between text-sm">
                     <span className="text-gray-500">금액</span>

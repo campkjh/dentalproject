@@ -177,7 +177,7 @@ export async function PATCH(
   await cancelExpiredPendingReservations(admin, { reservationId: id });
   const { data: reservation, error: reservationError } = await admin
     .from('reservations')
-    .select('id, user_id, hospital_id, status, reservation_at, visit_at, amount, order_id, payment_status, payment_key, payment_method')
+    .select('id, user_id, hospital_id, status, visit_at, amount, order_id, payment_status, payment_key, payment_method')
     .eq('id', id)
     .maybeSingle();
 
@@ -278,24 +278,17 @@ export async function PATCH(
       : null;
   }
 
-  if (hasField(body, 'reservationAt')) {
-    if (!isHospitalManager) {
-      return NextResponse.json({ error: '예약일시 변경 권한이 없습니다.' }, { status: 403 });
-    }
-
-    const nextReservationAt = parseDateField(body.reservationAt);
-    if (!nextReservationAt) {
-      return NextResponse.json({ error: '예약일시 형식이 올바르지 않습니다.' }, { status: 400 });
-    }
-    patch.reservation_at = nextReservationAt;
-  }
-
-  if (hasField(body, 'visitAt')) {
+  // 병원의 일정 변경 = 방문일시(visit_at)를 옮기는 것. reservation_at 은 고객이 예약한 시각이라 바꾸지 않는다.
+  // 예전 화면은 reservationAt 으로 보내므로 visitAt 이 없으면 그 값을 새 방문일시로 받는다.
+  if (hasField(body, 'visitAt') || hasField(body, 'reservationAt')) {
     if (!isHospitalManager) {
       return NextResponse.json({ error: '방문일시 변경 권한이 없습니다.' }, { status: 403 });
     }
+    if (reservation.status !== 'pending' && reservation.status !== 'confirmed') {
+      return NextResponse.json({ error: '취소되었거나 진료가 끝난 예약은 일정을 바꿀 수 없어요.' }, { status: 409 });
+    }
 
-    const nextVisitAt = parseDateField(body.visitAt);
+    const nextVisitAt = parseDateField(hasField(body, 'visitAt') ? body.visitAt : body.reservationAt);
     if (!nextVisitAt) {
       return NextResponse.json({ error: '방문일시 형식이 올바르지 않습니다.' }, { status: 400 });
     }
@@ -312,14 +305,12 @@ export async function PATCH(
     return NextResponse.json({ ok: true });
   }
 
+  const previousSchedule: string | null = reservation.visit_at;
+  const nextSchedule = patch.visit_at as string | undefined;
+  // DB 값('+00:00')과 새 값('Z')은 글자가 달라 시각으로 비교한다
   const scheduleChanged = Boolean(
-    (patch.reservation_at && patch.reservation_at !== reservation.reservation_at) ||
-      (patch.visit_at && patch.visit_at !== reservation.visit_at)
+    nextSchedule && (!previousSchedule || new Date(nextSchedule).getTime() !== new Date(previousSchedule).getTime())
   );
-  const previousSchedule = reservation.reservation_at ?? reservation.visit_at;
-  const nextSchedule = (patch.reservation_at as string | undefined)
-    ?? (patch.visit_at as string | undefined)
-    ?? previousSchedule;
 
   patch.updated_at = new Date().toISOString();
 
@@ -368,14 +359,15 @@ export async function PATCH(
 
   // 돈을 이미 돌려줬으면 그 사실을 반드시 남기고, 그 밖의 상태 변경은 읽은 뒤 바뀌지 않았을 때만 저장한다
   const refunded = patch.payment_status === 'canceled';
+  const guarded = Boolean(nextStatus || patch.visit_at) && !refunded;
   const { error, skippedColumns, changed } = await updateReservationWithSchemaFallback(
     admin,
     id,
     patch,
-    nextStatus && !refunded ? { status: reservation.status, payment_status: reservation.payment_status } : undefined
+    guarded ? { status: reservation.status, payment_status: reservation.payment_status } : undefined
   );
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-  if (nextStatus && !refunded && !changed) {
+  if (guarded && !changed) {
     const { data: latest } = await admin.from('reservations').select('status').eq('id', id).maybeSingle();
     if (nextStatus === 'cancelled' && latest?.status === 'cancelled') return NextResponse.json({ ok: true });
     return NextResponse.json({ error: '방금 예약이나 결제 상태가 바뀌었어요. 새로고침한 뒤 다시 시도해 주세요.' }, { status: 409 });

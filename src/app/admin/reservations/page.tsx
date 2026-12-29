@@ -19,6 +19,8 @@ interface Reservation {
   product: string;
   hospital: string;
   dateTime: string;
+  /** 기간 검색용 방문일 'YYYY-MM-DD' */
+  visitDay: string;
   amount: number;
   paymentMethod: 'app' | 'onsite';
   status: ReservationStatus;
@@ -78,6 +80,7 @@ export default function AdminReservationsPage() {
             dateTime: r.visit_at
               ? new Date(r.visit_at).toLocaleString('ko-KR', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
               : '-',
+            visitDay: r.visit_at ? new Date(r.visit_at).toLocaleDateString('sv-SE') : '',
             amount: r.amount ?? 0,
             paymentMethod: (isAppPayment(r) ? 'app' : 'onsite') as 'app' | 'onsite',
             status: r.status as ReservationStatus,
@@ -117,7 +120,7 @@ export default function AdminReservationsPage() {
   }
 
   function handleExport() {
-    const header = ['예약번호', '고객명', '상품', '병원', '예약일시', '금액', '결제방법', '상태', '담당의'];
+    const header = ['예약번호', '고객명', '상품', '병원', '방문일시', '금액', '결제방법', '상태', '담당의'];
     const rows = filtered.map((r) => [
       r.id, r.customer, r.product, r.hospital, r.dateTime, String(r.amount),
       paymentLabel[r.paymentMethod], statusLabel[r.status], r.doctor,
@@ -144,8 +147,8 @@ export default function AdminReservationsPage() {
         r.customer.toLowerCase().includes(q) ||
         r.product.toLowerCase().includes(q) ||
         r.hospital.toLowerCase().includes(q);
-      const matchStart = !startDate || r.dateTime >= startDate;
-      const matchEnd = !endDate || r.dateTime <= endDate + ' 23:59';
+      const matchStart = !startDate || r.visitDay >= startDate;
+      const matchEnd = !endDate || (r.visitDay !== '' && r.visitDay <= endDate);
       return matchStatus && matchSearch && matchStart && matchEnd;
     });
   }, [apiReservations, search, statusFilter, startDate, endDate]);
@@ -209,7 +212,7 @@ export default function AdminReservationsPage() {
                 <div>고객</div>
                 <div>상품</div>
                 <div>병원</div>
-                <div>예약일시</div>
+                <div>방문일시</div>
                 <div>금액</div>
                 <div>결제</div>
                 <div>상태</div>
@@ -313,7 +316,7 @@ export default function AdminReservationsPage() {
             ['상품', detailReservation.product],
             ['병원', detailReservation.hospital],
             ['담당의', detailReservation.doctor],
-            ['예약일시', detailReservation.dateTime],
+            ['방문일시', detailReservation.dateTime],
             ['결제수단', paymentLabel[detailReservation.paymentMethod]],
             ['금액', formatAmount(detailReservation.amount)],
             ['상태', statusLabel[detailReservation.status]],

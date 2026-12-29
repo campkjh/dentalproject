@@ -545,7 +545,7 @@ function ReservationCard({
 
   return (
     <article className="qd-a-item px-5 py-6" style={{ animationDelay: `${Math.min(index, 5) * 0.05}s` }}>
-      {/* 상태 · 예약일 — 누르면 상세 */}
+      {/* 상태 · 방문일 — 누르면 상세 */}
       <button
         type="button"
         onClick={() => onDetailRequest(row.id)}
@@ -553,7 +553,7 @@ function ReservationCard({
       >
         <span className={`${BADGE} ${reservationTone(status.tone)}`}>{status.label}</span>
         <span className="min-w-0 flex-1" />
-        <span className="text-[14px] text-[#8B95A1]">{formatDate(row.reservation_at ?? row.visit_at)}</span>
+        <span className="text-[14px] text-[#8B95A1]">{formatDate(row.visit_at)}</span>
         <ChevronRight size={18} strokeWidth={2.2} className="shrink-0 text-[#B0B8C1]" />
       </button>
 
@@ -579,7 +579,9 @@ function ReservationCard({
       {/* 정보 줄 */}
       <div className="mt-2">
         <InfoRow label="예약자">{customerName}</InfoRow>
-        <InfoRow label="예약일시">{formatVisit(row.reservation_at ?? row.visit_at)}</InfoRow>
+        {/* 방문일시 = 고객이 진료받으려는 시간, 예약일시 = 고객이 예약한 시각 */}
+        <InfoRow label="방문일시"><strong className="text-[16px] font-bold text-[#2F6FE4]">{formatVisit(row.visit_at)}</strong></InfoRow>
+        <InfoRow label="예약일시">{formatVisit(row.reservation_at)}</InfoRow>
         <InfoRow label="금액">
           <span className="flex flex-wrap items-center gap-1.5">
             <strong className="mr-0.5 text-[16px] font-bold text-[#191F28]">{money(row.amount)}</strong>
