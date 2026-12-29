@@ -1,6 +1,6 @@
 import Image from 'next/image';
 
-type Section = 'coupons' | 'points' | 'payments' | 'posts' | 'reviews';
+type Section = 'coupons' | 'points' | 'payments' | 'posts' | 'reviews' | 'notifications' | 'search';
 
 export default function MyEmptyArt({ section }: { section: Section }) {
   return (

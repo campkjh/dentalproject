@@ -2,6 +2,7 @@
 
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import MyEmptyArt from '@/components/mypage/MyEmptyArt';
 import Link from 'next/link';
 import PullToRefresh from '@/components/common/PullToRefresh';
 import { useStore } from '@/store';
@@ -268,7 +269,8 @@ export default function CommunityFeed({ partner = false }: { partner?: boolean }
         <div className={styles.postList} aria-busy={loading} aria-label="커뮤니티 게시글">
           {loading && posts.length === 0 ? <CommunitySkeleton count={2} />
             : visible.length ? visible.slice(0, renderCount).map(post => <CommunityPostCard key={post.id} post={post} basePath={basePath} initialLiked={likedIds.has(post.id)} onOpen={open} onComments={p => setCommentPost(p.id)} onCategory={cat => communityCategories.includes(cat) && selectCategory(cat)} onDeleted={() => { if (selected === post.id) setSelected(null); }} />)
-            : !error && <div className={styles.emptyPanel}>
+            : !error && <div className={searchTerm ? styles.empty : styles.emptyPanel}>
+              {searchTerm && <MyEmptyArt section="search" />}
               <p>{searchTerm ? '검색 결과가 없어요.' : mine || lounge === 'mine' && space === 'doctor' && doctorSpaces ? '내가 쓴 글이 아직 없어요.' : doctorSpaces && space === 'customer' && consult === 'waiting' ? '답변을 기다리는 질문이 없어요.' : doctorSpaces && space === 'customer' && consult === 'mytips' ? '아직 남긴 꿀팁이 없어요.' : category === TIP_TAG ? '아직 의사 꿀팁이 없어요.' : '아직 게시글이 없습니다.'}</p>
               <button type="button" onClick={searchTerm ? closeSearch : write}>{searchTerm ? '전체 글 보기' : '첫 이야기 남기기'}</button>
             </div>}

@@ -10,7 +10,7 @@ import { Search, XCircle, ChevronLeft, ChevronRight, ChevronDown, MapPin, Locate
 import { useStore } from '@/store';
 import { regions, dentalSubCategories } from '@/lib/mock-data';
 import type { Product } from '@/types';
-import EmptyState from '@/components/common/EmptyState';
+import MyEmptyArt from '@/components/mypage/MyEmptyArt';
 import AllCategoriesSheet, { rememberCategory } from '@/components/search/AllCategoriesSheet';
 import ProductCard from '@/components/common/ProductCard';
 import MonoIcon from '@/components/common/MonoIcon';
@@ -345,11 +345,7 @@ function SearchPage() {
               ))}
             </div>
           ) : (
-            <EmptyState
-              icon="category"
-              message="해당 카테고리에 상품이 없네요!"
-              subtitle="다른 카테고리도 둘러보세요"
-            />
+            <SearchEmpty />
           )}
         </div>
 
@@ -459,13 +455,7 @@ function SearchPage() {
                   </div>
                 </>
               ) : (
-                <div className="flex flex-col items-center justify-center py-20">
-                  <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-4 bounce-in">
-                    <Search size={28} className="text-gray-300" />
-                  </div>
-                  <p className="text-gray-500 font-bold text-lg mb-1">검색내용이 없습니다.</p>
-                  <p className="text-gray-400 text-sm">검색어 &quot;{query}&quot;</p>
-                </div>
+                <SearchEmpty query={query} />
               )}
             </div>
           </div>
@@ -1227,6 +1217,20 @@ function ListPageFilters({
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+function SearchEmpty({ query }: { query?: string }) {
+  return (
+    <div className="flex flex-col items-center bg-white px-5 py-12 text-center">
+      <MyEmptyArt section="search" />
+      <p className="mt-4 text-[17px] font-bold text-[#191F28]">
+        {query ? '검색 결과가 없어요' : '이 카테고리에 상품이 없어요'}
+      </p>
+      <p className="mt-1.5 max-w-full break-keep text-[14px] leading-relaxed text-[#6B7684] [overflow-wrap:anywhere]">
+        {query ? `‘${query}’ 대신 다른 검색어를 입력해 보세요` : '다른 카테고리도 둘러보세요'}
+      </p>
     </div>
   );
 }

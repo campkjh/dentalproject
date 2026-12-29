@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef, useMemo, type CSSProperties, type RefObject } from 'react';
+import MyEmptyArt from '@/components/mypage/MyEmptyArt';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useStore } from '@/store';
@@ -401,11 +402,8 @@ export default function NotificationsView({
       </div>
 
       {loading ? null : showEmpty ? (
-        <div className="nt-a-sub flex flex-col items-center px-5 pt-24 text-center">
-          <span className="flex h-16 w-16 items-center justify-center rounded-[20px] bg-[#F2F4F6]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/icons/toss/alarm.svg" alt="" className="h-9 w-9" />
-          </span>
+        <div className="nt-a-sub flex flex-col items-center bg-white px-5 py-12 text-center">
+          <MyEmptyArt section="notifications" />
           <p className="mt-4 text-[17px] font-semibold text-[#333D4B]">
             {!user ? '로그인하면 알림을 볼 수 있어요' : filter === 'all' ? '새로운 알림이 없어요' : `${current.label} 알림이 없어요`}
           </p>
