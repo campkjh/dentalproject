@@ -4,6 +4,7 @@
 //  · 머리 = TopBar(뒤로) + 큰 제목 ⌄ 거르기(탭 대신): '내 포인트 / 적립 내역 / 사용 내역'.
 //  · 위 = 큰 잔액 카드(보유 포인트 · 총 적립 / 총 사용). 아래 = 달별로 묶은 내역 줄(적립 + 파랑 · 사용 − 검정).
 //  · 금액 부호는 type 으로 정한다(저장 값이 음수든 양수든 같게 보이도록 절댓값 + 부호).
+import MyEmptyArt from '@/components/mypage/MyEmptyArt';
 import { useMemo, useState } from 'react';
 import TopBar from '@/components/common/TopBar';
 import LoginRequired from '@/components/common/LoginRequired';
@@ -72,7 +73,7 @@ export default function PointsPage() {
     return (
       <div className="mx-auto min-h-screen max-w-[600px] bg-white pb-[86px] pc:pb-16">
         <TopBar title="내 포인트" />
-        <LoginRequired />
+        <LoginRequired illustration={<MyEmptyArt section="points" />} />
       </div>
     );
   }
@@ -118,7 +119,7 @@ export default function PointsPage() {
 
         {groups.length === 0 ? (
           <BillingEmpty
-            icon="coin"
+            illustration={<MyEmptyArt section="points" />}
             title={filter === 'all' ? '아직 포인트 내역이 없어요' : `${current.label} 내역이 없어요`}
             desc={filter === 'all' ? '시술 후 리뷰를 쓰면 포인트가 쌓여요' : undefined}
           />

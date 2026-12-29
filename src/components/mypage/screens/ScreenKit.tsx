@@ -117,12 +117,14 @@ export function Sheet({ open, title, onClose, children }: { open: boolean; title
 }
 
 /** 빈 상태 — 토스 아이콘 + 굵은 한 줄 + 회색 설명 */
-export function EmptyBlock({ icon, title, desc, children }: { icon: string; title: ReactNode; desc?: ReactNode; children?: ReactNode }) {
+export function EmptyBlock({ icon, title, desc, children }: { icon: string | React.ReactElement; title: ReactNode; desc?: ReactNode; children?: ReactNode }) {
   return (
     <div className="flex flex-col items-center justify-center px-6 py-20 text-center">
-      <span className="mb-4 flex h-16 w-16 items-center justify-center rounded-[20px] bg-[#F2F4F6]">
-        <TossIcon name={icon} size={34} />
-      </span>
+      {typeof icon === 'string' ? (
+        <span className="mb-4 flex h-16 w-16 items-center justify-center rounded-[20px] bg-[#F2F4F6]">
+          <TossIcon name={icon} size={34} />
+        </span>
+      ) : <div className="mb-4">{icon}</div>}
       <p className="text-[17px] font-bold text-[#191F28]">{title}</p>
       {desc && <p className="mt-1.5 text-[14px] leading-[1.5] text-[#8B95A1]">{desc}</p>}
       {children}
@@ -131,9 +133,9 @@ export function EmptyBlock({ icon, title, desc, children }: { icon: string; titl
 }
 
 /** 로그인 안내 — 퀵매칭 톤(파랑 qd-cta) */
-export function NeedLogin() {
+export function NeedLogin({ illustration }: { illustration?: React.ReactElement }) {
   return (
-    <EmptyBlock icon="account" title="로그인이 필요해요" desc="로그인하면 내 정보와 기록을 볼 수 있어요.">
+    <EmptyBlock icon={illustration ?? 'account'} title="로그인이 필요해요" desc="로그인하면 내 정보와 기록을 볼 수 있어요.">
       <Link href="/login" className="qd-cta mt-7 max-w-[320px]">로그인 / 회원가입</Link>
     </EmptyBlock>
   );

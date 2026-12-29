@@ -4,6 +4,7 @@
 //  · 머리 = TopBar(뒤로) + 큰 제목 ⌄ 거르기(탭 대신). 고르면 제목이 그 이름으로('결제·환불 내역 ⌄' → '취소 내역 ⌄').
 //  · 칸 = 사진 색 카드(ToneListCard = 프리티풀 PaymentToneCard): 상품 사진 · 상태 유리 배지 · 결제일 | 병원 · 금액 줄 · 방문 일정/결제 방식.
 //  · 거르기를 바꾸면 목록 칸이 오른쪽→왼쪽 순차 슬라이드(QdBody, key 로 다시 재생).
+import MyEmptyArt from '@/components/mypage/MyEmptyArt';
 import { useEffect, useMemo, useState } from 'react';
 import TopBar from '@/components/common/TopBar';
 import LoginRequired from '@/components/common/LoginRequired';
@@ -94,7 +95,7 @@ export default function PaymentsPage() {
     return (
       <div className="mx-auto min-h-screen max-w-[600px] bg-white pb-[86px] pc:pb-16">
         <TopBar title="결제·환불 내역" />
-        <LoginRequired />
+        <LoginRequired illustration={<MyEmptyArt section="payments" />} />
       </div>
     );
   }
@@ -120,13 +121,13 @@ export default function PaymentsPage() {
       {filtered.length === 0 ? (
         filter === 'all' ? (
           <BillingEmpty
-            icon="pay-card"
+            illustration={<MyEmptyArt section="payments" />}
             title="아직 결제한 내역이 없어요"
             desc="시술을 예약하고 결제하면 이곳에 모여요"
             cta={{ href: '/', label: '시술 둘러보기' }}
           />
         ) : (
-          <BillingEmpty icon={current.icon} title={`${current.label} 내역이 없어요`} desc="다른 내역은 제목 ⌄ 를 눌러 고를 수 있어요" />
+          <BillingEmpty illustration={<MyEmptyArt section="payments" />} title={`${current.label} 내역이 없어요`} desc="다른 내역은 제목 ⌄ 를 눌러 고를 수 있어요" />
         )
       ) : (
         <QdBody key={filter} className="space-y-3 px-5 pc:px-0">

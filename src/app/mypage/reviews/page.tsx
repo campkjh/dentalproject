@@ -2,6 +2,7 @@
 
 // 내 리뷰 — 프리티풀 마이(퀵매칭 어법): 요약 카드 + 리뷰 카드(상품 사진·병원·시술명 머리 + 상품 상세 댓글형 리뷰 줄 그대로).
 //  · 수정/삭제는 ⋯ 툴팁 메뉴(.pop-menu). 동작은 예전처럼 아직 연결 전(메뉴만 닫힌다).
+import MyEmptyArt from '@/components/mypage/MyEmptyArt';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useSession } from '@/lib/supabase/SessionProvider';
@@ -43,7 +44,7 @@ export default function MyReviewsPage() {
     return (
       <Screen>
         <TopBar title="내 리뷰" />
-        <NeedLogin />
+        <NeedLogin illustration={<MyEmptyArt section="reviews" />} />
       </Screen>
     );
   }
@@ -57,7 +58,7 @@ export default function MyReviewsPage() {
     return (
       <Screen>
         <TopBar title="내 리뷰" />
-        <EmptyBlock icon="chat" title="아직 남긴 리뷰가 없어요" desc="시술을 받고 후기를 남기면 이곳에 모여요." />
+        <EmptyBlock icon={<MyEmptyArt section="reviews" />} title="아직 남긴 리뷰가 없어요" desc="시술을 받고 후기를 남기면 이곳에 모여요." />
       </Screen>
     );
   }

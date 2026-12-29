@@ -3,6 +3,7 @@
 // 쿠폰함 — 프리티풀 마이 어법.
 //  · 머리 = TopBar(뒤로) + 큰 제목 ⌄ 거르기(탭 대신): '쿠폰함(사용 가능) / 사용한 쿠폰 / 기간 지난 쿠폰'.
 //  · 칸 = 티켓 모양 쿠폰 카드(CouponCard): 할인값 크게 · 이름 · 조건(설명) · 기한(D-day) · 오른쪽 그루터기에 사용 가능 여부.
+import MyEmptyArt from '@/components/mypage/MyEmptyArt';
 import { useMemo, useState } from 'react';
 import TopBar from '@/components/common/TopBar';
 import LoginRequired from '@/components/common/LoginRequired';
@@ -36,7 +37,7 @@ export default function CouponsPage() {
     return (
       <div className="mx-auto min-h-screen max-w-[600px] bg-white pb-[86px] pc:pb-16">
         <TopBar title="쿠폰함" />
-        <LoginRequired />
+        <LoginRequired illustration={<MyEmptyArt section="coupons" />} />
       </div>
     );
   }
@@ -62,7 +63,7 @@ export default function CouponsPage() {
 
       {filtered.length === 0 ? (
         <BillingEmpty
-          icon={current.icon}
+          illustration={<MyEmptyArt section="coupons" />}
           title={current.empty}
           desc={filter === 'available' ? '쿠폰을 받으면 결제할 때 바로 쓸 수 있어요' : undefined}
         />

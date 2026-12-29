@@ -2,7 +2,6 @@
 
 // 마이 결제·환불 내역 / 포인트 / 쿠폰함 공통 부품 — 프리티풀 마이 '구매·결제내역' 어법.
 //  · 머리 = 공통 TopBar(56 머리 줄 + 뒤로, 제목 없이) + 그 아래 큰 제목 줄(24) = 제목 ⌄ 거르기(TitleFilterMenu, 탭 대신).
-//  · 빈 화면 = 회색 한 줄이 아니라 토스 아이콘(연회색 동그라미) + 굵은 문구 + 회색 안내 + (있으면) 연파랑 버튼.
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import TopBar from '@/components/common/TopBar';
@@ -39,21 +38,19 @@ export function BillingHeader<K extends string>({
 
 /** 빈 화면 — 아이콘 + 문구 + 안내 + 버튼 */
 export function BillingEmpty({
-  icon,
+  illustration,
   title,
   desc,
   cta,
 }: {
-  icon: string;
+  illustration: ReactNode;
   title: string;
   desc?: string;
   cta?: { href: string; label: string };
 }) {
   return (
     <div className="flex flex-col items-center px-6 pb-16 pt-14 text-center">
-      <span className="flex h-[72px] w-[72px] items-center justify-center rounded-full bg-[#F2F4F6]">
-        <TossIcon name={icon} size={36} />
-      </span>
+      {illustration}
       <p className="mt-4 text-[17px] font-bold tracking-[-0.4px] text-[#191F28]">{title}</p>
       {desc && <p className="mt-1.5 text-[14px] leading-[1.6] tracking-[-0.2px] text-[#8B95A1]">{desc}</p>}
       {cta && (
