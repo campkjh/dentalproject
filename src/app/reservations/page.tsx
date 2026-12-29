@@ -15,7 +15,7 @@ import LoginRequired from '@/components/common/LoginRequired';
 import { HeaderSearchIcon } from '@/components/icons/HeaderIcons';
 import { PocketIcon } from '@/components/icons/PocketIcon';
 import TitleFilterMenu, { type TitleFilterOption } from '@/components/reservations/TitleFilterMenu';
-import MatchCardDeck, { type DeckCard } from '@/components/reservations/MatchCardDeck';
+import ReservationArt from '@/components/reservations/ReservationArt';
 import { useEntranceWindow, useListEntrance, useTabEntrance } from '@/components/reservations/useTabEntrance';
 import styles from '@/components/reservations/match.module.css';
 import { useSession } from '@/lib/supabase/SessionProvider';
@@ -24,7 +24,6 @@ import { useStore } from '@/store';
 import { Reservation } from '@/types';
 import { resolveProductImageUrl } from '@/lib/images';
 import { formatWhen } from '@/lib/reservation-format';
-import MonoIcon from '@/components/common/MonoIcon';
 import { haptic } from '@/lib/haptics';
 import { isAppPayment } from '@/lib/payment-state';
 
@@ -92,7 +91,7 @@ function ReservationCard({ r, onCancel, onReview }: { r: Reservation; onCancel: 
       label: '결제',
       value: (
         <>
-          {isAppPayment({ payment_type: r.paymentType, payment_method: r.paymentMethod }) ? '앱결제' : '현장결제'} · <span className="font-semibold tabular-nums text-[#1E3A78]">{r.amount.toLocaleString()}원</span>
+          {isAppPayment({ payment_type: r.paymentType, payment_method: r.paymentMethod }) ? '앱결제' : '현장결제'} · <span className="font-semibold tabular-nums text-[#492286]">{r.amount.toLocaleString()}원</span>
         </>
       ),
     },
@@ -167,7 +166,7 @@ function ReservationCard({ r, onCancel, onReview }: { r: Reservation; onCancel: 
 export default function ReservationsPage() {
   const router = useRouter();
   const { authUser } = useSession();
-  const { isLoggedIn, reservations, products, showConfirm, showAlert, showToast, updateReservationStatus, hydrateMe } = useStore();
+  const { isLoggedIn, reservations, showConfirm, showAlert, showToast, updateReservationStatus, hydrateMe } = useStore();
   const [filter, setFilter] = useState<FilterKey>('all');
   // 목록 통째 올라오는 효과는 거르기를 바꿨을 때만(첫 진입은 칸별 등장이 대신한다)
   const [filterSwitched, setFilterSwitched] = useState(false);
@@ -187,16 +186,6 @@ export default function ReservationsPage() {
   const visible = useMemo(
     () => (filter === 'all' ? reservations : reservations.filter((r) => r.status === filter)),
     [reservations, filter],
-  );
-
-  // 예약이 하나도 없을 때 — 인기 상품 카드 덱(프리티풀 매칭의 '인기 사회자 덱' 자리)
-  const emptyDeck = useMemo<DeckCard[]>(
-    () => [...products]
-      .sort((a, b) => (b.likeCount ?? 0) + (b.reviewCount ?? 0) - ((a.likeCount ?? 0) + (a.reviewCount ?? 0)))
-      .map((p) => ({ id: p.id, name: p.title, image: resolveProductImageUrl(p.imageUrl, p.id) }))
-      .filter((c) => !!c.image)
-      .slice(0, 7),
-    [products],
   );
 
   // 처음 들어올 때 퀵매칭 등장(제목↑ · 칸 ←) — 뒤로가기·30초 안 재진입은 생략
@@ -281,7 +270,7 @@ export default function ReservationsPage() {
       {!isLoggedIn ? (
         <>
           <h1 className="hidden pb-4 pt-10 text-[26px] font-bold leading-tight tracking-[-0.5px] text-[#191F28] pc:block">예약내역</h1>
-          <LoginRequired title="로그인하고 예약내역을 확인하세요" sub="예약한 시술과 병원별 진행 상태를 한눈에 볼 수 있어요" />
+          <LoginRequired illustration={<ReservationArt />} title="로그인하고 예약내역을 확인하세요" sub="예약한 시술과 병원별 진행 상태를 한눈에 볼 수 있어요" />
         </>
       ) : (
         <div className="grid items-start gap-8 pc:grid-cols-[minmax(0,1fr)_340px] pc:pt-10">
@@ -293,11 +282,9 @@ export default function ReservationsPage() {
             </div>
 
             {reservations.length === 0 ? (
-              // 예약 기록이 없을 때 — 카드 덱(인기 상품) 위 · 권유 · 버튼, 화면 가운데쯤(프리티풀 매칭 빈 화면)
               <div className="flex min-h-[calc(100dvh-220px)] flex-col items-center justify-center px-6 py-10 text-center pc:min-h-[60vh]">
-                {/* 덱 자리는 미리 잡아 둔다(사진이 오기 전후로 글이 튀지 않게) */}
-                <div className={`flex h-[118px] items-center justify-center ${enterWindow ? styles.enterTitle : ''}`} style={{ animationDelay: '.1s' }}>
-                  {emptyDeck.length > 0 && <MatchCardDeck cards={emptyDeck} />}
+                <div className={enterWindow ? styles.enterTitle : ''} style={{ animationDelay: '.1s' }}>
+                  <ReservationArt />
                 </div>
                 <p className={`mt-5 text-[19px] font-bold tracking-[-0.4px] text-[#191F28] ${enterWindow ? styles.enterTitle : ''}`} style={{ animationDelay: '.22s' }}>
                   아직 예약한 시술이 없어요
@@ -305,10 +292,9 @@ export default function ReservationsPage() {
                 <p className={`mt-1.5 text-[15px] leading-[1.6] tracking-[-0.2px] text-[#8B95A1] ${enterWindow ? styles.enterSub : ''}`} style={{ animationDelay: '.3s' }}>
                   마음에 드는 시술을 찾아 바로 예약해 보세요
                 </p>
-                {/* 프리티풀 시안('팔로우' 버튼) — 연파랑 면 · 파랑 굵은 글자 · 모서리 높이의 1/4 */}
                 <Link
                   href="/"
-                  className={`mt-5 inline-flex h-[46px] items-center rounded-[12px] bg-primary-light px-5 text-[16px] font-bold tracking-[-0.3px] text-primary transition active:scale-[0.97] active:bg-primary-pressed ${enterWindow ? styles.enterSub : ''}`}
+                  className={`mt-5 inline-flex h-[54px] items-center rounded-[17px] bg-primary px-7 text-[17px] font-bold tracking-[-0.3px] text-white transition active:scale-[0.97] active:bg-primary-dark ${enterWindow ? styles.enterSub : ''}`}
                   style={{ animationDelay: '.38s' }}
                 >
                   시술 둘러보기
@@ -343,9 +329,7 @@ export default function ReservationsPage() {
                 {visible.length === 0 ? (
                   // 고른 상태에 예약이 없을 때 — 회색 둥근 칸 아이콘 · 19 굵은 제목 · 15 회색 부제
                   <div className="flex flex-col items-center px-6 py-20 text-center">
-                    <span className="flex h-[72px] w-[72px] items-center justify-center rounded-[24px] bg-[#F2F4F6]">
-                      <MonoIcon name="calendar-x" size={34} color="#B0B8C1" />
-                    </span>
+                    <ReservationArt compact />
                     <p className="mt-5 text-[19px] font-bold tracking-[-0.4px] text-[#191F28]">
                       {filter === 'all' ? '예약' : statusLabel[filter]} 상태인 예약이 없어요
                     </p>

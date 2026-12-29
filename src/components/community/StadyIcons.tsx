@@ -94,18 +94,18 @@ const mk = (from: string, to: string, color: string, inkA: string): BoardTone =>
   bg: `linear-gradient(135deg, ${from}, ${to})`, color,
   ink: `linear-gradient(90deg, ${inkA} 0%, #111827 100%)`,
 });
-const TONE_BLUE = mk('#5a90f3', '#5087f0', '#fff', '#8037FF');
+const TONE_PURPLE = mk('var(--primary)', 'var(--primary-dark)', '#fff', 'var(--primary)');
 const TONE_GRAY = mk('#b7bdc3', '#adb4bb', '#4e5968', '#6b7684');
 const TONE_RED = mk('#e6767b', '#e56e73', '#fff', '#d9434b');
 const TONE_ORANGE = mk('#f3b14e', '#f3af49', '#fff', '#e8830a');
 const TONE_YELLOW = mk('#f8d575', '#f7d372', '#6b5300', '#c28f00');
 const TONE_GREEN = mk('#77d4a5', '#74d2a2', '#fff', '#1fa36a');
 const TONES: Record<string, BoardTone> = {
-  임플란트: TONE_BLUE, 교정: TONE_GREEN, 치아미백: TONE_YELLOW, 사랑니: TONE_ORANGE, 스케일링: TONE_GRAY, 일반진료: TONE_RED,
-  질문: TONE_ORANGE, 자유: TONE_BLUE, 치과: TONE_GREEN,
-  자유수다: TONE_BLUE, 시술질문: TONE_ORANGE, 병원추천: TONE_GREEN,
+  임플란트: TONE_PURPLE, 교정: TONE_GREEN, 치아미백: TONE_YELLOW, 사랑니: TONE_ORANGE, 스케일링: TONE_GRAY, 일반진료: TONE_RED,
+  질문: TONE_ORANGE, 자유: TONE_PURPLE, 치과: TONE_GREEN,
+  자유수다: TONE_PURPLE, 시술질문: TONE_ORANGE, 병원추천: TONE_GREEN,
 };
-const FALLBACK = [TONE_YELLOW, TONE_GRAY, TONE_GREEN, TONE_BLUE];
+const FALLBACK = [TONE_YELLOW, TONE_GRAY, TONE_GREEN, TONE_PURPLE];
 export function boardTone(name: string): BoardTone {
   if (TONES[name]) return TONES[name];
   let h = 0;

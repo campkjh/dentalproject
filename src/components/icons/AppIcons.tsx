@@ -131,9 +131,9 @@ export function IconEye({ size = 24 }: IconProps) {
     <svg {...wrap(size)}>
       <path
         d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"
-        fill="#93C5FD"
+        fill="#C9ACFF"
       />
-      <circle cx="12" cy="12" r="3.5" fill="#1E40AF" />
+      <circle cx="12" cy="12" r="3.5" fill="#5921A7" />
       <circle cx="13" cy="11" r="1" fill="#fff" />
     </svg>
   );

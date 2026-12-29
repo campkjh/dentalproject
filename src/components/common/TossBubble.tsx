@@ -40,7 +40,7 @@ export function BubbleClockIcon() {
     <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
       <defs>
         <linearGradient id="tbClock" x1="4" y1="3" x2="24" y2="25" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#6AA8FF" />
+          <stop stopColor="#B48BFF" />
           <stop offset="1" stopColor="#8037FF" />
         </linearGradient>
       </defs>

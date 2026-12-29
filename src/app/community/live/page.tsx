@@ -436,7 +436,7 @@ export default function CommunityLivePage() {
             className="flex items-center gap-0 rounded-full overflow-hidden"
             style={{
               backgroundColor: '#F2F4F6',
-              border: input.trim() ? '1.5px solid #BFDBFE' : '1.5px solid transparent',
+              border: input.trim() ? '1.5px solid #DCCAFF' : '1.5px solid transparent',
               transition: 'border-color 200ms ease',
             }}
           >

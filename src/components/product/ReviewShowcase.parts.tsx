@@ -65,14 +65,14 @@ function Odometer({ value }: { value: string }) {
 function CheckCircle({ className = '', size = 26 }: { className?: string; size?: number }) {
   return (
     <svg className={className} width={size} height={size} viewBox="0 0 26 26" aria-hidden>
-      <circle cx="13" cy="13" r="13" fill="#3180F7" />
+      <circle cx="13" cy="13" r="13" fill="#8037FF" />
       <path d="M7.6 13.4l3.6 3.5 7.2-7.6" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
 
 const PERSON_TINT = [
-  ['#3180F7', 'rgba(49,128,247,.13)'],
+  ['#8037FF', 'rgba(128,55,255,.13)'],
   ['#8B95A1', 'rgba(139,149,161,.15)'],
   ['#13B4A6', 'rgba(19,180,166,.14)'],
   ['#F2B100', 'rgba(242,177,0,.15)'],
@@ -92,7 +92,7 @@ function PersonBadge({ i }: { i: number }) {
 }
 
 /** 리포트 항목 아이콘 — 효과(반짝 치아) · 통증(하트) · 상담(말풍선) · 시설(건물) · 가격(동전) */
-const REPORT_COLORS = ['#3180F7', '#F04452', '#13B4A6', '#8B6CF0', '#FFB331'];
+const REPORT_COLORS = ['#8037FF', '#F04452', '#13B4A6', '#8B6CF0', '#FFB331'];
 function ReportIcon({ i, on }: { i: number; on: boolean }) {
   const c = on ? REPORT_COLORS[i % REPORT_COLORS.length] : '#B9C0C8';
   const k = i % 5;

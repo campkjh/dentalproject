@@ -278,9 +278,9 @@ function VaRow({ label, value, copyable }: { label: string; value: string; copya
   const [copied, setCopied] = useState(false);
   return (
     <div className="flex min-h-10 items-center gap-3 py-1">
-      <span className="w-[76px] shrink-0 text-[16px] text-[#5B6B8C]">{label}</span>
+      <span className="w-[76px] shrink-0 text-[16px] text-[#685B80]">{label}</span>
       <span className="flex min-w-0 flex-1 items-center gap-2">
-        <span className="min-w-0 flex-1 truncate text-[16px] font-semibold text-[#1E3A78]">{value}</span>
+        <span className="min-w-0 flex-1 truncate text-[16px] font-semibold text-[#492286]">{value}</span>
         {copyable && value !== '-' && (
           <button
             type="button"

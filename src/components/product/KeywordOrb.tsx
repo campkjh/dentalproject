@@ -45,7 +45,7 @@ const ORB_BG = [
   'radial-gradient(ellipse 86.9% 35.4% at 47.4% 2.2%, rgba(255,242,255,0.583) 0%, rgba(255,242,255,0.292) 33.2%, rgba(255,242,255,0) 100%)',
   'radial-gradient(ellipse 47.6% 43.3% at 23.5% 97.1%, rgba(196,225,216,0.937) 0%, rgba(196,225,216,0.468) 33.8%, rgba(196,225,216,0) 100%)',
   'radial-gradient(ellipse 49.8% 53% at 96% 37.5%, rgba(129,46,247,0.589) 0%, rgba(129,46,247,0.295) 59.1%, rgba(129,46,247,0) 100%)',
-  'radial-gradient(ellipse 54.6% 55% at 61% 47.4%, #555FED 0%, #5B65F4 20%, #727BF3 40%, #949FF5 60%, #BEC9F6 80%, #DBE0F9 100%)',
+  'radial-gradient(ellipse 54.6% 55% at 61% 47.4%, #752AE0 0%, #8037FF 20%, #985AFF 40%, #B58AFB 60%, #DAC4FF 80%, #EEE3FF 100%)',
 ].join(', ');
 
 type Slot = { kind: 'p' | 's'; side: 'l' | 'r' | 'c'; dy: number; ov?: number; dx?: number };

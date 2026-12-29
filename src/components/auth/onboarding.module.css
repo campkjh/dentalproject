@@ -183,7 +183,7 @@
   justify-content: center;
   border-radius: 10px;
   background: #fff;
-  box-shadow: 0 2px 8px rgba(47, 111, 228, .12);
+  box-shadow: 0 2px 8px rgba(128, 55, 255, .12);
 }
 .brandMark img { width: 20px; height: 20px; object-fit: contain; }
 .topSpacer { width: 44px; flex: none; }

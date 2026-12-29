@@ -316,8 +316,8 @@ function PaymentPage() {
             <span className="rounded-[6px] bg-primary px-2 py-1 text-[13.5px] font-bold text-white">{paymentMethod === '앱결제' ? '앱결제' : '현장결제'}</span>
             {discountRate > 0 && <span className="text-[14px] font-semibold text-primary">상품 {discountRate}% 할인 적용</span>}
           </div>
-          <p className="mt-3 text-[15px] font-semibold text-[#1E3A78]">최종 결제금액</p>
-          <p key={totalPrice} className={cx('mt-0.5 text-[30px] font-bold tracking-[-0.8px] text-[#1E3A78]', s.pop)}>{totalPrice.toLocaleString()}원</p>
+          <p className="mt-3 text-[15px] font-semibold text-[#492286]">최종 결제금액</p>
+          <p key={totalPrice} className={cx('mt-0.5 text-[30px] font-bold tracking-[-0.8px] text-[#492286]', s.pop)}>{totalPrice.toLocaleString()}원</p>
           {totalSavings > 0 && (
             <p key={totalSavings} className="mt-1 text-[14px] font-semibold text-primary">쿠폰·포인트로 {totalSavings.toLocaleString()}원 아꼈어요</p>
           )}
@@ -455,7 +455,7 @@ function PaymentPage() {
           {pointsToUse > 0 && <PriceLine label="포인트 사용" value={`-${pointsToUse.toLocaleString()}원`} minus />}
           <div className="mt-2 flex items-center justify-between rounded-[14px] bg-[#F2F4F6] px-4 py-4">
             <span className="text-[17px] font-bold text-[#191F28]">최종 결제금액</span>
-            <b key={totalPrice} className={cx('text-[20px] font-bold tracking-[-0.4px] text-[#1E3A78]', s.pop)}>{totalPrice.toLocaleString()}원</b>
+            <b key={totalPrice} className={cx('text-[20px] font-bold tracking-[-0.4px] text-[#492286]', s.pop)}>{totalPrice.toLocaleString()}원</b>
           </div>
         </div>
       </div>

@@ -5,17 +5,21 @@
 import MonoIcon from './MonoIcon';
 
 export default function LoginRequired({
+  illustration,
   title = '로그인이 필요해요',
   sub = '로그인하면 포켓·예약내역·포인트를 한곳에서 볼 수 있어요',
 }: {
+  illustration?: React.ReactNode;
   title?: string;
   sub?: string;
 }) {
   return (
     <div className="flex min-h-[calc(100dvh-220px)] flex-col items-center justify-center px-6 py-10 text-center pc:min-h-[60vh]">
-      <span className="qd-a-item flex h-[72px] w-[72px] items-center justify-center rounded-[24px] bg-[#F2F4F6]">
-        <MonoIcon name="lock" size={34} color="#B0B8C1" />
-      </span>
+      {illustration ?? (
+        <span className="qd-a-item flex h-[72px] w-[72px] items-center justify-center rounded-[24px] bg-[#F2F4F6]">
+          <MonoIcon name="lock" size={34} color="#B0B8C1" />
+        </span>
+      )}
       <p className="qd-a-item mt-5 break-keep text-[19px] font-bold tracking-[-0.4px] text-[#191F28]" style={{ animationDelay: '.06s' }}>{title}</p>
       <p className="qd-a-item mt-1.5 break-keep text-[15px] leading-[1.6] tracking-[-0.2px] text-[#8B95A1]" style={{ animationDelay: '.12s' }}>{sub}</p>
       <button

@@ -448,7 +448,7 @@ function ReviewWritePage({ partner }: { partner: boolean }) {
           onClick={handleSubmit}
           disabled={submitting || !canSubmit}
           className={`h-14 w-full rounded-[18px] text-[17px] font-bold transition-colors btn-press disabled:opacity-60 ${
-            canSubmit ? 'bg-primary text-white active:bg-[#3D74DF]' : 'bg-[#F2F4F6] text-[#B0B8C1]'
+            canSubmit ? 'bg-primary text-white active:bg-[#6321D5]' : 'bg-[#F2F4F6] text-[#B0B8C1]'
           }`}
         >
           {submitting ? '사진을 저장하고 등록하는 중…' : partner ? '초기 리뷰 등록하기' : '리뷰 등록하고 500P 받기'}

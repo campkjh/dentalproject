@@ -36,19 +36,19 @@ export default function AiIcon({
     >
       <defs>
         <linearGradient id={starId} x1="7" y1="3.5" x2="15" y2="21.5" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#A9A4FA" />
-          <stop offset="0.42" stopColor="#6A6CF6" />
-          <stop offset="0.72" stopColor="#4F86F4" />
-          <stop offset="1" stopColor="#7BD0FA" />
+          <stop offset="0" stopColor="#C5A9FF" />
+          <stop offset="0.42" stopColor="#9355FF" />
+          <stop offset="0.72" stopColor="#8037FF" />
+          <stop offset="1" stopColor="#D0B1FF" />
         </linearGradient>
         {tile && (
           <linearGradient id={tileId} x1="0" y1="0" x2="0" y2="24" gradientUnits="userSpaceOnUse">
             <stop offset="0" stopColor="#F8FBFF" />
-            <stop offset="1" stopColor="#EDF3FE" />
+            <stop offset="1" stopColor="#F4EFFF" />
           </linearGradient>
         )}
       </defs>
-      {tile && <rect x="0.4" y="0.4" width="23.2" height="23.2" rx="7.4" fill={`url(#${tileId})`} stroke="#E3EBFA" strokeWidth="0.8" />}
+      {tile && <rect x="0.4" y="0.4" width="23.2" height="23.2" rx="7.4" fill={`url(#${tileId})`} stroke="#EDE1FF" strokeWidth="0.8" />}
       <g transform={tile ? 'translate(3 3) scale(0.75)' : undefined}>
         <g className={spin ? 'ai-icon-spin' : undefined}>
           <path d={AI_STAR_PATH} fill={`url(#${starId})`} />

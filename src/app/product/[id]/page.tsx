@@ -410,20 +410,20 @@ export default function ProductDetailPage() {
                   </div>
                   {selected.original > selected.price && (
                     <p className="mt-3 flex items-baseline gap-1.5 text-[17px] font-bold">
-                      <span className="text-[#1E3A78]">{selected.discount}%</span>
+                      <span className="text-[#492286]">{selected.discount}%</span>
                       <span className="font-medium text-[#B0B8C1] line-through">{selected.original.toLocaleString()}원</span>
                     </p>
                   )}
                   <button type="button" onClick={() => setPriceOpen(v => !v)} aria-expanded={priceOpen} className={`flex items-baseline gap-2 text-left ${selected.original > selected.price ? 'mt-0.5' : 'mt-3'}`}>
-                    <span className="text-[30px] font-bold tracking-[-0.8px] text-[#1E3A78]">{selected.price.toLocaleString()}원</span>
-                    <span className="flex items-center gap-0.5 text-[17px] font-bold text-[#1E3A78]">
+                    <span className="text-[30px] font-bold tracking-[-0.8px] text-[#492286]">{selected.price.toLocaleString()}원</span>
+                    <span className="flex items-center gap-0.5 text-[17px] font-bold text-[#492286]">
                       {selected.original > selected.price ? '할인 적용가' : 'VAT 포함'}
                       <ChevronDown size={18} strokeWidth={2.4} className="transition-transform duration-300" style={{ transform: priceOpen ? 'rotate(180deg)' : undefined }} />
                     </span>
                   </button>
                   <div className="grid transition-all duration-500" style={{ gridTemplateRows: priceOpen ? '1fr' : '0fr', opacity: priceOpen ? 1 : 0, transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)' }}>
                     <div className="overflow-hidden">
-                      <div className="mt-3 space-y-1.5 border-t border-[#DCE7FA] pt-3 text-[14px]">
+                      <div className="mt-3 space-y-1.5 border-t border-[#E9DFFF] pt-3 text-[14px]">
                         <p className="flex justify-between text-[#4E5968]"><span>정가</span><span>{selected.original.toLocaleString()}원</span></p>
                         {selected.original > selected.price && <p className="flex justify-between text-[#4E5968]"><span>할인</span><span className="text-primary">-{(selected.original - selected.price).toLocaleString()}원</span></p>}
                         <p className="flex justify-between font-bold text-[#191F28]"><span>결제 금액(VAT 포함)</span><span>{selected.price.toLocaleString()}원</span></p>
@@ -556,7 +556,7 @@ export default function ProductDetailPage() {
                       <span className="min-w-0 flex-1">
                         <span className={`block break-keep text-[16px] leading-[1.4] ${on ? 'font-bold text-primary' : 'text-[#333D4B]'}`}>{o.name}</span>
                         <span className="mt-1.5 flex flex-wrap items-baseline gap-x-1.5">
-                          {o.discount > 0 && <span className="text-[15px] font-bold text-[#1E3A78]">{o.discount}%</span>}
+                          {o.discount > 0 && <span className="text-[15px] font-bold text-[#492286]">{o.discount}%</span>}
                           <span className="text-[18px] font-bold tracking-[-0.4px] text-[#191F28]">{o.price.toLocaleString()}원</span>
                           {o.original > o.price && <span className="text-[13px] text-[#B0B8C1] line-through">{o.original.toLocaleString()}원</span>}
                         </span>

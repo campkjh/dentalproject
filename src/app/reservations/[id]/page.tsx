@@ -179,8 +179,8 @@ export default function ReservationDetailPage() {
         {/* 금액 카드 — 상품 상세 가격 카드와 같은 연파랑 · 남색 */}
         <div className="mt-4 rounded-[14px] bg-primary-light px-5 pb-5 pt-4">
           <span className="rounded-[6px] bg-primary px-2 py-1 text-[13.5px] font-bold text-white">{appPay ? '앱결제' : '현장결제'}</span>
-          <p className="mt-3 text-[15px] font-semibold text-[#1E3A78]">{appPay && paid ? '결제한 금액' : appPay ? '결제 금액' : '예약 금액'}</p>
-          <p className="mt-0.5 text-[30px] font-bold tracking-[-0.8px] text-[#1E3A78]">{r.amount.toLocaleString()}원</p>
+          <p className="mt-3 text-[15px] font-semibold text-[#492286]">{appPay && paid ? '결제한 금액' : appPay ? '결제 금액' : '예약 금액'}</p>
+          <p className="mt-0.5 text-[30px] font-bold tracking-[-0.8px] text-[#492286]">{r.amount.toLocaleString()}원</p>
         </div>
 
         <div className="mt-3">

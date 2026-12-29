@@ -398,10 +398,10 @@ export default function PocketPage() {
             <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-full h-8 bg-gradient-to-b from-white/0 to-white" />
             <div className="flex items-center justify-between rounded-[14px] bg-primary-light px-4 py-3">
               <span className="text-[14.5px] tracking-[-0.2px] text-[#4E5968]">
-                선택 <b className="font-bold tabular-nums text-[#1E3A78]">{selected.length}개</b>
+                선택 <b className="font-bold tabular-nums text-[#492286]">{selected.length}개</b>
                 {saved > 0 && <span className="ml-1.5 font-semibold text-primary">{won(saved)} 할인</span>}
               </span>
-              <span className="text-[20px] font-bold tabular-nums tracking-[-0.5px] text-[#1E3A78]">{won(total)}</span>
+              <span className="text-[20px] font-bold tabular-nums tracking-[-0.5px] text-[#492286]">{won(total)}</span>
             </div>
             <button
               type="button"
