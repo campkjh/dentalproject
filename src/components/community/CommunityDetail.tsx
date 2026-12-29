@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import MyEmptyArt from '@/components/mypage/MyEmptyArt';
 import { useRouter } from 'next/navigation';
 import { useStore } from '@/store';
 import Avatar from '@/components/common/Avatar';
@@ -239,7 +240,12 @@ export default function CommunityDetail({ postId, commentsOnly = false, onClose,
 
   const list = commentsError ? <div className={styles.error} role="alert">{commentsError}<button type="button" onClick={loadComments}>다시 시도</button></div>
     : commentsLoading && !comments.length ? <CommunitySkeleton count={2} />
-    : !comments.length ? <div className={styles.sleep}><img src="/icons/toss/sleeping.svg" alt="" width={44} height={44} /><p>댓글이 자고있나봐요<br />깨워주세요!</p></div>
+    : !comments.length ? (
+      <div className={styles.emptyComments}>
+        <MyEmptyArt section="community-comments" />
+        <p>아직 댓글이 없어요</p>
+      </div>
+    )
     : <div className={styles.cList}>{roots.map(c => renderComment(c))}</div>;
 
   const form = postId.startsWith('preview-') ? <p className="p-4 text-sm text-slate-500">예시 게시글과 댓글은 읽기 전용입니다.</p> : <form className={styles.compose} onSubmit={e => { e.preventDefault(); void send(); }}>

@@ -141,8 +141,11 @@ button.tagBadge:hover { border-color: #d1d5db; }
 .moreBtn { margin-left: auto; margin-right: -4px; display: inline-flex; align-items: center; padding: 6px 4px; color: #9ca3af; line-height: 0; }
 
 /* 빈 목록 · 스켈레톤 */
-.emptyPanel { display: grid; gap: 12px; justify-items: start; border-top: 1px solid #eef0f3; border-bottom: 1px solid #eef0f3; padding: 22px 2px; }
-.emptyPanel p { margin: 0; color: #6b7280; font-size: 14px; font-weight: 500; }
+.emptyPanel, .emptyComments { display: flex; flex-direction: column; align-items: center; gap: 12px; background: #fff; text-align: center; }
+.emptyPanel { padding: 36px 12px 56px; }
+.emptyComments { padding: 20px 12px 28px; }
+.emptyPanel p, .emptyComments p { margin: 0; color: #191f28; font-size: 17px; font-weight: 700; line-height: 1.5; word-break: keep-all; }
+.emptyComments p { font-size: 15px; }
 .emptyPanel button { font-size: 14px; font-weight: 700; color: var(--primary); padding: 0; }
 .moreLoad { display: flex; justify-content: center; padding: 22px 0 8px; }
 .moreLoad button { font-size: 14px; font-weight: 600; color: #8a909c; padding: 8px 12px; }
@@ -238,9 +241,6 @@ button.tagBadge:hover { border-color: #d1d5db; }
 .cLike svg, .cReply svg { width: 20px; height: 20px; }
 .cLike[aria-pressed=true] { color: #f04452; }
 .cTextBtn { padding: 4px 2px; color: #e85d5d; font-size: 14px; font-weight: 600; }
-.sleep { text-align: center; padding: 36px 0 24px; }
-.sleep img { display: block; margin: 0 auto 8px; }
-.sleep p { margin: 0; color: #8a909c; font-size: 14px; font-weight: 600; line-height: 1.5; }
 
 /* 목록에서 여는 댓글 시트(스타디 ccs) */
 .ccs { display: flex; flex-direction: column; height: min(70dvh, 680px); min-height: 0; }
