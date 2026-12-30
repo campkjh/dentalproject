@@ -35,9 +35,11 @@ export function buildScheduleChangeContent(hospitalName: string, previous?: stri
   return `${hospitalName}의 방문일시가 ${before}에서 ${after}(으)로 변경되었습니다.`;
 }
 
+/** 일정 변경 알림의 제목에는 모두 '스케줄'이 들어간다. 내용에는 고객이 적은 이름이 섞이므로 제목으로만 고른다. */
+export const SCHEDULE_TITLE_PATTERN = '%스케줄%';
+
 function isScheduleNotification(row: NotificationRow) {
-  const text = `${row.title ?? ''} ${row.content ?? ''}`;
-  return text.includes('스케줄') || text.includes('방문일시') || text.includes('예약일시');
+  return (row.title ?? '').includes('스케줄');
 }
 
 function reservationIdFromLink(link?: string | null) {
@@ -83,6 +85,7 @@ export async function getScheduleHistoryForReservation(admin: any, reservationId
     .from('notifications')
     .select('id, title, content, link, created_at')
     .in('link', [`/reservations/${reservationId}`, `/partner/reservations/${reservationId}`])
+    .like('title', SCHEDULE_TITLE_PATTERN)
     .order('created_at', { ascending: false })
     .limit(20);
 

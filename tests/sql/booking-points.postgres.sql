@@ -18,6 +18,7 @@ insert into public.products(id,hospital_id,price,status,approval_status) values 
 \ir ../../supabase/migrations/0026_review_point_award.sql
 \ir ../../supabase/migrations/0027_booking_points_paid_reviews.sql
 \ir ../../supabase/migrations/0028_customer_booking_server_writes.sql
+\ir ../../supabase/migrations/20261230033000_link_booking_notice_to_reservation.sql
 
 create function public.test_booking(points integer, expected integer, method text default '앱결제') returns jsonb language sql as $$
 select public.create_customer_booking('11111111-1111-4111-8111-111111111111',jsonb_build_object('hospital_id','33333333-3333-4333-8333-333333333333','product_id','44444444-4444-4444-8444-444444444444','visit_at','2026-12-01T10:00:00+09:00','amount',expected,'points_used',points,'payment_method',method,'customer_name','테스트','customer_phone','01000000000')) $$;
@@ -27,6 +28,8 @@ begin
  a:=public.test_booking(200,0); r:=(a->>'id')::uuid;
  assert (select points=300 from profiles where id='11111111-1111-4111-8111-111111111111'), 'point deduction';
  assert (select count(*)=2 from notifications), 'zero payment booking notices';
+ assert (select link='/partner/reservations/'||r from notifications where title='새 예약이 들어왔습니다'), 'hospital notice opens the booking';
+ assert (select link='/reservations/'||r from notifications where title='예약이 접수되었습니다'), 'customer notice opens the booking';
  update reservations set status='cancelled' where id=r;
  update reservations set status='cancelled' where id=r;
  assert (select points=500 from profiles where id='11111111-1111-4111-8111-111111111111'), 'refund exactly once';

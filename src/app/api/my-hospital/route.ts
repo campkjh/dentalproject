@@ -2,7 +2,7 @@ import { parseHospitalPaymentSettings, paymentSettingsFromRow } from '@/lib/hosp
 import { isBookingMethods } from '@/lib/booking-methods';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse, type NextRequest } from 'next/server';
-import { attachScheduleHistory } from '@/lib/db/reservation-history';
+import { attachScheduleHistory, SCHEDULE_TITLE_PATTERN } from '@/lib/db/reservation-history';
 import { cancelExpiredPendingReservations, completePastConfirmedReservations } from '@/lib/db/reservation-status';
 import { extractProductDetailImageUrl, getVisibleProductTags, normalizeProductImageUrl } from '@/lib/images';
 import { createClient, createAdminClient } from '@/lib/supabase/server';
@@ -344,6 +344,7 @@ export async function GET() {
     .from('notifications')
     .select('id, title, content, link, created_at')
     .in('link', links)
+    .like('title', SCHEDULE_TITLE_PATTERN)
     .order('created_at', { ascending: false })
     .limit(300)
   ))).flatMap((result) => result.data ?? []);

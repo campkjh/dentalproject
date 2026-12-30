@@ -4,7 +4,7 @@
 //  · 머리 줄 = 56 흰 줄에 40 둥근 뒤로 버튼(퀵매칭 화살표)만 + 오른쪽 자리. 제목은 그 아래 큰 글씨 24 로 아래→위 페이드.
 //  · 스크롤하면 머리 아래 흰 그라데이션 그늘. 마이 PC 오른쪽 칸(DetailPanelBackContext) 안에서는 뒤로 = 칸 닫기.
 //  · titleNode(제목 대신 직접 그린 머리 내용)가 있으면 옛처럼 머리 줄 안에 둔다.
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useContext, useEffect, useRef, useState } from 'react';
 import { DetailPanelBackContext } from './detail-panel-context';
 
@@ -40,6 +40,7 @@ function BackIcon() {
 
 export default function TopBar({ title, sub, titleNode, showBack = true, rightContent, transparent = false }: TopBarProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const closePanel = useContext(DetailPanelBackContext);
   const headerRef = useRef<HTMLElement>(null);
   const [scrolled, setScrolled] = useState(false);
@@ -58,6 +59,13 @@ export default function TopBar({ title, sub, titleNode, showBack = true, rightCo
     return () => scroller.removeEventListener('scroll', read);
   }, []);
 
+  // 휴대폰 알림을 눌러 이 화면부터 열렸으면 돌아갈 곳이 없다 — 병원 화면은 병원 홈, 나머지는 홈으로
+  const goBack = () => {
+    if (closePanel) closePanel();
+    else if (window.history.length > 1) router.back();
+    else router.replace(pathname.startsWith('/partner/') ? '/partner' : '/');
+  };
+
   return (
     <>
       <header
@@ -68,7 +76,7 @@ export default function TopBar({ title, sub, titleNode, showBack = true, rightCo
         {showBack && (
           <button
             type="button"
-            onClick={() => { if (closePanel) closePanel(); else router.back(); }}
+            onClick={goBack}
             className="qd-back"
             aria-label="뒤로 가기"
             title="뒤로 가기"
