@@ -20,6 +20,7 @@ import { useSession } from '@/lib/supabase/SessionProvider';
 import { useReservationRealtimeRefresh } from '@/lib/realtime/reservations';
 import { useStore } from '@/store';
 import { haptic } from '@/lib/haptics';
+import { keptOnUpdate, useKeepOnUpdate } from '@/lib/keep-on-update';
 import { allSlotsForDay, type HoursByDow } from '@/components/booking/schedule';
 import { isAppPayment, paymentLabel } from '@/lib/payment-state';
 
@@ -428,7 +429,8 @@ function ScheduleSettingsView({
   const showToast = useStore((s) => s.showToast);
   const showConfirm = useStore((s) => s.showConfirm);
   const today = new Date();
-  const [selected, setSelected] = useState(dateKey(today));
+  const [selected, setSelected] = useState(() => keptOnUpdate<string>('partner-schedule') ?? dateKey(today));
+  useKeepOnUpdate('partner-schedule', selected === dateKey(today) ? null : selected);
   const [settings, setSettings] = useState<ScheduleSettings>({ disabledDays: [], disabledSlots: {}, hoursByDow: {} });
   const [loadingSettings, setLoadingSettings] = useState(true);
   const [savingAction, setSavingAction] = useState(false);
@@ -808,8 +810,10 @@ export default function PartnerReservationsPage() {
   const { authUser } = useSession();
   const showToast = useStore((s) => s.showToast);
   const now = new Date();
-  const [activeTab, setActiveTab] = useState<ReservationTabKey>('reservations');
-  const [selected, setSelected] = useState(dateKey(now));
+  const [activeTab, setActiveTab] = useState<ReservationTabKey>(() => keptOnUpdate<{ tab: ReservationTabKey }>('partner-reservations')?.tab ?? 'reservations');
+  const [selected, setSelected] = useState(() => keptOnUpdate<{ date: string | null }>('partner-reservations')?.date ?? dateKey(now));
+  // 오늘을 보고 있었으면 날짜는 남기지 않는다(밤새 켜 둔 화면이 어제로 열리지 않게)
+  useKeepOnUpdate('partner-reservations', { tab: activeTab, date: selected === dateKey(now) ? null : selected });
   const [assignTarget, setAssignTarget] = useState<ReservationRow | null>(null);
   const [assignDoctorId, setAssignDoctorId] = useState('');
   const [assigning, setAssigning] = useState(false);
