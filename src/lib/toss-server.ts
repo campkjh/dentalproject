@@ -64,8 +64,9 @@ export async function cancelTossPayment(paymentKey: string, cancelReason: string
       headers: {
         Authorization: authorization(secretKey),
         'Content-Type': 'application/json',
-        // 같은 결제를 겹쳐 취소 요청해도 한 번만 처리되도록. 실패한 뒤 다시 환불할 때는 예전 실패 응답이 되돌아오지 않게 분 단위로 바꾼다
-        'Idempotency-Key': `cancel-${paymentKey}`,
+        // 같은 결제를 겹쳐 취소 요청해도 한 번만 처리되도록. 토스는 같은 키에 처음 응답을 15일 동안 그대로 돌려주므로,
+        // 한 번 실패한 뒤 다시 환불할 수 있게 분 단위로 바꾼다. 전액 취소만 하므로 키가 달라도 두 번 환불되지 않는다
+        'Idempotency-Key': `cancel-${paymentKey}-${Math.floor(Date.now() / 60000)}`,
       },
       body: JSON.stringify({ cancelReason: cancelReason.slice(0, 200) }),
     });

@@ -60,6 +60,7 @@ function reservationFromRow(r: any): Reservation {
     hospitalImage: resolveHospitalImageUrl(r.hospital),
     location: r.hospital?.location ?? '',
     visitDate: r.visit_at ? new Date(r.visit_at).toLocaleString('ko-KR') : '',
+    visitAt: r.visit_at ?? undefined,
     reservationDate: r.reservation_at ? new Date(r.reservation_at).toLocaleString('ko-KR') : '',
     cancelDate: r.cancel_at ? new Date(r.cancel_at).toLocaleString('ko-KR') : undefined,
     amount: r.amount ?? 0,

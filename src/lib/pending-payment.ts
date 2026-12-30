@@ -23,6 +23,25 @@ export function clearPendingPayment() {
   }
 }
 
+/**
+ * 결제를 마치지 않은 예약을 취소한다. 다른 창에서 이미 결제를 마친 예약이면 서버가 그대로 두고 'paid' 를 돌려준다.
+ * 취소하지 못했어도(네트워크 오류 등) 30분 뒤 자동 취소되므로 오류로 알리지 않는다.
+ */
+export async function cancelUnpaidReservation(reservationId: string, cancelReason: string): Promise<'paid' | 'done'> {
+  try {
+    const res = await fetch(`/api/reservations/${encodeURIComponent(reservationId)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: 'cancelled', onlyIfUnpaid: true, cancelReason }),
+    });
+    if (res.ok) return 'done';
+    const data = await res.json().catch(() => ({}));
+    return data?.code === 'ALREADY_PAID' ? 'paid' : 'done';
+  } catch {
+    return 'done';
+  }
+}
+
 /** 결제가 끝나지 않은 채 남은 예약이 있으면 취소한다. */
 export function cancelAbandonedPayment() {
   let reservationId: string | null = null;
@@ -33,9 +52,5 @@ export function cancelAbandonedPayment() {
     return;
   }
   if (!reservationId) return;
-  fetch(`/api/reservations/${encodeURIComponent(reservationId)}`, {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ status: 'cancelled', cancelReason: '결제를 완료하지 않아 예약이 취소되었습니다.' }),
-  }).catch(() => {});
+  void cancelUnpaidReservation(reservationId, '결제를 완료하지 않아 예약이 취소되었습니다.');
 }

@@ -174,7 +174,9 @@ export default function PartnerReservationCancelPage() {
     }
     showConfirm(
       '예약을 취소하시겠습니까?',
-      '작성한 취소 사유가 고객에게 전달됩니다.',
+      reservation?.payment_status === 'paid'
+        ? '작성한 취소 사유가 고객에게 전달되고, 앱에서 결제한 금액은 전액 환불됩니다.'
+        : '작성한 취소 사유가 고객에게 전달됩니다.',
       async () => {
         setSubmitting(true);
         try {
@@ -221,7 +223,7 @@ export default function PartnerReservationCancelPage() {
           {/* ─── 상태 · 상품 · 금액 · 일정 ─── */}
           <div className="px-5 pb-5 pt-2">
             <div className="flex items-center gap-2">
-              <span className={`inline-flex h-7 items-center rounded-[6px] px-2 text-[14px] font-bold ${statusCopy.tone}`}>{statusCopy.label}</span>
+              <span className={`inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-[6px] px-2 text-[14px] font-bold ${statusCopy.tone}`}>{statusCopy.label}</span>
               <span className="min-w-0 truncate text-[15px] text-[#4E5968]">{statusCopy.guide}</span>
               <span className="ml-auto shrink-0 text-[14px] tabular-nums text-[#8B95A1]">{fmtDate(reservation.visit_at)}</span>
             </div>

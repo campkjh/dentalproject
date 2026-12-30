@@ -8,12 +8,13 @@ import { useStore } from '@/store';
 import Avatar from '@/components/common/Avatar';
 import { resolveProductImageUrl } from '@/lib/images';
 import { reviewDraft } from '@/lib/review-draft';
+import { isReviewableReservation } from '@/lib/review-eligible';
 import { haptic } from '@/lib/haptics';
 import { format, subDays, subMonths, subYears } from 'date-fns';
 import { useSession } from '@/lib/supabase/SessionProvider';
 import { useMyHospitalData } from '@/lib/partner/my-hospital-cache';
 import ReviewPhotos, { EMPTY_REVIEW_PHOTOS, uploadReviewPhotos } from './ReviewPhotos';
-import type { Doctor } from '@/types';
+import type { Doctor, Reservation } from '@/types';
 
 export default function ReviewWriteForm({ partner = false }: { partner?: boolean }) {
   return <Suspense fallback={<div className="flex min-h-screen items-center justify-center">로딩중...</div>}>
@@ -32,6 +33,8 @@ const ASPECTS: { key: ExtraAspect; label: string; emoji: string }[] = [
   { key: 'revisit', label: '재방문 의사', emoji: '🔁' },
 ];
 
+const canReview = (r: Reservation) => isReviewableReservation({ status: r.status, payment_status: r.paymentStatus, visit_at: r.visitAt });
+
 const TIME_OPTIONS = ['1주 이내', '1달 전', '2달 전', '3달 전', '6달 전', '1년 전'];
 
 function ReviewWritePage({ partner }: { partner: boolean }) {
@@ -45,13 +48,13 @@ function ReviewWritePage({ partner }: { partner: boolean }) {
   const { authUser } = useSession();
   const { data: partnerData, loading: partnerLoading, error: partnerError, refresh: refreshPartner } = useMyHospitalData<PartnerHospital>(authUser?.id, { enabled: partner });
   const [selectedProductId, setSelectedProductId] = useState('');
-  const reservation = reservations.find(r => r.paymentStatus === 'paid' && ['confirmed', 'completed'].includes(r.status) && (selectedProductId ? r.productId === selectedProductId : reservationId ? r.id === reservationId : r.productId === productId));
+  const reservation = reservations.find(r => canReview(r) && (selectedProductId ? r.productId === selectedProductId : reservationId ? r.id === reservationId : r.productId === productId));
   const baseProduct = products.find((p) => p.id === (selectedProductId || productId || reservation?.productId));
   const ownHospital = partnerData?.hospital;
 
   const treatmentOptions = partner
     ? (ownHospital?.products ?? []).filter((p) => p.status !== 'removed' && p.approval_status === 'approved').map((p) => ({ id: p.id, title: p.pending_changes?.title || p.title, price: p.price, imageUrl: p.image_url || '', discount: p.discount, hospitalId: ownHospital!.id, hospitalName: ownHospital!.name }))
-    : products.filter(p => p.hospitalId === baseProduct?.hospitalId && reservations.some(r => r.productId === p.id && r.paymentStatus === 'paid' && ['confirmed', 'completed'].includes(r.status)));
+    : products.filter(p => p.hospitalId === baseProduct?.hospitalId && reservations.some(r => r.productId === p.id && canReview(r)));
   const product = treatmentOptions.find((p) => p.id === (selectedProductId || productId || reservation?.productId));
   const hospital = hospitals.find((h) => h.id === product?.hospitalId);
   const doctors: Pick<Doctor, 'id' | 'name' | 'profileImage' | 'isOwner'>[] = partner

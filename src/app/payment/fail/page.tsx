@@ -1,10 +1,10 @@
 'use client';
 
-import { Suspense, useEffect } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import MonoIcon from '@/components/common/MonoIcon';
 import { siteConfig } from '@/lib/site-config';
-import { clearPendingPayment } from '@/lib/pending-payment';
+import { cancelUnpaidReservation, clearPendingPayment } from '@/lib/pending-payment';
 import { haptic } from '@/lib/haptics';
 
 /** 사용자가 결제창을 닫거나 취소했을 때 토스가 failUrl에 붙여 보내는 코드. */
@@ -30,6 +30,8 @@ function PaymentFailPage() {
   const message = searchParams.get('message');
   const reservationId = searchParams.get('reservationId');
   const isUserCancel = code ? USER_CANCEL_CODES.has(code) : false;
+  // 다른 창에서 이미 결제를 마친 예약 — '취소됐어요'라고 하면 다시 결제하게 되므로 따로 안내한다
+  const [alreadyPaid, setAlreadyPaid] = useState(false);
 
   // 결제 실패 진동(내가 결제창을 닫은 건 조용히)
   useEffect(() => {
@@ -43,20 +45,23 @@ function PaymentFailPage() {
     const doneKey = `payment-fail-cancelled:${reservationId}`;
     try {
       if (sessionStorage.getItem(doneKey)) return;
-      sessionStorage.setItem(doneKey, '1');
     } catch {
       // sessionStorage를 쓸 수 없는 환경이면 그냥 진행한다.
     }
-    fetch(`/api/reservations/${encodeURIComponent(reservationId)}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        status: 'cancelled',
-        cancelReason: isUserCancel
-          ? '결제를 취소하여 예약이 취소되었습니다.'
-          : '결제가 완료되지 않아 예약이 취소되었습니다.',
-      }),
-    }).catch(() => {});
+    void cancelUnpaidReservation(
+      reservationId,
+      isUserCancel ? '결제를 취소하여 예약이 취소되었습니다.' : '결제가 완료되지 않아 예약이 취소되었습니다.',
+    ).then((result) => {
+      if (result === 'paid') {
+        setAlreadyPaid(true);
+        return;
+      }
+      try {
+        sessionStorage.setItem(doneKey, '1');
+      } catch {
+        // 다시 보내도 이미 취소된 예약은 바뀌지 않는다
+      }
+    });
   }, [reservationId, isUserCancel]);
 
   const tel = siteConfig.phone.replace(/[^0-9+]/g, '');
@@ -67,17 +72,19 @@ function PaymentFailPage() {
         <div className="flex flex-col items-center text-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={isUserCancel ? '/icons/color/exclamation-yellow.svg' : '/icons/color/warning-red.svg'}
+            src={isUserCancel || alreadyPaid ? '/icons/color/exclamation-yellow.svg' : '/icons/color/warning-red.svg'}
             alt=""
             width={56}
             height={56}
             className="bounce-in h-14 w-14"
           />
           <h1 className="qd-a-item mt-5 text-[22px] font-bold tracking-[-0.5px] text-[#191F28]" style={{ animationDelay: '.16s' }}>
-            {isUserCancel ? '결제가 취소됐어요' : '결제에 실패했어요'}
+            {alreadyPaid ? '이미 결제를 마친 예약이에요' : isUserCancel ? '결제가 취소됐어요' : '결제에 실패했어요'}
           </h1>
           <p className="qd-a-item mt-2 whitespace-pre-line break-keep text-[15px] leading-[1.55] text-[#6B7684]" style={{ animationDelay: '.23s' }}>
-            {isUserCancel
+            {alreadyPaid
+              ? '예약은 그대로 있어요. 다시 결제하지 마시고\n예약내역에서 확인해 주세요.'
+              : isUserCancel
               ? '결제가 진행되지 않아 예약도 함께 취소됐어요.\n다시 예약하려면 처음부터 진행해 주세요.'
               : message
                 ? message
@@ -117,10 +124,10 @@ function PaymentFailPage() {
           </a>
           <button
             type="button"
-            onClick={() => router.push('/')}
+            onClick={() => router.push(alreadyPaid && reservationId ? `/reservations/${encodeURIComponent(reservationId)}` : '/')}
             className="flex h-14 min-w-0 flex-1 items-center justify-center rounded-[18px] bg-primary text-[17px] font-bold text-white transition-all active:scale-[0.98]"
           >
-            홈으로
+            {alreadyPaid ? '예약 확인' : '홈으로'}
           </button>
         </div>
       </div>

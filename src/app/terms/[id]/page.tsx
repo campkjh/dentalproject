@@ -2,6 +2,7 @@
 
 import { useParams } from 'next/navigation';
 import { siteConfig } from '@/lib/site-config';
+import { CANCEL_POLICY } from '@/lib/cancel-policy';
 import TopBar from '@/components/common/TopBar';
 import { useEffect, useState, ReactNode } from 'react';
 import {
@@ -760,28 +761,19 @@ function RefundContent() {
 
       <SectionTitle>제 2 조 (예약 취소 및 환불 기준)</SectionTitle>
       <Paragraph>
-        예약일 기준으로 취소 시점에 따라 환불 비율이 달라집니다.
+        방문일을 기준으로 취소 시점에 따라 환불 기준이 달라집니다. &lsquo;방문 전날까지&rsquo;는 방문일 전날 밤 12시까지를 말합니다.
       </Paragraph>
-      <DataTable
-        caption="취소시점별 환불비율"
-        headers={['취소 시점', '환불 비율', '비고']}
-        rows={[
-          ['예약일 7일 전까지', '100% 환불', '전액 환불'],
-          ['예약일 5~6일 전', '90% 환불', '위약금 10%'],
-          ['예약일 3~4일 전', '80% 환불', '위약금 20%'],
-          ['예약일 2일 전', '60% 환불', '위약금 40%'],
-          ['예약일 1일 전', '50% 환불', '위약금 50%'],
-          ['예약일 당일', '환불 불가', '-'],
-          ['노쇼(No-show)', '환불 불가', '-'],
-        ]}
-      />
+      <DataTable caption="취소 시점별 환불 기준" headers={['취소 시점', '취소 방법과 환불']} rows={CANCEL_POLICY.termsRows} />
+      <Paragraph>
+        이 기준은 시행일 전에 취소하는 예약에도 적용합니다.
+      </Paragraph>
 
       <InfoBox variant="info">
-        <strong>예약금 vs 시술비 안내</strong>
+        <strong>앱결제와 현장결제 안내</strong>
         <br /><br />
-        예약 시 결제하는 금액은 <strong>예약금(시술비의 10~30%)</strong>입니다.
-        잔여 시술비는 병원에서 직접 수납하며, 예약금에 대해서만 위 환불 기준이 적용됩니다.
-        병원에서 직접 수납한 시술비에 대한 환불은 해당 병원의 환불 정책을 따릅니다.
+        위 환불 기준은 <strong>앱에서 결제한 금액</strong>에 적용됩니다.
+        현장결제(후불결제)로 예약한 경우에는 앱에서 결제한 금액이 없으므로 환불할 금액도 없습니다.
+        병원에서 직접 결제한 시술비의 환불은 해당 병원의 환불 정책을 따릅니다.
       </InfoBox>
 
       <SectionTitle>제 3 조 (병원 사정에 의한 취소)</SectionTitle>
@@ -789,7 +781,7 @@ function RefundContent() {
         <strong>병원 사정으로 예약이 취소된 경우, 결제금액의 100%를 전액 환불합니다.</strong>
         <br /><br />
         병원의 휴진, 의료진 변경, 장비 고장 등 병원 측 사유로 예약이 불가능해진 경우,
-        취소 확인 후 <strong>3영업일 이내</strong>에 원래 결제 수단으로 전액 환불됩니다.
+        예약이 취소되면 <strong>바로 결제 취소를 요청</strong>하며, 제1조에서 정한 기간 안에 원래 결제 수단으로 전액 환불됩니다.
         추가로, 회사는 불편을 겪은 회원에게 포인트 또는 쿠폰을 지급할 수 있습니다.
       </InfoBox>
 
@@ -797,10 +789,10 @@ function RefundContent() {
       <Paragraph>환불은 다음의 절차를 통해 처리됩니다.</Paragraph>
       <StepDiagram
         steps={[
-          `환불 신청: 마이페이지 > 예약 내역에서 [예약 취소] 버튼 클릭 또는 고객센터(${siteConfig.phone}) 전화`,
-          '접수 확인: 회사가 환불 신청을 접수하고 취소 사유를 확인합니다 (1영업일 이내)',
-          '환불 승인: 환불 기준에 따라 환불 금액을 산정하고 환불을 승인합니다',
-          '환불 완료: 원래 결제 수단으로 환불이 처리됩니다 (3~5영업일 소요)',
+          '예약 취소: 예약내역에서 [예약 취소] 버튼을 누릅니다. 확정된 예약을 방문 당일에 취소하려면 병원에 문의합니다',
+          '결제 취소: 예약이 취소되면 앱에서 결제한 금액 전액의 결제 취소를 바로 요청합니다',
+          '환불 완료: 제1조에서 정한 기간 안에 원래 결제 수단으로 환불됩니다',
+          `문의: 앱에서 취소할 수 없거나 환불이 늦어지면 고객센터(${siteConfig.phone})로 문의합니다`,
         ]}
       />
 
@@ -817,17 +809,15 @@ function RefundContent() {
       <SectionTitle>제 6 조 (쿠폰 및 포인트 환불)</SectionTitle>
       <AccordionSection title="쿠폰 및 포인트 관련 환불 규정 상세보기">
         <DataTable
-          headers={['구분', '취소 시 처리', '비고']}
+          headers={['구분', '취소 시 처리']}
           rows={[
-            ['쿠폰 사용 후 취소', '쿠폰 재발급 불가', '취소 시점에 관계없이 소멸'],
-            ['포인트 사용 후 취소', '사용 포인트 복구', '복구까지 1~2영업일 소요'],
-            ['적립 포인트', '결제 취소 시 함께 차감', '환불 비율에 비례하여 차감'],
-            ['이벤트 포인트', '결제 취소 시 소멸', '재적립 불가'],
+            ['사용한 쿠폰', '다시 사용할 수 있음 (유효기간이 지났으면 만료)'],
+            ['사용한 포인트', '취소하면 바로 전액 복구'],
+            ['리뷰로 받은 포인트', '취소된 예약의 리뷰로 받았다면 회수될 수 있음'],
           ]}
         />
         <InfoBox variant="tip">
-          <strong>참고:</strong> 부분 환불의 경우, 쿠폰 할인분과 포인트 사용분은 환불 대상에서 제외됩니다.
-          실제 결제 금액 기준으로 환불이 이루어집니다.
+          <strong>참고:</strong> 환불 금액은 쿠폰 할인과 사용한 포인트를 뺀 실제 결제 금액입니다.
         </InfoBox>
       </AccordionSection>
 
@@ -924,7 +914,7 @@ function WithdrawalContent() {
         <strong>1.</strong> 탈퇴 시 회원님의 모든 개인정보는 <strong>즉시 삭제</strong>되며, 복구가 불가능합니다.<br />
         <strong>2.</strong> 보유 중인 <strong>포인트 및 쿠폰은 모두 소멸</strong>되며, 복구되지 않습니다.<br />
         <strong>3.</strong> 작성하신 리뷰는 &quot;탈퇴회원&quot;으로 표시됩니다. 삭제를 원하시면 <strong>탈퇴 전 직접 삭제</strong>해 주세요.<br />
-        <strong>4.</strong> 진행 중인 예약이 있는 경우, 예약을 먼저 <strong>취소 또는 완료</strong>한 후 탈퇴 가능합니다.<br />
+        <strong>4.</strong> 예약이나 결제 기록이 있는 경우 앱에서 바로 탈퇴할 수 없으며, <strong>고객센터에 탈퇴를 요청</strong>해 주세요.<br />
         <strong>5.</strong> 미정산 금액이 있는 경우, <strong>정산 완료 후</strong> 탈퇴 가능합니다.
       </InfoBox>
 
@@ -1120,12 +1110,13 @@ function MetaContent() {
    Terms Metadata
    ----------------------------------------------- */
 
-const termsMeta: Record<string, { title: string; updatedAt: string }> = {
+/** effectiveAt = 시행일(약관 변경은 적용 7일 전부터 알린다). 없으면 업데이트한 날부터 시행 */
+const termsMeta: Record<string, { title: string; updatedAt: string; effectiveAt?: string }> = {
   privacy: { title: '개인정보처리방침', updatedAt: '2026년 12월 8일' },
   service: { title: '서비스 이용약관', updatedAt: '2026년 1월 20일' },
   thirdparty: { title: '개인정보 제3자 제공 동의', updatedAt: '2026년 12월 8일' },
-  refund: { title: '환불규정에 대한 약관', updatedAt: '2026년 1월 20일' },
-  withdrawal: { title: '회원탈퇴 안내', updatedAt: '2026년 1월 20일' },
+  refund: { title: '환불규정에 대한 약관', updatedAt: '2026년 12월 30일', effectiveAt: '2027년 1월 7일' },
+  withdrawal: { title: '회원탈퇴 안내', updatedAt: '2026년 12월 30일' },
   meta: { title: 'META 서비스 이용방침', updatedAt: '2026년 1월 20일' },
 };
 
@@ -1204,7 +1195,7 @@ export default function TermsDetailPage() {
         ) : null}
 
         <p className="mt-12 rounded-[16px] bg-[#F7F8FA] px-4 py-4 text-center text-[13px] leading-[1.7] text-[#8B95A1]">
-          본 약관은 {meta?.updatedAt ?? updatedLabel}부터 시행됩니다.
+          본 약관은 {override ? updatedLabel : meta?.effectiveAt ?? meta?.updatedAt ?? updatedLabel}부터 시행됩니다.
           <br />
           &copy; 마이닥. All rights reserved.
         </p>

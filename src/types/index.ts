@@ -130,6 +130,8 @@ export interface Reservation {
   hospitalImage?: string;
   location: string;
   visitDate: string;
+  /** 방문 일시(ISO) — 취소할 수 있는 날인지 계산할 때 쓴다 */
+  visitAt?: string;
   reservationDate: string;
   cancelDate?: string;
   amount: number;

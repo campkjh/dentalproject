@@ -62,9 +62,10 @@ html[data-my-page] body {
 .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .line-clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 
-/* ===== Page Transition ===== */
+/* ===== Page Transition =====
+   끝난 뒤 효과를 남기지 않는다(backwards). 남겨 두면 transform 때문에 안쪽의 fixed 버튼이 화면이 아니라 페이지 맨 아래에 붙는다. */
 .page-enter {
-  animation: pageIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: pageIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 @keyframes pageIn {
@@ -617,7 +618,7 @@ tbody tr.admin-row-hover:hover { background: #F9FAFB; }
 
 /* ===== Partner center shared animations ===== */
 .partner-route-detail-enter {
-  animation: partnerDetailPageIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: partnerDetailPageIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 @keyframes partnerDetailPageIn {

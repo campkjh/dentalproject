@@ -2,6 +2,7 @@
 
 // 예약 상세 — 상품 상세(261031 쿠팡 견본) 톤: 상태 띠 · 상품 줄 · 연파랑 금액 카드 · 회색 이름 정보 줄 ·
 // 회색 띠로 칸 나눔 · 20 굵은 제목 · 회색 안내 카드 · 토스 흑백 아이콘 · 바닥에 떠 있는 버튼(흐림 띠).
+import { useState } from 'react';
 import Link from 'next/link';
 import PhoneNumber from '@/components/common/PhoneNumber';
 import { useParams, useRouter } from 'next/navigation';
@@ -15,6 +16,8 @@ import { useStore } from '@/store';
 import { Reservation } from '@/types';
 import { resolveHospitalImageUrl, resolveProductImageUrl } from '@/lib/images';
 import { isAppPayment } from '@/lib/payment-state';
+import { CANCEL_POLICY } from '@/lib/cancel-policy';
+import { customerCancelState } from '@/lib/reservation-cancel';
 
 type Status = Reservation['status'];
 
@@ -41,25 +44,6 @@ function statusGuide(r: Reservation) {
   return '취소된 예약이에요';
 }
 
-const POLICY: { title: string; items: string[] }[] = [
-  {
-    title: '예약 취소 가능 시간',
-    items: ['예약 취소는 예약 시간 이전까지 앱 내에서 직접 취소가 가능합니다.', '예약 시간이 지난 후에는 시스템상 취소가 제한될 수 있습니다.'],
-  },
-  {
-    title: '진료일 기준 취소 정책',
-    items: [
-      '진료일 1일 전까지 취소: 수수료 없이 전액 취소 가능합니다.',
-      '진료 당일 취소: 병원 운영 정책에 따라 취소 수수료가 발생할 수 있습니다.',
-      '예약 시간 이후 취소 또는 미방문(No-show): 환불이 제한되거나 취소 수수료가 부과될 수 있습니다.',
-    ],
-  },
-  {
-    title: '병원 사정에 의한 예약 취소',
-    items: ['병원의 일정 변경, 긴급 휴진 등 불가피한 사유로 예약이 취소될 수 있으며, 이 경우 전액 환불 또는 일정 재조율이 안내됩니다.'],
-  },
-];
-
 function InfoRows({ rows }: { rows: { label: string; value: React.ReactNode }[] }) {
   return (
     <div>
@@ -85,6 +69,8 @@ export default function ReservationDetailPage() {
   const { reservations, hospitals, updateReservationStatus, showConfirm, showAlert, showToast, hydrateMe } = useStore();
 
   const reservation = reservations.find((r) => r.id === id);
+  // 취소 요청을 보낸 뒤 환불 결과가 화면에 들어오기 전에는 '결제 취소가 확인되지 않았어요'를 띄우지 않는다
+  const [cancelling, setCancelling] = useState(false);
 
   useReservationRealtimeRefresh({
     enabled: Boolean(authUser?.id),
@@ -108,16 +94,19 @@ export default function ReservationDetailPage() {
   const hospitalAddress = hospital?.address || r.location;
   const appPay = isAppPayment({ payment_type: r.paymentType, payment_method: r.paymentMethod });
   const paid = r.paymentStatus === 'paid';
+  const { canCancel, reason: cancelBlock } = customerCancelState(r);
 
   const handleCancel = () => {
     showConfirm(
       '예약 취소',
-      '정말 예약을 취소하시겠습니까?\n결제한 금액은 함께 취소돼요.',
+      '정말 예약을 취소하시겠습니까?\n앱에서 결제한 금액은 전액 환불돼요.',
       async () => {
         // 결제 취소까지 몇 초 걸리므로 처리 중임을 바로 알린다
         showToast('예약을 취소하고 있어요…');
+        setCancelling(true);
         const { error } = await updateReservationStatus(r.id, 'cancelled');
         if (error) {
+          setCancelling(false);
           showAlert('예약을 취소하지 못했어요', error);
           return;
         }
@@ -135,9 +124,9 @@ export default function ReservationDetailPage() {
     { label: '병원 홈', icon: 'hospital', onClick: () => router.push(`/hospital/detail/${r.hospitalId}`) },
   ];
 
-  // 바닥 버튼 — 상태별 하나(확정은 버튼 대신 안내)
+  // 바닥 버튼 — 상태별 하나(취소할 수 없는 예약은 버튼 대신 이유)
   const action =
-    r.status === 'pending' ? (
+    canCancel ? (
       <button type="button" onClick={handleCancel} className="flex h-14 w-full items-center justify-center rounded-[18px] bg-[#F2F4F6] text-[17px] font-bold text-[#F04452] transition-all active:scale-[0.98]">
         예약 취소하기
       </button>
@@ -149,9 +138,9 @@ export default function ReservationDetailPage() {
       >
         후기 쓰고 500P 받기
       </button>
-    ) : r.status === 'confirmed' ? (
-      <div className="flex h-14 w-full items-center justify-center rounded-[18px] bg-[#F2F4F6] text-[16px] font-semibold text-[#8B95A1]">
-        확정된 예약은 병원에 문의해 취소할 수 있어요
+    ) : cancelBlock ? (
+      <div className="flex min-h-14 w-full items-center justify-center break-keep rounded-[18px] bg-[#F2F4F6] px-4 py-3 text-center text-[16px] font-semibold leading-[1.45] text-[#6B7684]">
+        {cancelBlock}
       </div>
     ) : null;
 
@@ -183,7 +172,7 @@ export default function ReservationDetailPage() {
           <p className="mt-0.5 text-[30px] font-bold tracking-[-0.8px] text-[#492286]">{r.amount.toLocaleString()}원</p>
         </div>
 
-        {r.status === 'cancelled' && r.amount > 0 && (paid || r.paymentStatus === 'waiting_deposit') && (
+        {!cancelling && r.status === 'cancelled' && r.amount > 0 && (paid || r.paymentStatus === 'waiting_deposit') && (
           <p className="mt-3 font-semibold text-[#B42336]">예약은 취소됐지만 결제 취소가 확인되지 않았어요. 고객센터로 문의해 주세요.</p>
         )}
         <div className="mt-3">
@@ -280,7 +269,7 @@ export default function ReservationDetailPage() {
           원활한 진료 운영과 다른 이용자의 예약 기회를 위해 아래 취소 정책이 적용돼요.
         </p>
         <div className="mt-5 space-y-5">
-          {POLICY.map((p, i) => (
+          {CANCEL_POLICY.sections.map((p, i) => (
             <div key={p.title}>
               <p className="text-[16px] font-semibold text-[#333D4B]">{i + 1}. {p.title}</p>
               <ul className="mt-1.5 space-y-1">
