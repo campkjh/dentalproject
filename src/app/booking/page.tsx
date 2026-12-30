@@ -18,6 +18,7 @@ import {
 import s from '@/components/booking/flow.module.css';
 import { haptic } from '@/lib/haptics';
 import type { HospitalSchedule } from '@/lib/hospital-schedule';
+import { CANCEL_POLICY } from '@/lib/cancel-policy';
 
 /* ─────────────────────────────────────────────────────────────
  * 예약 — 프리티풀 퀵매칭 어법. 한 화면 한 질문 · 진행 막대 · 아래 큰 버튼.
@@ -29,8 +30,7 @@ type Step = 'date' | 'confirm';
 
 const NOTES = [
   '예약 시간 10분 전까지 내원해 주세요.',
-  '예약 변경 및 취소는 예약일 3일 전까지 가능합니다.',
-  '당일 취소 시 위약금이 발생할 수 있습니다.',
+  ...CANCEL_POLICY.notes,
   '공휴일은 예약이 불가합니다.',
   '시술 전 주의사항은 예약 확정 후 문자로 안내드립니다.',
 ];

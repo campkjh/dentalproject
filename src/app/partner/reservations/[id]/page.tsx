@@ -10,6 +10,8 @@ import { normalizeProductImageUrl } from '@/lib/images';
 import { useMyHospitalData } from '@/lib/partner/my-hospital-cache';
 import { useReservationRealtimeRefresh } from '@/lib/realtime/reservations';
 import { useSession } from '@/lib/supabase/SessionProvider';
+import { CANCEL_POLICY } from '@/lib/cancel-policy';
+import { koreanDate } from '@/lib/reservation-cancel';
 import { useStore } from '@/store';
 import { isAppPayment, paymentLabel, unpaidBlockReason } from '@/lib/payment-state';
 
@@ -313,20 +315,29 @@ export default function PartnerReservationDetailPage() {
 
   const primaryBtn = 'flex h-14 flex-1 items-center justify-center rounded-[18px] bg-[#4A82EE] text-[17px] font-bold text-white transition-all active:scale-[0.98] disabled:bg-[#F2F4F6] disabled:text-[#B0B8C1]';
 
+  const cancelButton = (
+    <button
+      type="button"
+      onClick={() => router.push(`/partner/reservations/${params.id}/cancel`)}
+      disabled={updating}
+      className="flex h-14 flex-1 items-center justify-center rounded-[18px] bg-[#F2F4F6] text-[17px] font-bold text-[#F04452] transition-all active:scale-[0.98] disabled:text-[#B0B8C1]"
+    >
+      취소하기
+    </button>
+  );
+
   const renderBottomAction = () => {
-    if (!reservation || reservation.status === 'cancelled' || reservation.status === 'completed') return null;
+    if (!reservation || reservation.status === 'cancelled') return null;
+    if (reservation.status === 'completed') {
+      // 방문 시간이 지나면 자동으로 완료된다. 오지 못한다고 연락한 고객을 위해 방문 당일까지는 병원이 취소할 수 있게 둔다
+      const visitToday = reservation.visit_at && koreanDate(new Date(reservation.visit_at)) === koreanDate(new Date());
+      return visitToday ? <div className="flex">{cancelButton}</div> : null;
+    }
 
     if (reservation.status === 'pending') {
       return (
         <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={() => router.push(`/partner/reservations/${params.id}/cancel`)}
-            disabled={updating}
-            className="flex h-14 flex-1 items-center justify-center rounded-[18px] bg-[#F2F4F6] text-[17px] font-bold text-[#F04452] transition-all active:scale-[0.98] disabled:text-[#B0B8C1]"
-          >
-            취소하기
-          </button>
+          {cancelButton}
           <button type="button" onClick={() => updateStatus('confirmed')} disabled={updating || Boolean(unpaid)} className={primaryBtn}>
             {updating ? '처리 중…' : unpaid ? '결제 후 확정 가능' : '예약 확정하기'}
           </button>
@@ -334,8 +345,10 @@ export default function PartnerReservationDetailPage() {
       );
     }
 
+    // 확정된 예약 — 방문 당일에는 고객이 병원에 취소를 요청하므로 병원이 취소할 수 있어야 한다
     return (
-      <div className="flex">
+      <div className="flex gap-2">
+        {cancelButton}
         <button type="button" onClick={onScheduleButton} disabled={updating} className={primaryBtn}>
           {updating ? '변경 중…' : '스케줄 변경하기'}
         </button>
@@ -362,7 +375,7 @@ export default function PartnerReservationDetailPage() {
           {/* ─── 상태 · 상품 · 금액 카드 · 일정 ─── */}
           <div className="px-5 pb-5 pt-2">
             <div className="flex items-center gap-2">
-              <span className={`inline-flex h-7 items-center rounded-[6px] px-2 text-[14px] font-bold ${statusCopy.tone}`}>{statusCopy.label}</span>
+              <span className={`inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-[6px] px-2 text-[14px] font-bold ${statusCopy.tone}`}>{statusCopy.label}</span>
               <span className="min-w-0 truncate text-[15px] text-[#4E5968]">{statusCopy.guide}</span>
               <span className="ml-auto shrink-0 text-[14px] tabular-nums text-[#8B95A1]">{fmtDate(reservation.visit_at)}</span>
             </div>
@@ -470,8 +483,9 @@ export default function PartnerReservationDetailPage() {
             <p className="mt-4 flex gap-2 rounded-[14px] bg-[#F2F4F6] px-4 py-3.5 text-[14px] leading-[1.5] text-[#4E5968]">
               <MonoIcon name="info-circle" size={18} color="#B0B8C1" className="mt-px" />
               <span className="min-w-0 flex-1">
-                서비스 안 병원 예약은 원활한 진료 운영과 다른 이용자의 예약 기회를 지키기 위해 취소 정책이 적용돼요.
-                예약을 취소하면 고객에게 바로 전달되고, 스케줄을 바꾸면 바뀐 방문일시가 고객에게 전달돼요.
+                서비스 안 병원 예약은 원활한 진료 운영과 다른 이용자의 예약 기회를 지키기 위해 취소 정책이 적용돼요.{' '}
+                {CANCEL_POLICY.hospital}{' '}
+                병원이 예약을 취소하면 고객에게 바로 전달되고, 스케줄을 바꾸면 바뀐 방문일시가 고객에게 전달돼요.
               </span>
             </p>
           </div>

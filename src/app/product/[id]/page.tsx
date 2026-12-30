@@ -28,6 +28,7 @@ import { productGalleryImages, resolveHospitalImageUrl, resolveProductImageUrl }
 import MonoIcon from '@/components/common/MonoIcon';
 import TossBubble, { BubbleMoonIcon } from '@/components/common/TossBubble';
 import { haptic } from '@/lib/haptics';
+import { CANCEL_POLICY } from '@/lib/cancel-policy';
 
 const faqItems = [
   {
@@ -40,7 +41,7 @@ const faqItems = [
   },
   {
     question: '환불 및 취소 규정이 어떻게 되나요?',
-    answer: '예약 3일 전까지 무료 취소가 가능합니다. 예약 1~2일 전 취소 시 예약금의 50%가 환불되며, 당일 취소 시에는 환불이 어렵습니다.',
+    answer: CANCEL_POLICY.faq,
   },
   {
     question: '분할 결제가 가능한가요?',

@@ -735,7 +735,7 @@ function CustomersView({ hospitalId, onTabChange, reloadKey }: { hospitalId: str
                       <span className="flex items-center gap-1.5">
                         <span className="truncate text-[17px] font-bold text-[#191F28]">{c.name}</span>
                         {c.visits >= 3 && <span className="inline-flex h-6 shrink-0 items-center rounded-[6px] bg-[#E8F3FF] px-2 text-[13px] font-semibold text-[#3180F7]">단골</span>}
-                        {c.cancelled > 0 && <span className="inline-flex h-6 shrink-0 items-center rounded-[6px] bg-[#FFEEEF] px-2 text-[13px] font-semibold text-[#F04452]">노쇼·취소 있음</span>}
+                        {c.cancelled > 0 && <span className="inline-flex h-6 shrink-0 items-center rounded-[6px] bg-[#FFEEEF] px-2 text-[13px] font-semibold text-[#F04452]">취소 있음</span>}
                       </span>
                       {c.phone && <span className="mt-0.5 block truncate text-[14px] text-[#4E5968]">{c.phone}</span>}
                       <span className="mt-0.5 block truncate text-[13.5px] text-[#8B95A1]">
@@ -847,7 +847,7 @@ export default function PartnerReservationsPage() {
   const countByDate = useMemo(() => {
     const counts: Record<string, number> = {};
     for (const row of items) {
-      if (!row.visit_at) continue;
+      if (!row.visit_at || row.status === 'cancelled') continue;
       const key = dateKey(new Date(row.visit_at));
       counts[key] = (counts[key] ?? 0) + 1;
     }
@@ -1169,9 +1169,9 @@ export default function PartnerReservationsPage() {
                 {isToday ? '오늘 ' : ''}
                 {selectedDate.getMonth() + 1}월 {selectedDate.getDate()}일
               </h2>
-              {!loading && dayItems.length > 0 && (
+              {!loading && (countByDate[selected] ?? 0) > 0 && (
                 <p className="text-[15px] text-[#6B7684]">
-                  예약 <b className="font-bold tabular-nums text-[#191F28]">{dayItems.length}</b>건
+                  예약 <b className="font-bold tabular-nums text-[#191F28]">{countByDate[selected]}</b>건
                 </p>
               )}
             </div>

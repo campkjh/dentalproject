@@ -107,7 +107,7 @@ export default function PartnerCustomerDetailPage() {
             {customer.cancelled > 0 && (
               <p className="qd-a-item mt-4 flex gap-2 rounded-[14px] bg-[#FFF4F4] px-4 py-3.5 text-[14px] leading-[1.5] text-[#4E5968]" style={{ animationDelay: '.04s' }}>
                 <MonoIcon name="exclamation-circle" size={18} color="#F04452" className="mt-px" />
-                취소하거나 오지 않은 예약이 {customer.cancelled}건 있어요
+                취소된 예약이 {customer.cancelled}건 있어요
               </p>
             )}
 

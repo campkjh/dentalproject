@@ -28,6 +28,7 @@ import { resolveProductImageUrl } from '@/lib/images';
 import { formatWhen } from '@/lib/reservation-format';
 import { haptic } from '@/lib/haptics';
 import { isAppPayment } from '@/lib/payment-state';
+import { customerCancelState } from '@/lib/reservation-cancel';
 import { hideBlockReason, isListedReservation } from '@/lib/reservation-hide';
 
 type Status = Reservation['status'];
@@ -91,6 +92,7 @@ type CardEdit = { on: boolean; blocked: boolean; onToggle: () => void };
 
 function ReservationCard({ r, edit, onCancel, onReview }: { r: Reservation; edit?: CardEdit; onCancel: (id: string) => void; onReview: (r: Reservation) => void }) {
   const productImage = resolveProductImageUrl(r.productImage, r.productId ?? r.id);
+  const { canCancel } = customerCancelState(r);
   const rows: { label: string; value: React.ReactNode; clamp?: boolean }[] = [
     { label: '방문 일시', value: visitTitle(r) },
     {
@@ -173,10 +175,10 @@ function ReservationCard({ r, edit, onCancel, onReview }: { r: Reservation; edit
         {summary}
       </Link>
 
-      {/* 행동 — 확인 중이면 예약 취소, 시술을 마쳤으면 리뷰 쓰기(같은 줄 버튼은 같은 폭) */}
-      {(r.status === 'pending' || r.status === 'completed') && (
+      {/* 행동 — 취소할 수 있으면(확정돼도 방문 전날까지) 예약 취소, 시술을 마쳤으면 리뷰 쓰기(같은 줄 버튼은 같은 폭) */}
+      {(canCancel || r.status === 'pending' || r.status === 'completed') && (
         <div className="mt-3 flex gap-2">
-          {r.status === 'pending' && (
+          {canCancel && (
             <button type="button" onClick={() => onCancel(r.id)} className={`${ACTION_BTN} text-[#F04452]`}>
               예약 취소
             </button>
@@ -291,7 +293,7 @@ export default function ReservationsPage() {
   const handleCancel = (id: string) => {
     showConfirm(
       '예약 취소',
-      '예약을 취소하시겠습니까?\n결제한 금액은 함께 취소돼요.',
+      '예약을 취소하시겠습니까?\n앱에서 결제한 금액은 전액 환불돼요.',
       async () => {
         // 결제 취소까지 몇 초 걸리므로 처리 중임을 바로 알린다
         showToast('예약을 취소하고 있어요…');

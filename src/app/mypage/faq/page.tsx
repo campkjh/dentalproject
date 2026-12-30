@@ -6,6 +6,7 @@ import { useLayoutEffect, useRef, useState, useEffect } from 'react';
 import TopBar from '@/components/common/TopBar';
 import { QdBody, MySectionTitle, MY_CARD } from '@/components/detail/QdKit';
 import { Screen, EmptyBlock, screenCss as s } from '@/components/mypage/screens/ScreenKit';
+import { CANCEL_POLICY } from '@/lib/cancel-policy';
 import { haptic } from '@/lib/haptics';
 
 const tabs = ['이용문의', '결제문의', '서비스문의', '기타문의'];
@@ -22,7 +23,7 @@ const faqData: Record<string, { question: string; answer: string }[]> = {
     },
     {
       question: '예약 취소는 어떻게 하나요?',
-      answer: '예약내역 페이지에서 취소하고자 하는 예약을 선택하신 후 예약취소 버튼을 눌러주세요. 시술 3일 전까지 무료 취소가 가능하며, 그 이후에는 취소 수수료가 발생할 수 있습니다.',
+      answer: `예약내역에서 취소할 예약의 '예약 취소' 버튼을 눌러 주세요. ${CANCEL_POLICY.faq}`,
     },
     {
       question: '포켓에 담은 상품은 어디서 확인하나요?',

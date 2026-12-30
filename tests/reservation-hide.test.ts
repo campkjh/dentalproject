@@ -16,7 +16,7 @@ const client = (fetcher: (url: URL, init?: RequestInit) => Response) => createCl
 
 test('끝난 예약만 지울 수 있고, 진행 중이거나 환불 확인 중이면 막는다', () => {
   assert.match(hideBlockReason({ status: 'pending' }) ?? '', /취소한 뒤/);
-  // 확정된 예약은 고객이 직접 취소할 수 없으므로 '취소한 뒤 삭제'라고 안내하지 않는다
+  // 앱에서 취소할 수 없는 확정 예약(방문일시를 모름)에는 '취소한 뒤 삭제'라고 안내하지 않는다
   assert.match(hideBlockReason({ status: 'confirmed' }) ?? '', /병원에 문의/);
   for (const paymentStatus of ['paid', 'waiting_deposit']) {
     assert.match(hideBlockReason({ status: 'cancelled', paymentStatus, amount: 200 }) ?? '', /환불/);

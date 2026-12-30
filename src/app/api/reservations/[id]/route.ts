@@ -12,7 +12,7 @@ import { createAdminClient, createClient } from '@/lib/supabase/server';
 // 병원 대표 또는 병원장이 수락한 소속 의사만 — 가입 신청(pending)만 한 계정은 고객 연락처를 볼 수 없다
 import { canManageHospital } from '@/lib/owned-hospital';
 import { cancelTossPayment, fetchTossPayment, isApproved, isPaymentFor } from '@/lib/toss-server';
-import { matchValue } from '@/lib/payment-settle';
+import { matchValue, settleApprovedPayment } from '@/lib/payment-settle';
 import { unpaidBlockReason } from '@/lib/payment-state';
 import { customerCancelBlockReason } from '@/lib/reservation-cancel';
 import { isHospitalVisitAvailable, parseHospitalSchedule } from '@/lib/hospital-schedule';
@@ -214,6 +214,11 @@ export async function PATCH(
       return NextResponse.json({ error: '고객은 예약 취소만 요청할 수 있습니다.' }, { status: 403 });
     }
 
+    // 결제창을 닫아 자동으로 보내는 취소 — 다른 창에서 이미 결제를 마친 예약까지 취소·환불하지 않는다
+    if (nextStatus === 'cancelled' && body.onlyIfUnpaid === true && ['paid', 'waiting_deposit'].includes(reservation.payment_status ?? '')) {
+      return NextResponse.json({ code: 'ALREADY_PAID', error: '결제를 마친 예약이라 취소하지 않았어요.' }, { status: 409 });
+    }
+
     if (!isHospitalManager && !isPlatformAdmin) {
       const blocked = customerCancelBlockReason(reservation);
       if (blocked) return NextResponse.json({ error: blocked }, { status: 409 });
@@ -326,6 +331,12 @@ export async function PATCH(
       return NextResponse.json({ error: '결제 상태를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.' }, { status: 503 });
     }
     if (lookup.ok && isApproved(lookup.payment) && isPaymentFor(lookup.payment, reservation)) {
+      if (body.onlyIfUnpaid === true) {
+        // 결제는 됐는데 예약에 아직 적히지 않았을 뿐이다 — 환불하지 않고 결제됨으로 적는다
+        const settled = await settleApprovedPayment(admin, reservation, lookup.payment);
+        if (settled === 'refunded') return NextResponse.json({ ok: true });
+        return NextResponse.json({ code: 'ALREADY_PAID', error: '결제를 마친 예약이라 취소하지 않았어요.' }, { status: 409 });
+      }
       charged = lookup.payment.status === 'DONE' ? 'paid' : 'waiting';
       chargedKey = lookup.payment.paymentKey ?? null;
       chargedMethod = lookup.payment.method ?? null;
@@ -410,7 +421,8 @@ export async function PATCH(
         user_id: hospitalRow.owner_id,
         type: 'important',
         title: '예약이 취소되었습니다',
-        content: `${hospitalRow.name ?? '병원'} 예약이 고객 요청으로 취소되었습니다.`,
+        // 확정된 예약도 고객이 취소할 수 있어, 비게 된 시간을 병원이 바로 알 수 있게 적는다
+        content: `${hospitalRow.name ?? '병원'} 예약이 고객 요청으로 취소되었습니다.${reservation.visit_at ? `\n\n방문 예정이던 시간: ${formatScheduleDate(reservation.visit_at)}` : ''}`,
         link: `/partner/reservations/${id}`,
       });
     }

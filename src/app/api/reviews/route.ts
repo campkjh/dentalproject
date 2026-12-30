@@ -3,6 +3,7 @@ import { writeNotifications } from '@/lib/push/delivery';
 import { NextResponse, type NextRequest } from 'next/server';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
 import { reviewInput } from '@/lib/review-input';
+import { isReviewableReservation } from '@/lib/review-eligible';
 import { identityRequiredResponse } from '@/lib/identity';
 
 export const dynamic = 'force-dynamic';
@@ -46,7 +47,7 @@ export async function POST(req: NextRequest) {
   if (reservationId) {
     const { data: reservation } = await sb
       .from('reservations')
-      .select('id, user_id, status, hospital_id, product_id, payment_status')
+      .select('id, user_id, status, hospital_id, product_id, payment_status, visit_at')
       .eq('id', reservationId)
       .eq('user_id', user.id)
       .maybeSingle();
@@ -54,8 +55,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: '예약 정보를 찾을 수 없습니다.' }, { status: 404 });
     }
     if (reservation.hospital_id !== hospitalId || reservation.product_id !== productId) return NextResponse.json({ error: '예약의 병원과 시술 정보가 일치하지 않습니다.' }, { status: 400 });
-    if (reservation.payment_status !== 'paid' || !['confirmed', 'completed'].includes(reservation.status)) {
-      return NextResponse.json({ error: '결제가 완료된 확정 또는 완료 예약만 후기를 작성할 수 있습니다.' }, { status: 400 });
+    if (!isReviewableReservation(reservation)) {
+      return NextResponse.json({ error: '결제하고 방문까지 마친 예약만 후기를 작성할 수 있습니다.' }, { status: 400 });
     }
     const { data: duplicateByReservation } = await sb
       .from('reviews')
