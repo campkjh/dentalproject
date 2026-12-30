@@ -2,7 +2,7 @@
  * 토스페이먼츠 서버 전용 헬퍼. 시크릿키를 쓰므로 서버(API 라우트)에서만 import 한다.
  */
 
-type CancelResult = { ok: true; status: string | null } | { ok: false; code: string | null; message: string };
+type CancelResult = { ok: true; status: string | null } | { ok: false; code: string | null; message: string; /** 토스에서 이미 일부만 취소된 결제 */ partial?: boolean };
 
 /** 토스 Payment 객체 중 쓰는 값만. */
 export type TossPayment = {
@@ -80,5 +80,6 @@ export async function cancelTossPayment(paymentKey: string, cancelReason: string
   if (data.code === 'IDEMPOTENT_REQUEST_PROCESSING') await new Promise((resolve) => setTimeout(resolve, 1000));
   const lookup = await fetchTossPayment({ paymentKey });
   if (lookup.ok && lookup.payment.status === 'CANCELED') return { ok: true, status: 'CANCELED' };
-  return { ok: false, code: data.code ?? null, message: data.message ?? '결제 취소에 실패했습니다.' };
+  const partial = lookup.ok && lookup.payment.status === 'PARTIAL_CANCELED';
+  return { ok: false, code: data.code ?? null, message: data.message ?? '결제 취소에 실패했습니다.', partial };
 }

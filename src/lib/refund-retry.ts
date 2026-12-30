@@ -23,7 +23,7 @@ type Blocked = { id: string; order_id?: string | null; amount: number | null; ho
 /** 왜 남았는지에 따라 관리자가 할 일. '앱이 다시 환불한다'는 말은 정말 그럴 때만 한다. */
 const LIMIT_REASON = `토스 취소 한도가 부족해요. 앱이 30분마다 환불을 다시 시도해요. ${TOSS_DEPOSIT_GUIDE}`;
 const refusedReason = (message: string) => `토스가 환불을 거절했어요(${message}). 토스페이먼츠 상점관리자에서 이 결제를 확인해 주세요.`;
-const PARTIAL_REASON = "토스에서 이미 일부만 취소된 결제라 앱이 자동으로 환불하지 않아요. 나머지도 돌려주려면 결제 관리에서 '환불'을 눌러 주세요.";
+export const PARTIAL_REASON = "토스에서 이미 일부만 취소된 결제라 앱이 자동으로 환불하지 않아요. 나머지도 돌려주려면 결제 관리에서 '환불'을 눌러 주세요.";
 const MISMATCH_REASON = '토스의 결제 내용이 예약과 달라 앱이 자동으로 환불하지 않아요. 토스페이먼츠 상점관리자에서 이 결제를 확인해 주세요.';
 
 /** 환불이 남았다고 관리자에게 알린다. 예약마다 하루(한국 날짜) 한 번만 간다. */
@@ -37,10 +37,11 @@ export async function notifyRefundBlocked(admin: any, blocked: Blocked, reason =
       type: 'important',
       title: '아직 환불하지 못한 결제가 있습니다',
       content: [
-        `${blocked.hospitalName ?? '병원'} ${(blocked.amount ?? 0).toLocaleString('ko-KR')}원 · 예약은 취소됐고 환불만 남았어요.`,
+        `${blocked.hospitalName ?? '병원'} ${(blocked.amount ?? 0).toLocaleString('ko-KR')}원 · 예약은 취소됨`,
+        // 알림 목록은 세 줄까지만 보여 준다 — 왜 남았는지가 그 안에 보이게 바로 다음 줄에 적는다
         `${reason} 고객에게 따로 송금하면 두 번 환불될 수 있어요.`,
         `토스 주문번호: ${blocked.order_id ?? '-'}`,
-      ].join('\n\n'),
+      ].join('\n'),
       // 알림을 누르면 그 결제만 보이게 — 주소가 달라 다른 예약의 알림과 한 줄로 묶이지도 않는다
       link: `/admin/payments?q=PAY-${blocked.id.slice(0, 8).toUpperCase()}`,
     })),

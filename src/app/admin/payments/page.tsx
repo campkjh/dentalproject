@@ -8,7 +8,7 @@ import {
   PieChart, Pie, Cell, BarChart, Bar, LineChart, Line,
 } from 'recharts';
 import { useStore } from '@/store';
-import { REFUND_PENDING_ADMIN, TOSS_DEPOSIT_GUIDE } from '@/lib/refund-guide';
+import { REFUND_PENDING_ADMIN, refundLeftGuide } from '@/lib/refund-guide';
 import {
   PageHeader, SectionCard, StatRow, FilterChips, SearchInput, PillButton, StatusBadge, EmptyState,
   AdminListCard, Toolbar, Count, TableFoot, LoadingRows, AdminModal, SecondaryCTA,
@@ -482,8 +482,7 @@ function PaymentsView({ initialQuery }: { initialQuery: string }) {
           ))}
           {detailPayment.status === '환불필요' && (
             <p className="mt-3 break-keep rounded-[12px] bg-[#FFF4E6] px-4 py-3 text-[14px] leading-[1.6] text-[#8A5300]">
-              {detailPayment.refundRetried && '예약은 취소됐고 환불만 남았어요. 앱이 30분마다 환불을 다시 시도해요. '}
-              {TOSS_DEPOSIT_GUIDE} 고객에게 따로 송금하면 두 번 환불될 수 있어요.
+              {refundLeftGuide(detailPayment.refundRetried)}
             </p>
           )}
         </AdminModal>

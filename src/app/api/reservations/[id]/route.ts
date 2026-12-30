@@ -13,7 +13,7 @@ import { createAdminClient, createClient } from '@/lib/supabase/server';
 import { canManageHospital } from '@/lib/owned-hospital';
 import { cancelTossPayment, fetchTossPayment, isApproved, isPaymentFor } from '@/lib/toss-server';
 import { TOSS_DEPOSIT_GUIDE, cancelledMessage } from '@/lib/refund-guide';
-import { isRefundLimit, notifyRefundBlocked, notifyRefundDone } from '@/lib/refund-retry';
+import { PARTIAL_REASON, isRefundLimit, notifyRefundBlocked, notifyRefundDone } from '@/lib/refund-retry';
 import { matchValue, settleApprovedPayment } from '@/lib/payment-settle';
 import { unpaidBlockReason } from '@/lib/payment-state';
 import { customerCancelBlockReason } from '@/lib/reservation-cancel';
@@ -324,6 +324,7 @@ export async function PATCH(
   // 결제된(또는 가상계좌 발급된) 예약을 취소하면 토스 결제도 함께 취소한다.
   // 토스 취소가 실패하면 예약도 취소하지 않는다(돈은 받고 예약만 취소되는 상황 방지). 취소 한도가 모자란 것만 예외다.
   let refundPending = false;
+  let blockedReason: string | undefined;
   let charged = reservation.payment_status === 'paid' ? 'paid' : reservation.payment_status === 'waiting_deposit' ? 'waiting' : null;
   let chargedKey: string | null = reservation.payment_key;
   let chargedMethod: string | null = reservation.payment_method;
@@ -377,6 +378,7 @@ export async function PATCH(
       }
       // 한도가 풀릴 때까지 취소까지 막지는 않는다. 예약은 취소하고 받은 돈이 남았다고 적으면(환불필요) 정기 작업이 이어서 환불한다
       refundPending = true;
+      if (cancel.partial) blockedReason = PARTIAL_REASON;
       if (reservation.payment_status !== 'paid') {
         patch.payment_status = 'paid';
         if (chargedMethod) patch.payment_method = chargedMethod;
@@ -409,7 +411,7 @@ export async function PATCH(
     .maybeSingle();
 
   if (refundPending) {
-    await notifyRefundBlocked(admin, { id, order_id: reservation.order_id, amount: reservation.amount, hospitalName: hospitalRow?.name });
+    await notifyRefundBlocked(admin, { id, order_id: reservation.order_id, amount: reservation.amount, hospitalName: hospitalRow?.name }, blockedReason);
   }
 
   if (nextStatus && nextStatus === reservation.status) {

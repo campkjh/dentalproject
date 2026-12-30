@@ -234,6 +234,21 @@ test('계속 남아 있으면 까닭이 무엇이든 관리자에게 날마다 �
   assert.equal(toss.refunds, 0);
 });
 
+test('일부만 취소된 결제가 한도에 막히면 앱이 다시 환불한다고 하지 않고, 관리자가 누르면 끝난다', async () => {
+  Object.assign(toss, { status: 'PARTIAL_CANCELED', limited: true });
+  assert.deepEqual(await cancel().then((r) => [r.status, r.body.refundPending]), [200, true]);
+  assert.deepEqual([state.row.status, state.row.payment_status], ['cancelled', 'paid']);
+  // 알림 목록에 보이는 세 줄 안에 까닭이 들어간다
+  const [, reason] = String(to('admin-1')[0].content).split('\n');
+  assert.match(reason, /^토스에서 이미 일부만 취소된 결제라 앱이 자동으로 환불하지 않아요/);
+  toss.limited = false;
+  assert.equal((await cron(nextHalfHour())).retried, 0);
+  assert.equal(toss.refunds, 0);
+  Object.assign(state, { user: 'admin-1', isAdmin: true });
+  assert.equal((await cancel()).status, 200);
+  assert.deepEqual([toss.refunds, state.row.payment_status], [1, 'canceled']);
+});
+
 test('취소하고 나서 한도가 풀리면 정기 작업이 그 예약을 찾아 환불을 끝낸다', async () => {
   toss.limited = true;
   assert.equal((await cancel()).body.refundPending, true);

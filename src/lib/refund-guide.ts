@@ -21,15 +21,21 @@ export function isRefundRetried(row: RefundRow): boolean {
 /** 고객이 예약을 취소한 뒤 띄우는 안내 */
 export const cancelledMessage = (refundPending?: boolean) =>
   refundPending
-    ? '환불은 조금 더 걸릴 수 있어요. 앱에서 이어서 처리하고, 끝나면 알림을 보내 드려요.'
+    ? '환불은 조금 더 걸릴 수 있어요. 마이닥에서 이어서 처리하고, 끝나면 알림을 보내 드려요.'
     : '앱에서 결제한 금액은 결제수단에 따라 영업일 기준 3~5일 안에 환불돼요.';
 
 /** 토스 취소 한도에 막힌 환불을 관리자가 바로 끝내는 방법 */
-export const TOSS_DEPOSIT_GUIDE =
-  "바로 환불하려면 토스페이먼츠 상점관리자 → 결제 조회에서 이 결제를 찾아 '취소하기' → '취소액 입금'을 해 주세요.";
+const TOSS_DEPOSIT = "토스페이먼츠 상점관리자 → 결제 조회에서 이 결제를 찾아 '취소하기' → '취소액 입금'을 해 주세요.";
+export const TOSS_DEPOSIT_GUIDE = `바로 환불하려면 ${TOSS_DEPOSIT}`;
+/** 일부만 취소된 결제는 관리자가 일부러 그만큼만 돌려준 것일 수 있어 나머지를 자동으로 돌려주지 않는다 */
+const RETRY_NOTE = '앱이 30분마다 환불을 다시 시도해요(토스에서 일부만 취소된 결제는 제외).';
+
+/** 결제 상세에서 환불이 남은 결제에 보이는 안내. 왜 남았는지는 화면이 알 수 없어, 눌러 보면 나오는 까닭에 따라 할 일을 알려 준다 */
+export const refundLeftGuide = (retried: boolean) =>
+  `${retried ? `예약은 취소됐고 환불만 남았어요. ${RETRY_NOTE} ` : ''}'환불 처리'를 누르면 지금 환불을 시도하고, 안 되면 까닭을 알려 드려요. 취소 한도가 부족하다고 나오면 ${TOSS_DEPOSIT} 고객에게 따로 송금하면 두 번 환불될 수 있어요.`;
 
 /** 관리자가 취소했지만 환불은 아직일 때 */
 export const REFUND_PENDING_ADMIN = {
   title: '예약은 취소했고 환불은 아직이에요',
-  message: `토스 취소 한도가 부족해요. 앱이 30분마다 환불을 다시 시도해요. ${TOSS_DEPOSIT_GUIDE}`,
+  message: `토스 취소 한도가 부족해요. ${RETRY_NOTE} ${TOSS_DEPOSIT_GUIDE}`,
 };
