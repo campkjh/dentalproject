@@ -2,6 +2,7 @@
 import { NextResponse } from 'next/server';
 import { attachScheduleHistory } from '@/lib/db/reservation-history';
 import { CUSTOMER_RESERVATION_SELECT } from '@/lib/db/reservations';
+import { ownHiddenReservationIds } from '@/lib/db/reservation-hide';
 import { cancelExpiredPendingReservations, completePastConfirmedReservations } from '@/lib/db/reservation-status';
 import { normalizeProductImageUrl } from '@/lib/images';
 import { OWN_PROFILE_COLUMNS } from '@/lib/own-profile';
@@ -20,7 +21,7 @@ export async function GET() {
   await cancelExpiredPendingReservations(admin, { userId: user.id });
   await completePastConfirmedReservations(admin, { userId: user.id });
 
-  const [profile, wishlist, postPockets, recentlyViewed, reservations, coupons, notifications, pointHistory, interestedCats, recentSearches, reviewBlocks] =
+  const [profile, wishlist, postPockets, recentlyViewed, reservations, coupons, notifications, pointHistory, interestedCats, recentSearches, reviewBlocks, hiddenReservationIds] =
     await Promise.all([
       // 본인 비공개 컬럼(phone·points 등)은 0033 이후 세션 클라이언트로 읽을 수 없다 — 확인된 본인 id 로만 서버 권한으로 읽는다
       admin.from('profiles').select(OWN_PROFILE_COLUMNS).eq('id', user.id).maybeSingle(),
@@ -39,6 +40,7 @@ export async function GET() {
       sb.from('interested_categories').select('category_id').eq('user_id', user.id),
       sb.from('recent_searches').select('keyword').eq('user_id', user.id).order('created_at', { ascending: false }).limit(10),
       sb.from('review_author_blocks').select('blocked_user_id').eq('user_id', user.id),
+      ownHiddenReservationIds(admin, user.id),
     ]);
 
   const reservationRows = reservations.data ?? [];
@@ -63,6 +65,7 @@ export async function GET() {
     const product = row.product ?? fallbackByHospital.get(row.hospital_id) ?? null;
     return {
       ...row,
+      customer_hidden: hiddenReservationIds.has(row.id),
       product: product ? { ...product, image_url: normalizeProductImageUrl(product.image_url) ?? null } : null,
     };
   });

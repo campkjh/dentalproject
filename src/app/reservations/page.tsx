@@ -6,13 +6,15 @@
 //  · 칸 = 테두리 없이 회색 띠로 나눈다: 상태 배지 + 한 줄 안내 → 상품 줄(사진 60 · 이름 17 굵게 · 병원 14 회색)
 //    → 회색 면 정보 줄(방문 일시 · 결제 · 담당 · 취소 사유) → 같은 폭 행동 버튼(확인중=예약 취소, 완료=리뷰 쓰기).
 //  · 첫 진입 = 퀵매칭 등장(제목↑ · 칸 ←), 뒤로가기·30초 안 재진입은 생략. 거르기를 바꾸면 목록 통째 살짝 올라온다.
+//  · 편집 = 지난 예약(완료·취소)을 골라 지운다. 목록에서 감추기만 하고 결제·환불 내역에는 남는다(lib/reservation-hide).
 //  · 기존 기능 유지: 실시간 새로고침 · 예약 취소 확인창/토스트 · 리뷰 쓰기 이동 · 로그인 필요.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ChevronRight } from 'lucide-react';
 import LoginRequired from '@/components/common/LoginRequired';
 import { HeaderSearchIcon } from '@/components/icons/HeaderIcons';
+import { CheckCircle } from '@/components/pocket/PocketRow';
 import { PocketIcon } from '@/components/icons/PocketIcon';
 import TitleFilterMenu, { type TitleFilterOption } from '@/components/reservations/TitleFilterMenu';
 import ReservationArt from '@/components/reservations/ReservationArt';
@@ -26,6 +28,7 @@ import { resolveProductImageUrl } from '@/lib/images';
 import { formatWhen } from '@/lib/reservation-format';
 import { haptic } from '@/lib/haptics';
 import { isAppPayment } from '@/lib/payment-state';
+import { hideBlockReason, isListedReservation } from '@/lib/reservation-hide';
 
 type Status = Reservation['status'];
 type FilterKey = Status | 'all';
@@ -83,7 +86,10 @@ const Band = () => <div className="h-2.5 bg-[#F2F4F6] pc:rounded-full" />;
 const ACTION_BTN =
   'flex h-12 flex-1 items-center justify-center rounded-[14px] bg-[#F2F4F6] text-[15px] font-semibold tracking-[-0.2px] transition-all active:scale-[0.98] active:bg-[#E5E8EB]';
 
-function ReservationCard({ r, onCancel, onReview }: { r: Reservation; onCancel: (id: string) => void; onReview: (r: Reservation) => void }) {
+/** 편집 중인 칸 — 누르면 상세로 가는 대신 고른다. blocked = 아직 지울 수 없는 예약 */
+type CardEdit = { on: boolean; blocked: boolean; onToggle: () => void };
+
+function ReservationCard({ r, edit, onCancel, onReview }: { r: Reservation; edit?: CardEdit; onCancel: (id: string) => void; onReview: (r: Reservation) => void }) {
   const productImage = resolveProductImageUrl(r.productImage, r.productId ?? r.id);
   const rows: { label: string; value: React.ReactNode; clamp?: boolean }[] = [
     { label: '방문 일시', value: visitTitle(r) },
@@ -99,42 +105,72 @@ function ReservationCard({ r, onCancel, onReview }: { r: Reservation; onCancel: 
     ...(r.status === 'cancelled' && r.cancelReason ? [{ label: '취소 사유', value: r.cancelReason, clamp: true }] : []),
   ];
 
+  const summary = (
+    <>
+      {/* 상태 배지 + 한 줄 안내 */}
+      <div className="flex items-center gap-2">
+        <StatusTag status={r.status} />
+        <span className="min-w-0 flex-1 truncate text-[14.5px] tracking-[-0.2px] text-[#4E5968]">{statusGuide(r)}</span>
+        {!edit && <ChevronRight size={20} className="shrink-0 text-[#B0B8C1]" />}
+      </div>
+
+      {/* 예약한 상품 — 사진 60 · 이름 17 굵게 · 병원 14 회색 */}
+      <div className="mt-3.5 flex items-center gap-3.5">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={productImage} alt="" loading="lazy" className="h-[60px] w-[60px] shrink-0 rounded-[14px] bg-[#F2F4F6] object-cover" />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[17px] font-bold tracking-[-0.3px] text-[#191F28]">{r.productTitle || '시술 상품'}</span>
+          <span className="mt-0.5 block truncate text-[14px] tracking-[-0.2px] text-[#8B95A1]">
+            {r.hospitalName || '병원 정보 없음'}{r.location ? ` · ${r.location}` : ''}
+          </span>
+        </span>
+      </div>
+
+      {/* 정보 줄 — 회색 면(테두리 없음) · 라벨 회색 · 값 진한 회색 */}
+      <dl className="mt-4 rounded-[14px] bg-[#F2F4F6] px-4 py-2.5">
+        {rows.map((row) => (
+          <div key={row.label} className="flex items-start py-1.5">
+            <dt className="w-[72px] shrink-0 text-[15px] leading-[1.45] tracking-[-0.2px] text-[#8B95A1]">{row.label}</dt>
+            <dd className={`min-w-0 flex-1 text-[15px] leading-[1.45] tracking-[-0.2px] text-[#333D4B] ${row.clamp ? 'line-clamp-2 break-words' : 'truncate'}`}>
+              {row.value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </>
+  );
+
+  if (edit) {
+    return (
+      <section className="px-5 py-6 pc:px-0">
+        <div
+          role="checkbox"
+          tabIndex={0}
+          aria-checked={edit.on}
+          aria-disabled={edit.blocked}
+          aria-label={`${statusLabel[r.status]} ${r.productTitle || '시술 상품'} ${r.hospitalName} ${visitTitle(r)} 선택`}
+          onClick={edit.onToggle}
+          onKeyDown={(event) => {
+            if (event.key !== ' ' && event.key !== 'Enter') return;
+            event.preventDefault();
+            edit.onToggle();
+          }}
+          className={`flex cursor-pointer items-start gap-3 py-1.5 transition-opacity ${edit.blocked ? 'opacity-40' : 'active:opacity-70'}`}
+        >
+          <CheckCircle on={edit.on} />
+          <div className="min-w-0 flex-1">{summary}</div>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="px-5 py-6 pc:px-0">
       <Link
         href={`/reservations/${r.id}`}
         className="-mx-2 block rounded-[18px] px-2 py-1.5 transition-colors active:bg-[#F9FAFB] pc:hover:bg-[#F9FAFB]"
       >
-        {/* 상태 배지 + 한 줄 안내 */}
-        <div className="flex items-center gap-2">
-          <StatusTag status={r.status} />
-          <span className="min-w-0 flex-1 truncate text-[14.5px] tracking-[-0.2px] text-[#4E5968]">{statusGuide(r)}</span>
-          <ChevronRight size={20} className="shrink-0 text-[#B0B8C1]" />
-        </div>
-
-        {/* 예약한 상품 — 사진 60 · 이름 17 굵게 · 병원 14 회색 */}
-        <div className="mt-3.5 flex items-center gap-3.5">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={productImage} alt="" loading="lazy" className="h-[60px] w-[60px] shrink-0 rounded-[14px] bg-[#F2F4F6] object-cover" />
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-[17px] font-bold tracking-[-0.3px] text-[#191F28]">{r.productTitle || '시술 상품'}</span>
-            <span className="mt-0.5 block truncate text-[14px] tracking-[-0.2px] text-[#8B95A1]">
-              {r.hospitalName || '병원 정보 없음'}{r.location ? ` · ${r.location}` : ''}
-            </span>
-          </span>
-        </div>
-
-        {/* 정보 줄 — 회색 면(테두리 없음) · 라벨 회색 · 값 진한 회색 */}
-        <dl className="mt-4 rounded-[14px] bg-[#F2F4F6] px-4 py-2.5">
-          {rows.map((row) => (
-            <div key={row.label} className="flex items-start py-1.5">
-              <dt className="w-[72px] shrink-0 text-[15px] leading-[1.45] tracking-[-0.2px] text-[#8B95A1]">{row.label}</dt>
-              <dd className={`min-w-0 flex-1 text-[15px] leading-[1.45] tracking-[-0.2px] text-[#333D4B] ${row.clamp ? 'line-clamp-2 break-words' : 'truncate'}`}>
-                {row.value}
-              </dd>
-            </div>
-          ))}
-        </dl>
+        {summary}
       </Link>
 
       {/* 행동 — 확인 중이면 예약 취소, 시술을 마쳤으면 리뷰 쓰기(같은 줄 버튼은 같은 폭) */}
@@ -166,7 +202,8 @@ function ReservationCard({ r, onCancel, onReview }: { r: Reservation; onCancel: 
 export default function ReservationsPage() {
   const router = useRouter();
   const { authUser } = useSession();
-  const { isLoggedIn, reservations, showConfirm, showAlert, showToast, updateReservationStatus, hydrateMe } = useStore();
+  const { isLoggedIn, reservations: allReservations, showConfirm, showAlert, showToast, updateReservationStatus, hideReservations, hydrateMe } = useStore();
+  const reservations = useMemo(() => allReservations.filter(isListedReservation), [allReservations]);
   const [filter, setFilter] = useState<FilterKey>('all');
   // 목록 통째 올라오는 효과는 거르기를 바꿨을 때만(첫 진입은 칸별 등장이 대신한다)
   const [filterSwitched, setFilterSwitched] = useState(false);
@@ -187,6 +224,55 @@ export default function ReservationsPage() {
     () => (filter === 'all' ? reservations : reservations.filter((r) => r.status === filter)),
     [reservations, filter],
   );
+
+  // 편집 — 지난 예약을 골라 지운다. 보이는 목록 안에서 지울 수 있는 것만 센다(거르기를 바꾸면 안 보이는 것은 빠진다)
+  const [editing, setEditing] = useState(false);
+  const [picked, setPicked] = useState<Set<string>>(() => new Set());
+  const [removing, setRemoving] = useState(false);
+  const removingRef = useRef(false);
+  const removable = useMemo(() => visible.filter((r) => !hideBlockReason(r)), [visible]);
+  const selected = removable.filter((r) => picked.has(r.id));
+  const allPicked = removable.length > 0 && selected.length === removable.length;
+
+  const toggleEditing = () => { haptic('selection'); setEditing((on) => !on); setPicked(new Set()); };
+  const togglePick = (r: Reservation) => {
+    if (removing) return;
+    const blocked = hideBlockReason(r);
+    if (blocked) { showToast(blocked); return; }
+    haptic('selection');
+    setPicked((current) => {
+      const next = new Set(current);
+      if (!next.delete(r.id)) next.add(r.id);
+      return next;
+    });
+  };
+  const removeSelected = () => {
+    if (removingRef.current || selected.length === 0) return;
+    const ids = selected.map((r) => r.id);
+    showConfirm(
+      '정말 삭제하시겠습니까?',
+      `선택한 예약 ${ids.length}건을 예약내역에서 삭제해요. 삭제하면 되돌릴 수 없어요.\n결제 기록은 결제·환불 내역에 남아요.`,
+      async () => {
+        if (removingRef.current) return;
+        removingRef.current = true;
+        setRemoving(true);
+        try {
+          const count = await hideReservations(ids);
+          // 그 사이 상태가 바뀐 예약은 서버가 남겨 둔다
+          if (count < ids.length) void hydrateMe();
+          showToast(count === ids.length ? `예약 ${count}건을 삭제했어요.` : count ? `예약 ${count}건만 삭제했어요. 남은 예약은 상태를 확인해 주세요.` : '삭제할 수 있는 예약이 없어요.');
+          setEditing(false);
+          setPicked(new Set());
+        } catch {
+          showToast('예약내역을 삭제하지 못했어요. 다시 시도해주세요.');
+        } finally {
+          removingRef.current = false;
+          setRemoving(false);
+        }
+      },
+      { confirmText: '삭제', cancelText: '취소' },
+    );
+  };
 
   // 처음 들어올 때 퀵매칭 등장(제목↑ · 칸 ←) — 뒤로가기·30초 안 재진입은 생략
   const entrance = useTabEntrance('reservations');
@@ -236,6 +322,17 @@ export default function ReservationsPage() {
   ];
   const pickFilter = (key: FilterKey) => { if (key !== filter) haptic('selection'); setFilter(key); setFilterSwitched(true); };
   const titleEnter = entrance ? styles.enterTitle : '';
+  const editButton = reservations.length > 0 && (
+    <button
+      type="button"
+      onClick={toggleEditing}
+      disabled={removing}
+      aria-pressed={editing}
+      className={`h-11 shrink-0 rounded-[12px] px-3 text-[15px] font-semibold tracking-[-0.2px] transition active:bg-[#F2F4F6] disabled:opacity-50 ${editing ? 'text-primary' : 'text-[#4E5968]'}`}
+    >
+      {editing ? '완료' : '편집'}
+    </button>
+  );
 
   return (
     <div
@@ -248,7 +345,7 @@ export default function ReservationsPage() {
         <div
           aria-hidden="true"
           className={`pointer-events-none absolute inset-x-0 top-full h-6 bg-gradient-to-b from-white via-white/70 to-white/0 transition-opacity duration-300 ${
-            scrolled ? 'opacity-100' : 'opacity-0'
+            scrolled && !editing ? 'opacity-100' : 'opacity-0'
           }`}
         />
         <div className="flex h-14 items-center justify-between">
@@ -257,13 +354,16 @@ export default function ReservationsPage() {
           ) : (
             <h1 className="text-[20px] font-bold leading-none text-[#191F28]">예약내역</h1>
           )}
-          <Link
-            href="/search"
-            aria-label="시술 검색"
-            className="-mr-1.5 flex h-11 w-11 items-center justify-center transition-transform active:scale-90"
-          >
-            <HeaderSearchIcon />
-          </Link>
+          <div className="flex items-center">
+            {isLoggedIn && editButton}
+            <Link
+              href="/search"
+              aria-label="시술 검색"
+              className="-mr-1.5 flex h-11 w-11 items-center justify-center transition-transform active:scale-90"
+            >
+              <HeaderSearchIcon />
+            </Link>
+          </div>
         </div>
       </header>
 
@@ -276,9 +376,12 @@ export default function ReservationsPage() {
         <div className="grid items-start gap-8 pc:grid-cols-[minmax(0,1fr)_340px] pc:pt-10">
           <div className="min-w-0">
             {/* PC 제목 — 전체 헤더 아래 큰 제목(26) + 부제(모바일 머리는 pc:hidden) */}
-            <div className="mb-5 hidden pc:block">
-              <TitleFilterMenu<FilterKey> value={filter} onChange={pickFilter} options={options} titleClassName="text-[26px]" enterClassName={titleEnter} />
-              <p className={`mt-1 text-[14px] text-[#8B95A1] ${entrance ? styles.enterSub : ''}`}>예약한 시술과 병원별 진행 상태를 한눈에 확인하세요</p>
+            <div className="mb-5 hidden pc:flex pc:items-start pc:justify-between">
+              <div>
+                <TitleFilterMenu<FilterKey> value={filter} onChange={pickFilter} options={options} titleClassName="text-[26px]" enterClassName={titleEnter} />
+                <p className={`mt-1 text-[14px] text-[#8B95A1] ${entrance ? styles.enterSub : ''}`}>예약한 시술과 병원별 진행 상태를 한눈에 확인하세요</p>
+              </div>
+              {editButton}
             </div>
 
             {reservations.length === 0 ? (
@@ -326,6 +429,36 @@ export default function ReservationsPage() {
                 </div>
                 <div className="pc:hidden"><Band /></div>
 
+                {/* 편집 줄 — 전체 선택 · 선택 삭제(포켓과 같은 어법). 목록을 내려도 머리 아래에 붙어 있다 */}
+                {editing && visible.length > 0 && (
+                  <div className="sticky top-[calc(8px+4rem+env(safe-area-inset-top))] z-10 bg-white px-5 pc:top-[72px] pc:px-0">
+                    <div className="flex h-14 items-center justify-between">
+                      <button
+                        type="button"
+                        role="checkbox"
+                        aria-checked={allPicked}
+                        disabled={removing || removable.length === 0}
+                        onClick={() => { haptic('selection'); setPicked(allPicked ? new Set() : new Set(removable.map((r) => r.id))); }}
+                        className="flex items-center gap-2.5 transition-opacity active:opacity-70 disabled:opacity-40"
+                      >
+                        <CheckCircle on={allPicked} />
+                        <span className="text-[15px] font-semibold tracking-[-0.2px] text-[#333D4B]">
+                          전체 선택 <span className="tabular-nums text-[#8B95A1]">{selected.length}/{removable.length}</span>
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={removeSelected}
+                        disabled={removing || selected.length === 0}
+                        className="h-9 rounded-full px-3 text-[15px] font-semibold tracking-[-0.2px] text-[#F04452] transition active:bg-[#F2F4F6] disabled:text-[#C9CED6]"
+                      >
+                        {removing ? '삭제 중…' : '선택 삭제'}
+                      </button>
+                    </div>
+                    <p className="pb-3 text-[14px] tracking-[-0.2px] text-[#8B95A1]">시술을 마쳤거나 취소된 예약만 삭제할 수 있어요</p>
+                  </div>
+                )}
+
                 {visible.length === 0 ? (
                   // 고른 상태에 예약이 없을 때 — 회색 둥근 칸 아이콘 · 19 굵은 제목 · 15 회색 부제
                   <div className="flex flex-col items-center px-6 py-20 text-center">
@@ -348,7 +481,12 @@ export default function ReservationsPage() {
                       return (
                         <div key={r.id} className={enter.className} style={enter.style}>
                           {i > 0 && <Band />}
-                          <ReservationCard r={r} onCancel={handleCancel} onReview={writeReview} />
+                          <ReservationCard
+                            r={r}
+                            edit={editing ? { on: picked.has(r.id) && !hideBlockReason(r), blocked: Boolean(hideBlockReason(r)), onToggle: () => togglePick(r) } : undefined}
+                            onCancel={handleCancel}
+                            onReview={writeReview}
+                          />
                         </div>
                       );
                     })}

@@ -4,6 +4,7 @@ import { useEffect, useState, type MouseEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { X } from 'lucide-react';
+import { isListedReservation } from '@/lib/reservation-hide';
 import { useStore } from '@/store';
 import { useSession } from '@/lib/supabase/SessionProvider';
 import { fetchMyHospitalData, useMyHospitalData } from '@/lib/partner/my-hospital-cache';
@@ -85,7 +86,7 @@ export default function MyHome({ partner = false }: { partner?: boolean }) {
     { label: '리뷰관리', icon: 'my-review', href: '/partner/reviews' },
     { label: '문의하기', icon: 'customer-service', href: '/partner/contact' },
   ] : [
-    { label: '예약내역', icon: 'reservations', href: '/reservations', value: menuCount(reservations.length, '건') },
+    { label: '예약내역', icon: 'reservations', href: '/reservations', value: menuCount(reservations.filter(isListedReservation).length, '건') },
     { label: '결제내역', icon: 'payments', href: '/mypage/payments', value: menuCount(reservations.length, '건') },
     { label: '쿠폰함', icon: 'coupons', href: '/mypage/coupons', value: menuCount(coupons, '장') },
     { label: '내 포인트', icon: 'points', href: '/mypage/points', value: user ? hydrated ? `${user.points.toLocaleString()}P` : '—' : undefined },

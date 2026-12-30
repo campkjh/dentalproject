@@ -73,6 +73,7 @@ function reservationFromRow(r: any): Reservation {
     paymentStatus: r.payment_status,
     pointsUsed: r.points_used ?? 0,
     paymentType: r.payment_type ?? undefined,
+    hidden: hiddenReservationIds.has(r.id),
     scheduleHistory: (r.schedule_history ?? []).map((item: any) => ({
       id: item.id,
       title: item.title ?? '예약일시 변경',
@@ -164,6 +165,8 @@ interface AppState {
   reservations: Reservation[];
   /** 서버 반영에 실패하면 화면 상태를 되돌리고 { error }를 돌려준다(예: 결제 취소 실패). */
   updateReservationStatus: (id: string, status: Reservation['status'], cancelReason?: string) => Promise<{ error?: string }>;
+  /** 예약내역에서 지우고 실제로 지운 건수를 돌려준다. 실패하면 던진다. */
+  hideReservations: (ids: string[]) => Promise<number>;
   addReservation: (reservation: Reservation, opts?: { visitAtIso?: string }) => Promise<{ error: string | null; code?: string; id?: string; amount?: number; orderId?: string }>;
 
   // Posts
@@ -233,6 +236,8 @@ interface AppState {
 
 // A GET started before a mutation must not restore deleted or unread messages.
 let notificationsRevision = 0;
+// 지운 것으로 확인된 예약 — 늦게 도착한 옛 조회나 일시적인 조회 실패가 목록에 되살리지 않는다
+const hiddenReservationIds = new Set<string>();
 let catalogInFlight: Promise<void> | null = null;
 let communityInFlight: { key: string; controller: AbortController; promise: Promise<void> } | null = null;
 
@@ -308,6 +313,7 @@ export const useStore = create<AppState>((set, get) => ({
         set({ meHydrated: true });
         return;
       }
+      for (const row of data.reservations ?? []) if (row.customer_hidden) hiddenReservationIds.add(row.id);
       const blockedReviewAuthorIds: string[] = Array.isArray(data.blockedReviewAuthorIds) ? data.blockedReviewAuthorIds : get().blockedReviewAuthorIds;
       set({
         blockedReviewAuthorIds,
@@ -451,14 +457,11 @@ export const useStore = create<AppState>((set, get) => ({
 
   reservations: mockReservations,
   updateReservationStatus: async (id, status, cancelReason) => {
-    const previous = get().reservations;
-    set({
-      reservations: previous.map((r) =>
-        r.id === id
-          ? { ...r, status, ...(cancelReason ? { cancelReason, cancelDate: new Date().toLocaleString('ko-KR') } : {}) }
-          : r
-      ),
-    });
+    const previous = get().reservations.find((r) => r.id === id);
+    const optimistic = previous && { ...previous, status, ...(cancelReason ? { cancelReason, cancelDate: new Date().toLocaleString('ko-KR') } : {}) };
+    // 실패하면 이 예약만 되돌린다. 그 사이 서버에서 새로 받은 상태는 덮지 않는다
+    const rollback = () => previous && set((state) => ({ reservations: state.reservations.map((r) => (r === optimistic ? previous : r)) }));
+    if (optimistic) set({ reservations: get().reservations.map((r) => (r === previous ? optimistic : r)) });
     if (!/^[0-9a-f]{8}-/.test(id)) return {};
     try {
       const res = await fetch(`/api/reservations/${id}`, {
@@ -471,12 +474,30 @@ export const useStore = create<AppState>((set, get) => ({
         return {};
       }
       const data = await res.json().catch(() => ({}));
-      set({ reservations: previous });
+      rollback();
       return { error: data?.error ?? '예약 상태를 변경하지 못했어요.' };
     } catch {
-      set({ reservations: previous });
+      rollback();
       return { error: '네트워크 오류로 예약 상태를 변경하지 못했어요.' };
     }
+  },
+  hideReservations: async (ids) => {
+    let hiddenCount = 0;
+    // 서버가 한 번에 받는 수(100건)만큼 나눠 보낸다
+    for (let start = 0; start < ids.length; start += 100) {
+      const response = await fetch('/api/reservations', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids: ids.slice(start, start + 100) }),
+      });
+      const data = await response.json();
+      if (!response.ok || !data.ok || !Array.isArray(data.hiddenIds)) throw new Error('예약내역을 삭제하지 못했어요.');
+      const hidden = new Set<string>(data.hiddenIds);
+      hidden.forEach((id) => hiddenReservationIds.add(id));
+      hiddenCount += hidden.size;
+      set((state) => ({ reservations: state.reservations.map((r) => (hidden.has(r.id) ? { ...r, hidden: true } : r)) }));
+    }
+    return hiddenCount;
   },
   addReservation: async (reservation, opts) => {
     const ownerId = get().user?.id;

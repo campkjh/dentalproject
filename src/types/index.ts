@@ -142,6 +142,8 @@ export interface Reservation {
   paymentMethod?: string;
   paymentType?: string;
   scheduleHistory?: ScheduleHistoryItem[];
+  /** 고객이 예약내역에서 지운 예약(결제·환불 내역에는 남는다) */
+  hidden?: boolean;
 }
 
 export interface ScheduleHistoryItem {
