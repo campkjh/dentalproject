@@ -215,6 +215,10 @@ export default function ReservationsPage() {
     userId: authUser?.id,
     onChange: hydrateMe,
   });
+  // 다른 화면에 있는 동안 병원이 취소·확정한 것을 놓치지 않게 들어올 때 다시 읽는다
+  useEffect(() => {
+    if (useStore.getState().isLoggedIn) void hydrateMe();
+  }, [hydrateMe]);
 
   const counts = useMemo(() => {
     const base: Record<FilterKey, number> = { all: reservations.length, pending: 0, confirmed: 0, completed: 0, cancelled: 0 };

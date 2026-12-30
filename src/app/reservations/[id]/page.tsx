@@ -2,7 +2,7 @@
 
 // 예약 상세 — 상품 상세(261031 쿠팡 견본) 톤: 상태 띠 · 상품 줄 · 연파랑 금액 카드 · 회색 이름 정보 줄 ·
 // 회색 띠로 칸 나눔 · 20 굵은 제목 · 회색 안내 카드 · 토스 흑백 아이콘 · 바닥에 떠 있는 버튼(흐림 띠).
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import PhoneNumber from '@/components/common/PhoneNumber';
 import { useParams, useRouter } from 'next/navigation';
@@ -77,6 +77,10 @@ export default function ReservationDetailPage() {
     userId: authUser?.id,
     onChange: hydrateMe,
   });
+  // 다른 화면에 있는 동안 병원이 취소·확정한 것을 놓치지 않게 들어올 때 다시 읽는다
+  useEffect(() => {
+    if (useStore.getState().isLoggedIn) void hydrateMe();
+  }, [hydrateMe]);
 
   if (!reservation) {
     return (

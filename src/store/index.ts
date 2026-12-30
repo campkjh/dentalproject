@@ -238,6 +238,8 @@ interface AppState {
 
 // A GET started before a mutation must not restore deleted or unread messages.
 let notificationsRevision = 0;
+// 취소를 누르기 전에 시작한 조회가 늦게 도착해 취소된 예약을 '확정'으로 되돌리지 않게 한다
+let reservationsRevision = 0;
 // 지운 것으로 확인된 예약 — 늦게 도착한 옛 조회나 일시적인 조회 실패가 목록에 되살리지 않는다
 const hiddenReservationIds = new Set<string>();
 let catalogInFlight: Promise<void> | null = null;
@@ -306,6 +308,7 @@ export const useStore = create<AppState>((set, get) => ({
   hydrateMe: async () => {
     const viewerId = get().user?.id ?? null;
     const notificationRevision = notificationsRevision;
+    const reservationRevision = reservationsRevision;
     try {
       const res = await fetch('/api/me', { cache: 'no-store' });
       if (!res.ok) return;
@@ -323,7 +326,7 @@ export const useStore = create<AppState>((set, get) => ({
         wishlist: data.wishlist ?? [],
         postPockets: data.postPockets ?? [],
         recentlyViewed: data.recentlyViewed ?? [],
-        reservations: (data.reservations ?? []).map(reservationFromRow),
+        ...(reservationRevision === reservationsRevision ? { reservations: (data.reservations ?? []).map(reservationFromRow) } : {}),
         interestedCategories: data.interestedCategories ?? [],
         ...(notificationRevision === notificationsRevision ? { notifications: (data.notifications ?? []).map(notificationFromRow) } : {}),
         pointHistory: (data.pointHistory ?? []).map(pointFromRow),
@@ -463,6 +466,7 @@ export const useStore = create<AppState>((set, get) => ({
     const optimistic = previous && { ...previous, status, ...(cancelReason ? { cancelReason, cancelDate: new Date().toLocaleString('ko-KR') } : {}) };
     // 실패하면 이 예약만 되돌린다. 그 사이 서버에서 새로 받은 상태는 덮지 않는다
     const rollback = () => previous && set((state) => ({ reservations: state.reservations.map((r) => (r === optimistic ? previous : r)) }));
+    reservationsRevision++;
     if (optimistic) set({ reservations: get().reservations.map((r) => (r === previous ? optimistic : r)) });
     if (!/^[0-9a-f]{8}-/.test(id)) return {};
     holdAppUpdate(30_000); // 환불까지 몇 초 걸린다 — 결과를 알려 주기 전에 화면이 새로고침되지 않게
@@ -473,14 +477,17 @@ export const useStore = create<AppState>((set, get) => ({
         body: JSON.stringify({ status, cancelReason }),
       });
       if (res.ok) {
+        reservationsRevision++;
         await get().hydrateMe();
         return {};
       }
       const data = await res.json().catch(() => ({}));
       rollback();
+      void get().hydrateMe(); // 그 사이 버린 조회에 새 상태가 있었을 수 있다
       return { error: data?.error ?? '예약 상태를 변경하지 못했어요.' };
     } catch {
       rollback();
+      void get().hydrateMe(); // 답만 못 받고 서버에서는 취소됐을 수 있다
       return { error: '네트워크 오류로 예약 상태를 변경하지 못했어요.' };
     }
   },

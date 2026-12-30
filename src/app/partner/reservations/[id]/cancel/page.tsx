@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import TopBar from '@/components/common/TopBar';
 import MonoIcon from '@/components/common/MonoIcon';
 import { normalizeProductImageUrl } from '@/lib/images';
+import { RESERVATION_STATUS_LABEL, reservationStatusTone } from '@/lib/partner/customers';
 import { useMyHospitalData } from '@/lib/partner/my-hospital-cache';
 import { useSession } from '@/lib/supabase/SessionProvider';
 import { useStore } from '@/store';
@@ -34,13 +35,6 @@ const REASON_PRESETS = [
   '예약 가능 시간이 잘못 열려 예약을 취소합니다.',
   '장비 점검 일정으로 예약 진행이 어렵습니다.',
 ];
-
-function fmtDate(value?: string | null) {
-  if (!value) return '-';
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return '-';
-  return `${d.getFullYear()}년${d.getMonth() + 1}월${d.getDate()}일`;
-}
 
 function fmtDateTime(value?: string | null) {
   if (!value) return '-';
@@ -80,6 +74,7 @@ export default function PartnerReservationCancelPage() {
   const router = useRouter();
   const showToast = useStore((s) => s.showToast);
   const showConfirm = useStore((s) => s.showConfirm);
+  const showAlert = useStore((s) => s.showAlert);
   const { authUser } = useSession();
   const {
     data: hospitalData,
@@ -93,6 +88,7 @@ export default function PartnerReservationCancelPage() {
   const [reason, setReason] = useState('');
   const [loading, setLoading] = useState(() => !cachedReservation);
   const [submitting, setSubmitting] = useState(false);
+  const reasonRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let alive = true;
@@ -114,7 +110,8 @@ export default function PartnerReservationCancelPage() {
           }
           : current
         );
-        setReason(data.cancel_reason ?? '');
+        // 불러오는 사이에 이미 고른 사유를 지우지 않는다
+        setReason((current) => current || (data.cancel_reason ?? ''));
       })
       .catch((error) => {
         if (!alive) return;
@@ -132,7 +129,7 @@ export default function PartnerReservationCancelPage() {
   useEffect(() => {
     if (!reservation && cachedReservation) {
       setReservation(cachedReservation);
-      setReason(cachedReservation.cancel_reason ?? '');
+      setReason((current) => current || (cachedReservation.cancel_reason ?? ''));
       setLoading(false);
     }
   }, [cachedReservation, reservation]);
@@ -142,12 +139,8 @@ export default function PartnerReservationCancelPage() {
   const paymentMethod = reservation?.payment_method ?? reservation?.payment_type ?? '후불';
   const address = reservation?.hospital?.address ?? reservation?.hospital?.location ?? '';
   const productImage = normalizeProductImageUrl(reservation?.product?.image_url);
-  const canSubmit = reason.trim().length >= 5 && !submitting && reservation?.status !== 'cancelled';
-
-  const statusCopy = useMemo(() => {
-    if (reservation?.status === 'cancelled') return { label: '취소', tone: 'bg-[#FFEEEF] text-[#F04452]', guide: '이미 취소된 예약이에요' };
-    return { label: '예약취소', tone: 'bg-[#FFEEEF] text-[#F04452]', guide: '고객에게 전달할 취소 사유를 적어 주세요' };
-  }, [reservation?.status]);
+  const reasonReady = reason.trim().length >= 5;
+  const paid = reservation?.payment_status === 'paid' && Boolean(reservation.amount);
 
   const patchReservation = (updater: (current: ReservationDetail | null) => ReservationDetail | null) => {
     setReservation((current) => {
@@ -168,15 +161,17 @@ export default function PartnerReservationCancelPage() {
   };
 
   const submit = () => {
-    if (!canSubmit) {
-      showToast('고객에게 전달할 취소 사유를 5자 이상 입력해주세요.');
+    if (!reservation || submitting) return;
+    if (!reasonReady) {
+      showToast('고객에게 전달할 취소 사유를 고르거나 5자 이상 적어 주세요.');
+      reasonRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
     showConfirm(
-      '예약을 취소하시겠습니까?',
-      reservation?.payment_status === 'paid'
-        ? '작성한 취소 사유가 고객에게 전달되고, 앱에서 결제한 금액은 전액 환불됩니다.'
-        : '작성한 취소 사유가 고객에게 전달됩니다.',
+      '이 예약을 취소할까요?',
+      paid
+        ? `고객에게 취소 사유가 전달되고 ${money(reservation.amount)}이 전액 환불돼요. 취소하면 되돌릴 수 없어요.`
+        : '고객에게 취소 사유가 전달돼요. 취소하면 되돌릴 수 없어요.',
       async () => {
         setSubmitting(true);
         try {
@@ -196,18 +191,22 @@ export default function PartnerReservationCancelPage() {
             }
             : current
           );
-          showToast('예약 취소 사유를 고객에게 전달했습니다.');
+          showToast('예약을 취소하고 고객에게 알렸어요.');
           router.replace(`/partner/reservations/${params.id}`);
         } catch (error) {
-          showToast(error instanceof Error ? error.message : '예약 취소에 실패했습니다.');
+          // fetch 가 끊기면 TypeError 로 영어 문구가 온다
+          const offline = !(error instanceof Error) || error instanceof TypeError;
+          showAlert('예약을 취소하지 못했어요', offline ? '인터넷 연결을 확인하고 다시 시도해 주세요.' : error.message);
         } finally {
           setSubmitting(false);
         }
-      }
+      },
+      { confirmText: '예약 취소', cancelText: '닫기' }
     );
   };
 
-  const showBottom = reservation?.status !== 'cancelled';
+  const cancelled = reservation?.status === 'cancelled';
+  const showBottom = Boolean(reservation) && !cancelled;
 
   return (
     <div className="pd-detail min-h-full bg-white page-enter" style={{ paddingBottom: showBottom ? 'max(calc(env(safe-area-inset-bottom, 0px) + 112px), 128px)' : 48 }}>
@@ -220,12 +219,11 @@ export default function PartnerReservationCancelPage() {
         <p className="py-20 text-center text-[15px] text-[#8B95A1]">예약 정보를 찾을 수 없어요.</p>
       ) : (
         <>
-          {/* ─── 상태 · 상품 · 금액 · 일정 ─── */}
+          {/* ─── 상태 · 상품 · 일정 — 아직 취소되지 않았으면 지금 상태 그대로 보여 준다 ─── */}
           <div className="px-5 pb-5 pt-2">
             <div className="flex items-center gap-2">
-              <span className={`inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-[6px] px-2 text-[14px] font-bold ${statusCopy.tone}`}>{statusCopy.label}</span>
-              <span className="min-w-0 truncate text-[15px] text-[#4E5968]">{statusCopy.guide}</span>
-              <span className="ml-auto shrink-0 text-[14px] tabular-nums text-[#8B95A1]">{fmtDate(reservation.visit_at)}</span>
+              <span className={`inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-[6px] px-2 text-[14px] font-bold ${reservationStatusTone(reservation.status)}`}>{RESERVATION_STATUS_LABEL[reservation.status]}</span>
+              <span className="min-w-0 truncate text-[15px] text-[#4E5968]">{cancelled ? '이미 취소된 예약이에요' : '아직 취소되지 않았어요'}</span>
             </div>
 
             <div className="mt-4 flex items-center gap-3.5 py-2">
@@ -241,6 +239,65 @@ export default function PartnerReservationCancelPage() {
               </span>
             </div>
 
+            <div className="mt-1">
+              <InfoRows
+                rows={[
+                  { label: '방문일시', value: fmtDateTime(reservation.visit_at) },
+                  ...(cancelled ? [{ label: '취소일시', value: fmtDateTime(reservation.cancel_at) }] : []),
+                ]}
+              />
+            </div>
+          </div>
+
+          {/* ─── 취소 사유 — 이 화면에서 할 일이라 맨 위에 둔다(아래에 있으면 취소가 끝난 줄 안다) ─── */}
+          <Band />
+          <div ref={reasonRef} className="px-5 py-7">
+            <SectionTitle>{cancelled ? '취소 내용' : '취소 사유를 골라 주세요'}</SectionTitle>
+            {cancelled ? (
+              <p className="mt-4 whitespace-pre-line rounded-[14px] bg-[#F2F4F6] px-4 py-3.5 text-[15px] leading-[1.6] text-[#333D4B]">
+                {reservation.cancel_reason || '취소 사유가 없어요.'}
+              </p>
+            ) : (
+              <>
+                <p className="mt-1.5 text-[15px] leading-[1.6] text-[#6B7684]">고른 내용이 고객에게 그대로 전달돼요.</p>
+                <div className="mt-2">
+                  {REASON_PRESETS.map((preset) => {
+                    const on = reason === preset;
+                    return (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => setReason(preset)}
+                        className="-mx-2 flex w-[calc(100%+16px)] items-center gap-3 rounded-[16px] px-2 py-3 text-left transition-colors active:bg-[#F9FAFB]"
+                      >
+                        <span key={String(on)} className={`chk-dot flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${on ? 'is-on bg-[#2F6FE4]' : 'is-off border-2 border-[#E5E8EB]'}`}>
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={on ? '#fff' : '#D1D6DB'} strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                        </span>
+                        <span className={`min-w-0 flex-1 break-keep text-[16px] leading-[1.5] ${on ? 'font-semibold text-[#191F28]' : 'text-[#333D4B]'}`}>{preset}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <p className="mt-4 text-[15px] font-semibold text-[#4E5968]">직접 적기</p>
+                <textarea
+                  value={reason}
+                  onChange={(event) => setReason(event.target.value)}
+                  placeholder="예: 안녕하세요 고객님. 해당일 병원 휴진으로 부득이하게 예약을 취소합니다. 불편을 드려 죄송합니다."
+                  rows={4}
+                  className="mt-2 w-full resize-none rounded-[14px]! border-0! bg-[#F2F4F6]! px-4! py-3.5! text-[16px]! font-normal! leading-[1.6]! text-[#191F28]! shadow-none! outline-none transition-colors placeholder:text-[#B0B8C1] focus:bg-[#EDEFF2]! focus:shadow-none!"
+                />
+                <p className={`mt-1.5 text-right text-[13px] tabular-nums ${reason.trim().length >= 5 ? 'text-[#8B95A1]' : 'text-[#B0B8C1]'}`}>
+                  {reason.trim().length}자 · 5자 이상
+                </p>
+              </>
+            )}
+          </div>
+
+          {/* ─── 금액 · 예약 정보 ─── */}
+          <Band />
+          <div className="px-5 py-7">
+            <SectionTitle>예약 내용</SectionTitle>
             <div className="mt-4 rounded-[14px] bg-[#EFF5FE] px-5 pb-5 pt-4">
               <span className="rounded-[6px] bg-[#2F6FE4] px-2 py-1 text-[13.5px] font-bold text-white">{isAppPayment(reservation) ? '앱결제' : '현장결제'}</span>
               <p className="mt-3 text-[15px] font-semibold text-[#1E3A78]">예약 금액</p>
@@ -250,9 +307,7 @@ export default function PartnerReservationCancelPage() {
             <div className="mt-3">
               <InfoRows
                 rows={[
-                  { label: '방문일시', value: fmtDateTime(reservation.visit_at) },
                   { label: '예약일시', value: fmtDateTime(reservation.reservation_at) },
-                  ...(reservation.status === 'cancelled' ? [{ label: '취소일시', value: fmtDateTime(reservation.cancel_at) }] : []),
                   { label: '주소', value: address || '주소 미등록' },
                 ]}
               />
@@ -274,51 +329,6 @@ export default function PartnerReservationCancelPage() {
                 ]}
               />
             </div>
-          </div>
-
-          {/* ─── 취소 내용 ─── */}
-          <Band />
-          <div className="px-5 py-7">
-            <SectionTitle>취소 내용</SectionTitle>
-            {reservation.status === 'cancelled' ? (
-              <p className="mt-4 whitespace-pre-line rounded-[14px] bg-[#F2F4F6] px-4 py-3.5 text-[15px] leading-[1.6] text-[#333D4B]">
-                {reservation.cancel_reason || '취소 사유가 없어요.'}
-              </p>
-            ) : (
-              <>
-                <p className="mt-1.5 text-[15px] leading-[1.6] text-[#6B7684]">적은 내용이 고객에게 예약 취소 사유로 전달돼요.</p>
-                <textarea
-                  value={reason}
-                  onChange={(event) => setReason(event.target.value)}
-                  placeholder="예: 안녕하세요 고객님. 해당일 병원 휴진으로 부득이하게 예약을 취소합니다. 불편을 드려 죄송합니다."
-                  rows={6}
-                  className="mt-4 w-full resize-none rounded-[14px]! border-0! bg-[#F2F4F6]! px-4! py-3.5! text-[16px]! font-normal! leading-[1.6]! text-[#191F28]! shadow-none! outline-none transition-colors placeholder:text-[#B0B8C1] focus:bg-[#EDEFF2]! focus:shadow-none!"
-                />
-                <p className={`mt-1.5 text-right text-[13px] tabular-nums ${reason.trim().length >= 5 ? 'text-[#8B95A1]' : 'text-[#B0B8C1]'}`}>
-                  {reason.trim().length}자 · 5자 이상
-                </p>
-
-                <p className="mt-4 text-[15px] font-semibold text-[#4E5968]">자주 쓰는 사유</p>
-                <div className="mt-1">
-                  {REASON_PRESETS.map((preset) => {
-                    const on = reason === preset;
-                    return (
-                      <button
-                        key={preset}
-                        type="button"
-                        onClick={() => setReason(preset)}
-                        className="-mx-2 flex w-[calc(100%+16px)] items-center gap-3 rounded-[16px] px-2 py-3 text-left transition-colors active:bg-[#F9FAFB]"
-                      >
-                        <span key={String(on)} className={`chk-dot flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${on ? 'is-on bg-[#2F6FE4]' : 'is-off border-2 border-[#E5E8EB]'}`}>
-                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={on ? '#fff' : '#D1D6DB'} strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-                        </span>
-                        <span className={`min-w-0 flex-1 break-keep text-[16px] leading-[1.5] ${on ? 'font-semibold text-[#191F28]' : 'text-[#333D4B]'}`}>{preset}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </>
-            )}
           </div>
 
           {/* ─── 병원 정책 ─── */}
@@ -348,10 +358,10 @@ export default function PartnerReservationCancelPage() {
             <button
               type="button"
               onClick={submit}
-              disabled={!canSubmit}
-              className="flex h-14 w-full items-center justify-center rounded-[18px] bg-[#F2F4F6] text-[17px] font-bold text-[#F04452] transition-all active:scale-[0.98] disabled:text-[#B0B8C1]"
+              disabled={submitting}
+              className={`flex h-14 w-full items-center justify-center rounded-[18px] text-[17px] font-bold transition-all active:scale-[0.98] disabled:bg-[#F2F4F6] disabled:text-[#B0B8C1] ${reasonReady ? 'bg-[#F04452] text-white' : 'bg-[#F2F4F6] text-[#6B7684]'}`}
             >
-              {submitting ? '전달 중…' : '예약 취소 전달하기'}
+              {submitting ? '취소하는 중…' : reasonReady ? '예약 취소하기' : '취소 사유를 골라 주세요'}
             </button>
           </div>
         </div>

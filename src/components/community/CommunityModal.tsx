@@ -17,6 +17,7 @@ export default function CommunityModal({ children, label, onClose, variant = 'sh
   const mounted = useSyncExternalStore(() => () => {}, () => true, () => false);
   const [leaving, setLeaving] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const openedAt = useRef(0);
   const closeRef = useRef(onClose);
   useEffect(() => { closeRef.current = onClose; }, [onClose]);
 
@@ -29,6 +30,7 @@ export default function CommunityModal({ children, label, onClose, variant = 'sh
   useEffect(() => {
     if (!mounted) return;
     ref.current?.showModal();
+    openedAt.current = performance.now();
     if (scrollLocks === 0) previousBodyOverflow = document.body.style.overflow;
     scrollLocks++;
     document.body.style.overflow = 'hidden';
@@ -55,7 +57,11 @@ export default function CommunityModal({ children, label, onClose, variant = 'sh
   return createPortal(
     <dialog ref={ref} className={styles.modal} data-variant={variant} data-leaving={leaving || undefined} aria-label={label}
       onCancel={e => { e.preventDefault(); close(); }}
-      onClick={e => { if (e.target === e.currentTarget) close(); }}>
+      onClick={e => {
+        // 버튼을 빠르게 두 번 누르면 두 번째가 방금 뜬 알림창의 바깥을 눌러 바로 닫아 버린다
+        if (variant === 'alert' && performance.now() - openedAt.current < 400) return;
+        if (e.target === e.currentTarget) close();
+      }}>
       <div className={styles.sheet}>
         <div className={styles.handle} aria-hidden="true" onPointerDown={e => {
           const start = e.clientY;

@@ -55,9 +55,13 @@ export function useReservationRealtimeRefresh({
       queueRefresh();
     };
 
+    // 아이폰 앱은 다시 열어도 focus 가 오지 않을 때가 있어 화면이 보이게 된 것으로도 안다(겹치면 한 번만 읽는다)
+    const revalidateVisible = () => { if (document.visibilityState === 'visible') revalidate(); };
+
     if (revalidateOnFocus) {
       window.addEventListener('focus', revalidate);
       window.addEventListener('online', revalidate);
+      document.addEventListener('visibilitychange', revalidateVisible);
     }
 
     return () => {
@@ -66,6 +70,7 @@ export function useReservationRealtimeRefresh({
       if (revalidateOnFocus) {
         window.removeEventListener('focus', revalidate);
         window.removeEventListener('online', revalidate);
+        document.removeEventListener('visibilitychange', revalidateVisible);
       }
       subscription.unsubscribe();
     };
