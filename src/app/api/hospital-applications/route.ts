@@ -1,4 +1,5 @@
 import { isBookingMethods } from '@/lib/booking-methods';
+import { verifiedDocuments } from '@/lib/private-documents';
 import { isOwnBlobUrl } from '@/lib/blob-url';
 import { parseHospitalPaymentSettings } from '@/lib/hospital-payment-settings';
 import { writeNotifications } from '@/lib/push/delivery';
@@ -12,6 +13,8 @@ type RegisterType = 'hospital' | 'doctor';
 
 // 병원 등록 필수 서류 — 화면(hospital/register REQUIRED_DOCS)과 같은 이름
 const REQUIRED_HOSPITAL_DOCS = ['사업자등록증', '의료기관 개설신고증', '의사 면허증', '대표자 신분증 사본'];
+
+const ALL_DOCS = [...REQUIRED_HOSPITAL_DOCS, '전문의 자격증', '의료기관 대표자 인감증명서', '의료광고 사전심의 필증', '법인 등기부등본', '진료과목별 전문의 자격증'];
 
 async function notifyApplicant(userId: string, title: string, content: string, link: string) {
   await writeNotifications({ user_id: userId, type: 'important', title, content, link });
@@ -48,19 +51,6 @@ function cleanString(value: unknown) {
 
 type DoctorDocument = { kind: 'license' | 'specialist'; url: string };
 
-// 표 자체가 없을 때만 true — 제약 위반 등 다른 오류에서는 예전 자리(공개 표)로 서류를 옮기지 않는다
-function isMissingTable(error: { code?: string; message?: string } | null, table: string) {
-  if (!error) return false;
-  if (error.code === 'PGRST205' || error.code === '42P01') return true;
-  const message = `${error.message ?? ''}`;
-  return message.includes(table) && /could not find the table|does not exist/i.test(message);
-}
-
-/**
- * 의사 면허증·전문의 자격증 이미지 URL 은 서버 전용 표 doctor_documents 에 둔다(anon·authenticated 권한 없음, 0033).
- * 예전처럼 공개 표 doctors.certifications 에 넣으면 anon 키로 누구나 URL 을 읽을 수 있다.
- * 0033 실행 전(표가 아직 없을 때)만 서류를 잃지 않도록 예전 자리(certifications)에 두고, 0033 이 doctor_documents 로 옮긴다.
- */
 async function saveDoctorDocuments(admin: any, doctorId: string | undefined, documents: DoctorDocument[]) {
   if (!doctorId || documents.length === 0) return null;
   const { error } = await admin
@@ -69,14 +59,6 @@ async function saveDoctorDocuments(admin: any, doctorId: string | undefined, doc
       documents.map((doc) => ({ doctor_id: doctorId, kind: doc.kind, url: doc.url })),
       { onConflict: 'doctor_id,url', ignoreDuplicates: true }
     );
-  if (!error) return null;
-  if (isMissingTable(error, 'doctor_documents')) {
-    const { error: legacyError } = await admin
-      .from('doctors')
-      .update({ certifications: documents.map((doc) => doc.url) })
-      .eq('id', doctorId);
-    return legacyError ?? null;
-  }
   return error;
 }
 
@@ -140,7 +122,11 @@ export async function POST(req: NextRequest) {
   const certificationImage = cleanString(doctorInfo.certificationImage);
   // 서류 이미지 URL 은 공개 표 doctors(certifications)에 넣지 않는다 — 아래 saveDoctorDocuments 로 서버 전용 표에 둔다.
   // 병원장·관리자 화면이 링크로 여는 값이라 신청 화면이 올린 우리 저장소 파일만 받는다.
-  const isUploadedDocument = (value: string) => isOwnBlobUrl(value, ['hospital-docs']);
+  const candidates = [licenseImage, certificationImage];
+  if (registerType === 'hospital') candidates.push(...ALL_DOCS.map(key => cleanString(body.documents?.[key])));
+  const verified = await verifiedDocuments(admin,user.id,candidates);
+  const isUploadedDocument = (value: string) => verified.has(value);
+  if (candidates.some(value => value && !verified.has(value))) return NextResponse.json({error:'첨부한 서류를 확인하고 다시 올려주세요.'},{status:400});
   const doctorDocuments: DoctorDocument[] = [
     ...(isUploadedDocument(licenseImage) ? [{ kind: 'license' as const, url: licenseImage }] : []),
     ...(isUploadedDocument(certificationImage) && certificationImage !== licenseImage
@@ -245,7 +231,7 @@ export async function POST(req: NextRequest) {
   const submittedDocs: Record<string, string> =
     body.documents && typeof body.documents === 'object' && !Array.isArray(body.documents)
       ? Object.fromEntries(
-          Object.entries(body.documents as Record<string, unknown>)
+          Object.entries(body.documents as Record<string, unknown>).filter(([title])=>ALL_DOCS.includes(title))
             .map(([title, value]) => [title, cleanString(value)] as const)
             .filter(([, value]) => isUploadedDocument(value))
         )

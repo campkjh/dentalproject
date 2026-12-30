@@ -99,6 +99,10 @@ function shouldClearSession(error: unknown) {
 }
 
 export function SessionProvider({ children }: { children: React.ReactNode }) {
+  useEffect(() => {
+    // Remove obsolete device-wide drafts, never restore them into another account.
+    try { localStorage.removeItem('hospitalRegisterDraft'); } catch {}
+  }, []);
   const pathname = usePathname();
   const router = useRouter();
   const viewAsPartner = useStore((st) => st.isLoggedIn && st.isDoctor && !st.isAdmin);

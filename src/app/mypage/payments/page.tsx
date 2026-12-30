@@ -139,7 +139,11 @@ export default function PaymentsPage() {
             // 방문 일정은 칸이 좁아 연도를 뺀다('10.30 (금) 오전 11:00')
             const visit = formatKDay(visitRaw, true).replace(/^\d{4}\./, '');
             const rows: ToneListRow[] = [{ label: '결제금액', value: `${payment.amount.toLocaleString()}원` }];
-            if (payment.status === 'cancelled') {
+            const unresolved = payment.status === 'cancelled' && payment.amount > 0 &&
+              (payment.paymentStatus === 'paid' || payment.paymentStatus === 'waiting_deposit');
+            if (unresolved) {
+              rows.push({label:'결제 상태',value:'취소 확인 중 · 고객센터 문의',tone:'danger'});
+            } else if (payment.status === 'cancelled' && payment.paymentStatus === 'canceled') {
               rows.push({ label: '취소 금액', value: `${payment.amount.toLocaleString()}원`, tone: 'danger' });
             }
             return (
@@ -149,7 +153,7 @@ export default function PaymentsPage() {
                 href={`/reservations/${payment.id}`}
                 image={productImage}
                 name={payment.productTitle || '시술 상품'}
-                badge={{ label: statusLabel[billingStatus(payment)], dot: statusDot[billingStatus(payment)] }}
+                badge={{ label: unresolved ? (payment.paymentStatus === 'paid' ? '환불 확인 중' : '입금 취소 확인 중') : statusLabel[billingStatus(payment)], dot: statusDot[billingStatus(payment)] }}
                 meta={[
                   ...(paidOn ? [<span key="d" className="inline-flex items-center gap-1"><CalendarMini />{paidOn}</span>] : []),
                   payment.hospitalName || '병원',

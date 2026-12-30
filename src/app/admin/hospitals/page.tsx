@@ -432,7 +432,7 @@ export default function AdminHospitalsPage() {
                     </div>
                   );
                 }
-                const ext = (url.split('?')[0].split('.').pop() || '').toLowerCase();
+                const ext = (url.split('.').pop() || '').toLowerCase();
                 const isImage = ['jpg', 'jpeg', 'png', 'webp', 'avif', 'gif'].includes(ext);
                 return (
                   <div key={title} className="adm-kvbox" style={{ padding: 14 }}>

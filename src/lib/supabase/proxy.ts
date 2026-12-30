@@ -5,6 +5,10 @@ import { VIEW_COOKIE } from '@/lib/view-cookie';
 
 export async function updateSession(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl;
+  if (process.env.VERCEL_ENV === 'preview' && !process.env.SUPABASE_SERVICE_ROLE_KEY && pathname.startsWith('/api/')) {
+    const { previewResponse } = await import('../preview-api');
+    return previewResponse(request) ?? NextResponse.json({error:'미리보기에서는 이용할 수 없습니다.'},{status:403});
+  }
   if (pathname.startsWith('/api/posts/preview-thread-') ||
       pathname.startsWith('/api/products/preview-') ||
       (pathname === '/api/community/like' && searchParams.get('postId')?.startsWith('preview-'))) {

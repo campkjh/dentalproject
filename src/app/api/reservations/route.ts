@@ -1,3 +1,4 @@
+import { retired } from '@/lib/showcase';
 import { after } from 'next/server';
 import { flushNativePush } from '@/lib/push/delivery';
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -42,6 +43,7 @@ export async function POST(req: NextRequest) {
   if (!hospitalId) return NextResponse.json({ error: '병원을 찾을 수 없습니다.' }, { status: 404 });
 
   const productId = body.productId && /^[0-9a-f]{8}-/.test(body.productId) ? body.productId : null;
+  if (productId && retired.has(productId.toLowerCase())) return NextResponse.json({error:'판매가 중지된 상품입니다.'},{status:409});
   const doctorId = body.doctorId && /^[0-9a-f]{8}-/.test(body.doctorId) ? body.doctorId : null;
   const visitAt = parseVisitAt(body.visitAt);
   if (!visitAt) {

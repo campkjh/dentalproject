@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { recordAccess } from '@/lib/private-documents';
 import { NextResponse, type NextRequest } from 'next/server';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
 
@@ -18,6 +19,9 @@ export async function GET() {
   if (check.error) return check.error;
 
   const admin = await createAdminClient();
+  if (!await recordAccess(admin, check.user.id, 'admin.read', 'admins')) {
+    return NextResponse.json({ error:'접근 기록을 저장할 수 없습니다.' }, { status:503 });
+  }
   const { data: profiles, error } = await admin
     .from('profiles')
     .select('id, name, phone, is_admin, is_doctor, created_at')
@@ -49,11 +53,14 @@ export async function POST(req: NextRequest) {
   let body: Record<string, any> = {};
   try { body = await req.json(); } catch { /* ignore */ }
   const userId = typeof body.user_id === 'string' ? body.user_id : '';
-  const grant = body.action !== 'revoke';
+  if (!['grant','revoke'].includes(body.action) || userId === check.user.id) return NextResponse.json({error:'권한 변경 요청을 확인해 주세요.'},{status:400});
+  const grant = body.action === 'grant';
   if (!userId) return NextResponse.json({ error: '회원 ID가 필요합니다.' }, { status: 400 });
 
   const admin = await createAdminClient();
-  const { error } = await admin.from('profiles').update({ is_admin: grant }).eq('id', userId);
+  if (!await recordAccess(admin,check.user.id,'admin.request.'+body.action,userId)) return NextResponse.json({error:'감사 기록 저장 실패'},{status:503});
+  const { error } = await admin.from('profiles').update({ is_admin: grant }).eq('id', userId).select('id').single();
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+  await recordAccess(admin,check.user.id,'admin.completed.'+body.action,userId);
   return NextResponse.json({ ok: true });
 }

@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse, type NextRequest } from 'next/server';
-import { isOwnBlobUrl } from '@/lib/blob-url';
+import { documentLink } from '@/lib/document-policy';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
@@ -34,9 +34,9 @@ export async function GET() {
   if (res.error) return NextResponse.json({ error: res.error.message }, { status: 400 });
   // 우리 저장소에 올린 파일만 연다 — 바깥 주소는 null 로 바꿔 화면이 링크를 만들지 않게 한다
   const hospitals = (res.data ?? []).map((hospital: any) => hospital.submitted_documents && typeof hospital.submitted_documents === 'object'
-    ? { ...hospital, submitted_documents: Object.fromEntries(Object.entries(hospital.submitted_documents).map(([title, url]) => [title, isOwnBlobUrl(url) ? url : null])) }
+    ? { ...hospital, submitted_documents: Object.fromEntries(Object.entries(hospital.submitted_documents).map(([title, url]) => [title, documentLink('hospital',hospital.id,url)])) }
     : hospital);
-  return NextResponse.json({ hospitals });
+  return NextResponse.json({ hospitals }, {headers:{'Cache-Control':'private, no-store'}});
 }
 
 export async function POST(req: NextRequest) {

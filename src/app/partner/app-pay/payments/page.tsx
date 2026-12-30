@@ -27,7 +27,7 @@ type Payment = {
 // 상태 배지 — 결제 전=회색 · 결제완료=파랑 · 시술완료=초록 · 취소=빨강. 예약 상태가 아니라 실제로 받은 돈 기준
 function statusOf(p: Payment): { label: string; tone: string } {
   const label = paymentLabel(p);
-  if (p.status === 'cancelled') return { label: '취소/환불', tone: 'bg-[#FFEEEF] text-[#F04452]' };
+  if (p.status === 'cancelled') return { label, tone: 'bg-[#FFEEEF] text-[#F04452]' };
   if (label === '결제완료') {
     return p.status === 'completed'
       ? { label: '시술완료', tone: 'bg-[#E6F7EE] text-[#03A94D]' }

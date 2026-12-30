@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase/server';
 export const dynamic = 'force-dynamic';
 
 // 화면에서 쓰는 공개 이미지 업로드(프로필·배너·커뮤니티·이벤트 표지 등) — 로그인한 사람만, 이미지만, 정해진 폴더에만.
-// 병원 신청 서류(hospital-docs)는 여기로 받지 않는다 — /api/upload/client(브라우저 직접 업로드)로만 올린다.
+import { detectFile } from '@/lib/document-policy';
 // 예전 GET(폴더 목록 = 모든 blob URL 공개)·DELETE(누구나 아무 blob 삭제)는 쓰는 화면이 없고 인증도 없어서 없앴다.
 const MAX_BYTES = 10 * 1024 * 1024;
 const ALLOWED_FOLDERS = new Set([
@@ -55,6 +55,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: '10MB 이하 이미지만 올릴 수 있습니다.' }, { status: 400 });
   }
 
+  const actual = detectFile(new Uint8Array(await file.slice(0, 16).arrayBuffer()));
+  if (actual !== ext && !(['heic','heif'].includes(ext) && actual && ['heic','heif'].includes(actual))) {
+    return NextResponse.json({ error: '이미지 형식이 일치하지 않습니다.' }, {status:400});
+  }
   const uniqueName = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
   const blob = await put(`${folder}/${uniqueName}`, file, {
     access: 'public',

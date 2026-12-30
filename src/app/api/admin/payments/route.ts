@@ -1,3 +1,4 @@
+import { recordAccess } from '@/lib/private-documents';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from 'next/server';
 import { cancelExpiredPendingReservations, completePastConfirmedReservations } from '@/lib/db/reservation-status';
@@ -24,6 +25,9 @@ export async function GET() {
   if (!profile?.is_admin) return NextResponse.json({ error: '관리자 권한이 필요합니다.' }, { status: 403 });
 
   const admin = await createAdminClient();
+  if (!await recordAccess(admin, user.id, 'admin.read', 'payments')) {
+    return NextResponse.json({ error:'접근 기록을 저장할 수 없습니다.' }, { status:503 });
+  }
   await cancelExpiredPendingReservations(admin);
   await completePastConfirmedReservations(admin);
 

@@ -4,6 +4,8 @@
 import { useRef, useState } from 'react';
 import { rgCx as cx, rgStyles as s } from './RegisterKit';
 import { compressImage } from '@/lib/compressImage';
+import { createClient } from '@/lib/supabase/client';
+import { DOC_BUCKET, DOC_LIMIT, detectFile } from '@/lib/document-policy';
 import { uploadDirect } from '@/lib/upload';
 
 function UploadIcon({ color = '#828E9B' }: { color?: string }) {
@@ -53,7 +55,15 @@ export function DocUploadRow({
     try {
       // 사진은 줄이고, 서버 함수 한도(4.5MB) 없이 저장소로 바로 올린다 — 휴대폰 원본 사진도 올라가게
       const file = f.type.startsWith('image/') ? await compressImage(f).catch(() => f) : f;
-      onChange(await uploadDirect(file, 'hospital-docs'));
+      if (file.size > DOC_LIMIT) throw new Error('25MB 이하의 서류를 첨부해 주세요.');
+      const ext = detectFile(new Uint8Array(await file.slice(0,16).arrayBuffer()));
+      const type = ext === 'jpg' ? 'image/jpeg' : ext === 'pdf' ? 'application/pdf' : 'image/'+ext;
+      const res = await fetch('/api/documents', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type,size:file.size})});
+      if (!res.ok) throw new Error(res.status===429 ? '하루 업로드 한도에 도달했어요.' : '로그인 후 JPG, PNG, WebP, PDF 파일을 첨부해 주세요.');
+      const {path,token} = await res.json();
+      const {error} = await createClient().storage.from(DOC_BUCKET).uploadToSignedUrl(path,token,file,{contentType:type});
+      if (error) throw new Error('비공개 서류 저장에 실패했습니다.');
+      onChange(path);
     } catch (err) {
       setError(err instanceof Error && err.message ? err.message : '업로드 실패');
       setFileName(null);

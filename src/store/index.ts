@@ -92,7 +92,8 @@ function couponFromRow(c: any) {
     daysLeft: c.expiry_date
       ? Math.max(0, Math.ceil((new Date(c.expiry_date).getTime() - Date.now()) / 86400000))
       : undefined,
-    status: c.status as 'available' | 'used' | 'expired',
+    status: (c.status === 'available' && c.expiry_date && c.expiry_date < new Date(Date.now()+9*3600000).toISOString().slice(0,10)
+      ? 'expired' : c.status) as 'available' | 'used' | 'expired',
   };
 }
 

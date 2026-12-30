@@ -5,7 +5,7 @@ import { catalog } from './preview-catalog';
 import { conversations } from './preview-feed';
 
 // Only retire the old public examples. Never change database records or suppress future products.
-const retired = new Set([
+export const retired = new Set([
   '9e98f9cf-c87f-4c93-9d15-76ec1562fabb',
   '1246d59b-48fa-4e2f-ba08-421c8214011a', '27df80a2-2229-4abe-9d3f-770bfaa58672',
   'c6966441-c696-6441-c696-6441c6966441', 'c6966443-c696-6443-c696-6443c6966443',

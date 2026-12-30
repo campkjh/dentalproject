@@ -1,4 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { guardedWithdrawal } from '@/lib/withdrawal';
+import { recordAccess } from '@/lib/private-documents';
 import { NextResponse, type NextRequest } from 'next/server';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
 
@@ -19,6 +21,9 @@ export async function GET() {
 
   // 회원 전화번호·성별 등은 0033 이후 세션 클라이언트로 읽을 수 없다 — 관리자 확인 뒤 서버 권한으로 읽는다
   const admin = await createAdminClient();
+  if (!await recordAccess(admin, check.user.id, 'admin.read', 'users')) {
+    return NextResponse.json({ error:'접근 기록을 저장할 수 없습니다.' }, { status:503 });
+  }
   const { data, error } = await admin
     .from('profiles')
     .select('id, name, phone, login_type, gender, country, is_doctor, is_admin, points, created_at')
@@ -65,12 +70,11 @@ export async function POST(req: NextRequest) {
 
   const admin = await createAdminClient();
 
-  if (action === 'delete') {
-    const { error } = await admin.auth.admin.deleteUser(userId);
-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-    return NextResponse.json({ ok: true });
+  if (action === 'delete') return guardedWithdrawal(admin, userId, check.user.id);
+  const {data:target}=await admin.from('profiles').select('is_admin').eq('id',userId).single();
+  if (!target || target.is_admin || !await recordAccess(admin,check.user.id,'user.'+action,userId)) {
+    return NextResponse.json({error:'관리자 계정 또는 처리할 수 없는 요청입니다.'},{status:403});
   }
-
   const banDuration = action === 'suspend' ? '8760h' : 'none';
   const { error } = await admin.auth.admin.updateUserById(userId, { ban_duration: banDuration } as any);
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });

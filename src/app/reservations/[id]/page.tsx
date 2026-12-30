@@ -183,6 +183,9 @@ export default function ReservationDetailPage() {
           <p className="mt-0.5 text-[30px] font-bold tracking-[-0.8px] text-[#492286]">{r.amount.toLocaleString()}원</p>
         </div>
 
+        {r.status === 'cancelled' && r.amount > 0 && (paid || r.paymentStatus === 'waiting_deposit') && (
+          <p className="mt-3 font-semibold text-[#B42336]">예약은 취소됐지만 결제 취소가 확인되지 않았어요. 고객센터로 문의해 주세요.</p>
+        )}
         <div className="mt-3">
           <InfoRows
             rows={[

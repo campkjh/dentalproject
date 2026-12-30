@@ -3,7 +3,7 @@
 // 병원 신청 — 프리티풀 파트너 신청(RegisterKit) 결: 한 화면 한 질문 · 진행 막대 N/전체 · 리스트 · 선택 카드 · 스위치 · 아래 큰 버튼.
 //  · 흐름 두 갈래(261102): 병원 등록 8단계 / 원장 등록 6단계 = 기존 병원을 찾아 골라 그 병원에 소속을 요청(병원 대표가 수락).
 //  · 과는 고르면 바로 다음 · 과·진료과목은 리스트(과는 검색, 진료과목은 전체 선택) · 머리 = 뒤로 + 홈.
-//  · 중간저장(localStorage hospitalRegisterDraft)·제출(/api/hospital-applications) — 원장 등록은 doctorInfo.hospitalId 로 보낸다.
+//  · 중간저장(계정별 비공개 저장소, 24시간)·제출(/api/hospital-applications) — 원장 등록은 doctorInfo.hospitalId 로 보낸다.
 //  · 부품 = components/hospital-register(RegisterKit · HospitalPicker · 약관 시트 · 서류 올리기), 약관 문안 = agreements.ts.
 import BookingMethodChoices from '@/components/hospital-register/BookingMethodChoices';
 import { isBookingMethods, type BookingMethod } from '@/lib/booking-methods';
@@ -95,6 +95,11 @@ const OPTIONAL_DOCS = [
 ];
 
 export default function HospitalRegisterPage() {
+  const { authUser } = useSession();
+  return <RegistrationForm key={authUser?.id ?? 'guest'} />;
+}
+
+function RegistrationForm() {
   const router = useRouter();
   const { showToast, categories } = useStore();
   const specialties = categories;
@@ -153,14 +158,12 @@ export default function HospitalRegisterPage() {
   const [documents, setDocuments] = useState<Record<string, string>>({});
 
   // 들어올 때 중간저장 되살리기
-  const restoredRef = useRef(false);
   useEffect(() => {
-    if (restoredRef.current) return;
-    restoredRef.current = true;
-    try {
-      const raw = localStorage.getItem('hospitalRegisterDraft');
-      if (!raw) return;
-      const d = JSON.parse(raw);
+    if (!authUser?.id) return;
+    const controller = new AbortController();
+    void fetch('/api/hospital-applications/draft',{cache:'no-store',signal:controller.signal})
+      .then(r=>r.ok?r.json():null).then(d=>{
+      if (!d || controller.signal.aborted) return;
       if (d.step) setStep(d.step);
       if (d.selectedSpecialty) setSelectedSpecialty(d.selectedSpecialty);
       if (Array.isArray(d.selectedTreatments)) setSelectedTreatments(new Set(d.selectedTreatments));
@@ -172,10 +175,11 @@ export default function HospitalRegisterPage() {
       if (Array.isArray(d.operatingHours)) setOperatingHours(withAllDays(d.operatingHours));
       if (d.doctorInfo) setDoctorInfo(d.doctorInfo);
       if (d.documents && typeof d.documents === 'object') setDocuments(d.documents);
-    } catch {}
-  }, []);
+    }).catch(()=>{});
+    return () => controller.abort();
+  }, [authUser?.id]);
 
-  const saveDraft = (message = '입력한 내용이 저장되었습니다.') => {
+  const saveDraft = async (message = '입력한 내용을 24시간 동안 저장했어요.') => {
     try {
       const payload = {
         step,
@@ -191,7 +195,8 @@ export default function HospitalRegisterPage() {
         documents,
         savedAt: new Date().toISOString(),
       };
-      localStorage.setItem('hospitalRegisterDraft', JSON.stringify(payload));
+      const response = await fetch('/api/hospital-applications/draft',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      if (!response.ok) throw new Error('draft');
       showToast(message);
     } catch {
       showToast('저장에 실패했습니다. 다시 시도해주세요.');
@@ -203,9 +208,9 @@ export default function HospitalRegisterPage() {
   };
 
   // 홈 — 고른 게 있으면 중간저장해 두고 나간다(다시 들어오면 이어서)
-  const goHome = () => {
+  const goHome = async () => {
     window.clearTimeout(advanceTimer.current);
-    if (selectedSpecialty) saveDraft('입력한 내용은 중간저장해 뒀어요.');
+    if (selectedSpecialty && authUser) await saveDraft();
     router.push('/');
   };
 
@@ -349,9 +354,7 @@ export default function HospitalRegisterPage() {
         showToast(j.error || '신청에 실패했습니다.');
         return;
       }
-      try {
-        localStorage.removeItem('hospitalRegisterDraft');
-      } catch {}
+      await fetch('/api/hospital-applications/draft',{method:'DELETE'}).catch(()=>{});
       setDone(true);
     } catch {
       showToast('네트워크 오류가 발생했습니다.');

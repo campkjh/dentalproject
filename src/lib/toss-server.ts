@@ -34,8 +34,7 @@ function authorization(secretKey: string) {
 /** 토스에 저장된 결제를 조회한다. 조회하지 못한 것과 결제가 없는 것(notFound)을 구분한다. */
 export async function fetchTossPayment(target: { paymentKey: string } | { orderId: string }): Promise<LookupResult> {
   const secretKey = process.env.TOSS_SECRET_KEY;
-  // 결제 설정이 없는 환경에서는 결제도 있을 수 없다
-  if (!secretKey) return { ok: false, notFound: true };
+  if (!secretKey) return { ok: false, notFound: false };
   const path = 'paymentKey' in target ? encodeURIComponent(target.paymentKey) : `orders/${encodeURIComponent(target.orderId)}`;
   try {
     const res = await fetch(`https://api.tosspayments.com/v1/payments/${path}`, {
@@ -51,8 +50,6 @@ export async function fetchTossPayment(target: { paymentKey: string } | { orderI
   }
 }
 
-// 이미 취소됐거나 환불이 진행 중인 결제는 성공으로 본다
-const ALREADY_CANCELED = new Set(['ALREADY_CANCELED_PAYMENT', 'ALREADY_REFUND_PAYMENT', 'ALREADY_REFUNDING_PAYMENT']);
 
 /** 결제 전액 취소. 카드는 환불, 입금 전 가상계좌는 발급 취소가 된다. */
 export async function cancelTossPayment(paymentKey: string, cancelReason: string): Promise<CancelResult> {
@@ -68,12 +65,12 @@ export async function cancelTossPayment(paymentKey: string, cancelReason: string
         Authorization: authorization(secretKey),
         'Content-Type': 'application/json',
         // 같은 결제를 겹쳐 취소 요청해도 한 번만 처리되도록. 실패한 뒤 다시 환불할 때는 예전 실패 응답이 되돌아오지 않게 분 단위로 바꾼다
-        'Idempotency-Key': `cancel-${paymentKey}-${Math.floor(Date.now() / 60000)}`,
+        'Idempotency-Key': `cancel-${paymentKey}`,
       },
       body: JSON.stringify({ cancelReason: cancelReason.slice(0, 200) }),
     });
     data = await res.json().catch(() => ({}));
-    if (res.ok || ALREADY_CANCELED.has(data?.code ?? '')) return { ok: true, status: data?.status ?? 'CANCELED' };
+    if (res.ok && data?.status === 'CANCELED') return { ok: true, status: 'CANCELED' };
   } catch {
     // 응답을 못 받았을 뿐 취소됐을 수 있다 — 아래에서 실제 상태를 확인한다
   }

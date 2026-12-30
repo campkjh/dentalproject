@@ -2,6 +2,7 @@
 //  · 아직 끝나지 않은 예약(대기·확정)이 있으면 가릴 수 없다 — 모두 취소한 뒤에만.
 import { NextResponse, type NextRequest } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/server';
+import { retired } from '@/lib/showcase';
 import { getOwnedHospital, hospitalKeys } from '@/lib/owned-hospital';
 
 export const dynamic = 'force-dynamic';
@@ -15,6 +16,7 @@ export async function POST(req: NextRequest) {
   const id = typeof body.id === 'string' ? body.id : '';
   if (!id) return NextResponse.json({ error: '상품 ID가 필요해요.' }, { status: 400 });
   const hidden = body.hidden === true;
+  if (!hidden && retired.has(id.toLowerCase())) return NextResponse.json({error:'판매가 종료된 예전 상품입니다.'},{status:409});
 
   const admin = await createAdminClient();
   const { data: product, error: readError } = await admin

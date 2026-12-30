@@ -1,21 +1,12 @@
 /**
  * 휴대폰 본인인증(포트원 V2 + NHN KCP, PASS·통신 3사·알뜰폰) 서버 헬퍼. 시크릿키를 쓰므로 서버에서만 import 한다.
  *
- * 켜는 조건(모두 있어야 인증을 요구한다 — 로그인한 고객의 화면 전체와 예약·상담·글·댓글·후기 작성):
- *   IDENTITY_VERIFICATION_REQUIRED=true
- *   PORTONE_API_SECRET                  — 포트원 콘솔 > 결제 연동 > 연동 정보 > 식별코드·API Keys > V2 API Secret
- *   NEXT_PUBLIC_PORTONE_STORE_ID         — 같은 화면의 상점 아이디(store-…)
- *   NEXT_PUBLIC_PORTONE_IDV_CHANNEL_KEY  — 채널 관리의 NHN KCP '본인인증' 채널 키(channel-key-…)
- * 하나라도 없으면 인증을 요구하지 않는다(계약 전 배포해도 서비스는 그대로).
- *
- * 켠 뒤의 예외(선택):
- *   IDENTITY_ENFORCE_LEGACY_ANDROID=true — 인증 창을 못 여는 예전 안드로이드 앱에도 요구한다(기본은 미룸)
+ * 운영은 인증을 항상 요구한다. 설정이 없거나 조회가 실패하면 쓰기를 허용하지 않는다.
  *   IDENTITY_EXEMPT_USER_IDS             — 스토어 심사용 계정 ID(쉼표로 구분). 한국 휴대폰이 없는 심사자만을 위한 값이다
  */
 import { createHash, createHmac, timingSafeEqual } from 'crypto';
-import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
-import { MIN_AGE, isLegacyAndroidAppUA, isListedUserId, koreanAge } from '@/lib/identity-shared';
+import { MIN_AGE, isListedUserId, koreanAge } from '@/lib/identity-shared';
 import { createAdminClient } from '@/lib/supabase/server';
 
 export { MIN_AGE, koreanAge };
@@ -60,12 +51,9 @@ export function verifyPendingCookie(cookie: string | undefined, userId: string, 
 }
 
 export function isIdentityVerificationRequired() {
-  return (
-    process.env.IDENTITY_VERIFICATION_REQUIRED === 'true' &&
-    Boolean(process.env.PORTONE_API_SECRET) &&
-    Boolean(process.env.NEXT_PUBLIC_PORTONE_STORE_ID) &&
-    Boolean(process.env.NEXT_PUBLIC_PORTONE_IDV_CHANNEL_KEY)
-  );
+  return process.env.VERCEL_ENV === 'production' ||
+    (!process.env.VERCEL_ENV && process.env.NODE_ENV === 'production') ||
+    process.env.IDENTITY_VERIFICATION_REQUIRED === 'true';
 }
 
 /** 인증 창을 열 수 있을 만큼 설정됐는지(강제 여부와 무관) */
@@ -232,11 +220,7 @@ export async function isHospitalAccount(admin: any, userId: string): Promise<boo
   return Boolean(profileRes.data?.is_doctor) && (await isDoctorAtApprovedHospital(admin, userId));
 }
 
-/** 예전 안드로이드 앱은 새 버전이 퍼질 때까지 인증을 미룬다 — 인증 창이 외부 브라우저로 나가 끝낼 수 없어 앱에 갇힌다. */
-async function isDeferredLegacyAndroid() {
-  if (process.env.IDENTITY_ENFORCE_LEGACY_ANDROID === 'true') return false;
-  return isLegacyAndroidAppUA((await headers()).get('user-agent'));
-}
+
 
 /**
  * 이 사용자가 지금 본인인증을 해야 하는지. 언제 가입했는지와 상관없이 인증 기록이 없으면 요구한다.
@@ -259,7 +243,7 @@ export async function getIdentityStatus(admin: any, userId: string) {
   assertLookup('profiles', profileRes.error);
 
   const exempt = Boolean(profileRes.data?.is_admin) || isListedUserId(process.env.IDENTITY_EXEMPT_USER_IDS, userId);
-  if (exempt || (await isDeferredLegacyAndroid())) return { required: false, verified: false, exempt, hospital: false };
+  if (exempt) return { required: false, verified: false, exempt, hospital: false };
   return { required: true, verified: false, exempt: false, hospital: await isHospitalAccount(admin, userId) };
 }
 
@@ -269,6 +253,7 @@ export async function getIdentityStatus(admin: any, userId: string) {
  */
 export async function identityRequiredResponse(userId: string, action = '이 기능을 이용할') {
   if (!isIdentityVerificationRequired()) return null;
+  if (!isIdentityVerificationConfigured()) return NextResponse.json({error:'본인인증 서비스를 확인하고 있습니다.'},{status:503});
   let status: Awaited<ReturnType<typeof getIdentityStatus>>;
   try {
     status = await getIdentityStatus(await createAdminClient(), userId);

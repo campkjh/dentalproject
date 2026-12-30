@@ -9,7 +9,7 @@ export type PaymentRow = {
   payment_status?: string | null;
 };
 
-export type PaymentLabel = '결제완료' | '입금대기' | '결제전' | '결제실패' | '결제취소';
+export type PaymentLabel = '환불 확인 중' | '입금 취소 확인 중' | '결제완료' | '입금대기' | '결제전' | '결제실패' | '결제취소';
 
 /** 앱에서 결제하는 예약인지. 결제가 끝나면 payment_method 가 '앱결제' 대신 '카드'·'간편결제' 같은 실제 수단으로 바뀐다. */
 export function isAppPayment(row: PaymentRow): boolean {
@@ -20,6 +20,8 @@ export function isAppPayment(row: PaymentRow): boolean {
 
 /** 실제로 받은 돈 기준의 결제 표시. */
 export function paymentLabel(row: PaymentRow): PaymentLabel {
+  if (row.status === 'cancelled' && row.payment_status === 'paid') return '환불 확인 중';
+  if (row.status === 'cancelled' && row.payment_status === 'waiting_deposit') return '입금 취소 확인 중';
   if (!isAppPayment(row)) return '결제전';
   if (row.status === 'cancelled') return '결제취소';
   if (row.payment_status === 'paid') return '결제완료';
