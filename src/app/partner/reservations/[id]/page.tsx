@@ -11,6 +11,7 @@ import { useMyHospitalData } from '@/lib/partner/my-hospital-cache';
 import { useReservationRealtimeRefresh } from '@/lib/realtime/reservations';
 import { useSession } from '@/lib/supabase/SessionProvider';
 import { CANCEL_POLICY } from '@/lib/cancel-policy';
+import { PARTNER_CANCEL_ASK } from '@/lib/partner/cancel-ask';
 import { koreanDate } from '@/lib/reservation-cancel';
 import { useStore } from '@/store';
 import { isAppPayment, paymentLabel, unpaidBlockReason } from '@/lib/payment-state';
@@ -315,10 +316,17 @@ export default function PartnerReservationDetailPage() {
 
   const primaryBtn = 'flex h-14 flex-1 items-center justify-center rounded-[18px] bg-[#4A82EE] text-[17px] font-bold text-white transition-all active:scale-[0.98] disabled:bg-[#F2F4F6] disabled:text-[#B0B8C1]';
 
+  const askCancel = () => showConfirm(
+    PARTNER_CANCEL_ASK.title,
+    PARTNER_CANCEL_ASK.message,
+    () => router.push(`/partner/reservations/${params.id}/cancel`),
+    PARTNER_CANCEL_ASK.options,
+  );
+
   const cancelButton = (
     <button
       type="button"
-      onClick={() => router.push(`/partner/reservations/${params.id}/cancel`)}
+      onClick={askCancel}
       disabled={updating}
       className="flex h-14 flex-1 items-center justify-center rounded-[18px] bg-[#F2F4F6] text-[17px] font-bold text-[#F04452] transition-all active:scale-[0.98] disabled:text-[#B0B8C1]"
     >

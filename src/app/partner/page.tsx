@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ChevronDown, ChevronRight, Plus, Star } from 'lucide-react';
 import { normalizeProductImageUrl } from '@/lib/images';
+import { PARTNER_CANCEL_ASK } from '@/lib/partner/cancel-ask';
 import { useMyHospitalData } from '@/lib/partner/my-hospital-cache';
 import { useSession } from '@/lib/supabase/SessionProvider';
 import { useReservationRealtimeRefresh } from '@/lib/realtime/reservations';
@@ -1135,7 +1136,12 @@ export default function PartnerHomePage() {
 
   const onConfirmRequest = (action: { id: string; status: ReservationRow['status'] }) => {
     if (action.status === 'cancelled') {
-      router.push(`/partner/reservations/${action.id}/cancel`);
+      showConfirm(
+        PARTNER_CANCEL_ASK.title,
+        PARTNER_CANCEL_ASK.message,
+        () => router.push(`/partner/reservations/${action.id}/cancel`),
+        PARTNER_CANCEL_ASK.options,
+      );
       return;
     }
     const title = action.status === 'confirmed'

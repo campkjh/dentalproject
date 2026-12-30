@@ -2,6 +2,7 @@
 
 // 알림창·확인창 — 프리티풀 모달 결(261031): 위에 토스 컬러 아이콘이 톡 튀어나오고 · 제목 20 굵게 · 설명 15 회색 ·
 // 버튼 56 · 모서리 17 · 17 굵게. 아이콘은 제목으로 고른다(실패·취소=빨강 · 확인 필요=노랑 · 완료=파랑 체크 · 그 밖=파랑 안내).
+import { useEffect } from 'react';
 import { useStore } from '@/store';
 import CommunityModal from '@/components/community/CommunityModal';
 import styles from './app-ui.module.css';
@@ -16,6 +17,13 @@ function alertIcon(title: string) {
 export default function Modal() {
   const modal = useStore(s => s.modal);
   const hide = useStore(s => s.hideModal);
+  // 안드로이드 뒤로가기로 화면이 바뀌면 묻던 창도 닫는다(다른 화면 위에 남아 잘못 눌리지 않게)
+  useEffect(() => {
+    if (!modal || modal.singleButton) return;
+    const onPop = () => { modal.onCancel?.(); hide(); };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [modal, hide]);
   if (!modal) return null;
   const cancel = () => { modal.onCancel?.(); hide(); };
   return <CommunityModal label={modal.title} variant="alert" onClose={cancel}>

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { CANCEL_POLICY } from '../src/lib/cancel-policy';
+import { PARTNER_CANCEL_ASK } from '../src/lib/partner/cancel-ask';
 import { customerCancelBlockReason, customerCancelState } from '../src/lib/reservation-cancel';
 import { hideBlockReason } from '../src/lib/reservation-hide';
 
@@ -111,4 +112,36 @@ test('화면 전환 효과가 끝난 뒤 아래 고정 버튼이 화면에 붙�
 test('방문 당일 요청을 받은 병원은 확정된 예약도 취소할 수 있다', () => {
   const page = readFileSync('src/app/partner/reservations/[id]/page.tsx', 'utf8');
   assert.equal(page.match(/\{cancelButton\}/g)?.length, 3, '확인 대기·확정·방문 당일 완료 화면에 취소 버튼');
+});
+
+test('병원이 취소하기를 누르면 확인창을 거쳐야 사유 화면으로 간다', () => {
+  for (const file of ['src/app/partner/page.tsx', 'src/app/partner/reservations/[id]/page.tsx']) {
+    const page = readFileSync(file, 'utf8');
+    const links = page.match(/router\.push\(`\/partner\/reservations\/\$\{[^}]+\}\/cancel`\)/g) ?? [];
+    const asked = page.match(/showConfirm\(\s*PARTNER_CANCEL_ASK\.title,\s*PARTNER_CANCEL_ASK\.message,\s*\(\) => router\.push\(`\/partner\/reservations\/\$\{[^}]+\}\/cancel`\),\s*PARTNER_CANCEL_ASK\.options/g) ?? [];
+    assert.equal(links.length, 1, file);
+    assert.equal(asked.length, 1, file);
+  }
+  // 취소를 묻는 창에서 '취소' 버튼은 닫기인지 예약 취소인지 헷갈린다
+  assert.equal(PARTNER_CANCEL_ASK.options.cancelText, '닫기');
+});
+
+test('취소 사유 화면은 취소가 끝나기 전에 취소된 것처럼 보이지 않는다', () => {
+  const page = readFileSync('src/app/partner/reservations/[id]/cancel/page.tsx', 'utf8');
+  assert.match(page, /RESERVATION_STATUS_LABEL\[reservation\.status\]/);
+  assert.doesNotMatch(page, /label: '예약취소'/);
+  assert.match(page, /confirmText: '예약 취소', cancelText: '닫기'/);
+  // 할 일(사유)이 예약·고객 정보보다 위에 있다
+  assert.ok(page.indexOf('REASON_PRESETS.map') < page.indexOf('고객 정보'));
+  // 예약을 불러오는 사이에 고른 사유를 빈 값으로 덮지 않는다
+  assert.doesNotMatch(page, /setReason\((data|cachedReservation)/);
+});
+
+test('고객은 예약 화면에 들어올 때와 앱으로 돌아올 때 예약을 다시 읽는다', () => {
+  for (const file of ['src/app/reservations/page.tsx', 'src/app/reservations/[id]/page.tsx']) {
+    assert.match(readFileSync(file, 'utf8'), /isLoggedIn\) void hydrateMe\(\);\n  \}, \[hydrateMe\]\);/, file);
+  }
+  const hook = readFileSync('src/lib/realtime/reservations.ts', 'utf8');
+  assert.match(hook, /addEventListener\('visibilitychange', revalidateVisible\)/);
+  assert.match(hook, /removeEventListener\('visibilitychange', revalidateVisible\)/);
 });

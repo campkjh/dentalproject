@@ -31,3 +31,27 @@ test('예약 취소가 실패하면 임의로 포인트를 반환하거나 잔�
     assert.equal(useStore.getState().reservations[0].status, 'pending');
   } finally { useStore.setState(previous); }
 });
+
+test('취소하기 전에 시작한 조회가 늦게 도착해도 취소된 예약을 되돌리지 않는다', async t => {
+  const id = '11111111-1111-4111-8111-111111111111';
+  const row = (status: string) => ({ user: { profile: {} }, reservations: [{ id, status, visit_at: '2027-01-08T01:30:00Z', reservation_at: '2026-12-29T02:26:00Z' }] });
+  for (const finalRead of ['ok', 'fail'] as const) {
+    const previous = useStore.getState();
+    useStore.setState({ user: { id: 'member' } as User, reservations: [{ id, status: 'confirmed' } as Reservation] });
+    let answerEntry = (_: Response) => {};
+    let reads = 0;
+    const mock = t.mock.method(globalThis, 'fetch', async (url: string) => {
+      if (url !== '/api/me') return Response.json({ ok: true });
+      reads++;
+      if (reads === 1) return new Promise<Response>(resolve => { answerEntry = resolve; });
+      return finalRead === 'ok' ? Response.json(row('cancelled')) : Response.json({}, { status: 503 });
+    });
+    try {
+      const entry = useStore.getState().hydrateMe(); // 화면에 들어오며 시작한 조회
+      assert.deepEqual(await useStore.getState().updateReservationStatus(id, 'cancelled'), {});
+      answerEntry(Response.json(row('confirmed')));
+      await entry;
+      assert.equal(useStore.getState().reservations[0].status, 'cancelled', finalRead);
+    } finally { mock.mock.restore(); useStore.setState(previous); }
+  }
+});
