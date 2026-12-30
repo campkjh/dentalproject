@@ -64,6 +64,7 @@ function reservationFromRow(r: any): Reservation {
     visitAt: r.visit_at ?? undefined,
     reservationDate: r.reservation_at ? new Date(r.reservation_at).toLocaleString('ko-KR') : '',
     cancelDate: r.cancel_at ? new Date(r.cancel_at).toLocaleString('ko-KR') : undefined,
+    cancelAt: r.cancel_at ?? undefined,
     amount: r.amount ?? 0,
     customerName: r.customer_name ?? '',
     customerPhone: r.customer_phone ?? '',
@@ -166,7 +167,7 @@ interface AppState {
   // Reservations
   reservations: Reservation[];
   /** 서버 반영에 실패하면 화면 상태를 되돌리고 { error }를 돌려준다(예: 결제 취소 실패). */
-  updateReservationStatus: (id: string, status: Reservation['status'], cancelReason?: string) => Promise<{ error?: string }>;
+  updateReservationStatus: (id: string, status: Reservation['status'], cancelReason?: string) => Promise<{ error?: string; /** 예약은 취소됐고 환불은 앱이 이어서 처리한다 */ refundPending?: boolean }>;
   /** 예약내역에서 지우고 실제로 지운 건수를 돌려준다. 실패하면 던진다. */
   hideReservations: (ids: string[]) => Promise<number>;
   addReservation: (reservation: Reservation, opts?: { visitAtIso?: string }) => Promise<{ error: string | null; code?: string; id?: string; amount?: number; orderId?: string }>;
@@ -463,7 +464,7 @@ export const useStore = create<AppState>((set, get) => ({
   reservations: mockReservations,
   updateReservationStatus: async (id, status, cancelReason) => {
     const previous = get().reservations.find((r) => r.id === id);
-    const optimistic = previous && { ...previous, status, ...(cancelReason ? { cancelReason, cancelDate: new Date().toLocaleString('ko-KR') } : {}) };
+    const optimistic = previous && { ...previous, status, ...(status === 'cancelled' ? { cancelAt: previous.cancelAt ?? new Date().toISOString() } : {}), ...(cancelReason ? { cancelReason, cancelDate: new Date().toLocaleString('ko-KR') } : {}) };
     // 실패하면 이 예약만 되돌린다. 그 사이 서버에서 새로 받은 상태는 덮지 않는다
     const rollback = () => previous && set((state) => ({ reservations: state.reservations.map((r) => (r === optimistic ? previous : r)) }));
     reservationsRevision++;
@@ -477,9 +478,10 @@ export const useStore = create<AppState>((set, get) => ({
         body: JSON.stringify({ status, cancelReason }),
       });
       if (res.ok) {
+        const done = await res.json().catch(() => ({}));
         reservationsRevision++;
         await get().hydrateMe();
-        return {};
+        return done?.refundPending ? { refundPending: true } : {};
       }
       const data = await res.json().catch(() => ({}));
       rollback();

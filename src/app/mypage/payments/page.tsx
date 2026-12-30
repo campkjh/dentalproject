@@ -16,6 +16,7 @@ import { useStore } from '@/store';
 import { Reservation } from '@/types';
 import { resolveProductImageUrl } from '@/lib/images';
 import { isAppPayment, unpaidBlockReason } from '@/lib/payment-state';
+import { isRefundRetried } from '@/lib/refund-guide';
 
 type Status = Reservation['status'];
 type FilterKey = 'all' | 'paid' | 'pending' | 'cancelled';
@@ -142,7 +143,9 @@ export default function PaymentsPage() {
             const unresolved = payment.status === 'cancelled' && payment.amount > 0 &&
               (payment.paymentStatus === 'paid' || payment.paymentStatus === 'waiting_deposit');
             if (unresolved) {
-              rows.push({label:'결제 상태',value:'취소 확인 중 · 고객센터 문의',tone:'danger'});
+              rows.push(isRefundRetried({ status: payment.status, payment_status: payment.paymentStatus, payment_method: payment.paymentMethod, cancel_at: payment.cancelAt })
+                ? { label: '환불 상태', value: '환불 진행 중' }
+                : { label: '결제 상태', value: '취소 확인 중 · 고객센터 문의', tone: 'danger' });
             } else if (payment.status === 'cancelled' && payment.paymentStatus === 'canceled') {
               rows.push({ label: '취소 금액', value: `${payment.amount.toLocaleString()}원`, tone: 'danger' });
             }

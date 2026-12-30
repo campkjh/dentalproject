@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server';
 import { cancelExpiredPendingReservations, completePastConfirmedReservations } from '@/lib/db/reservation-status';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
 import { isAppPayment, unpaidBlockReason } from '@/lib/payment-state';
+import { isRefundRetried } from '@/lib/refund-guide';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,7 +35,7 @@ export async function GET() {
   const { data, error } = await admin
     .from('reservations')
     .select(
-      `id, amount, payment_method, payment_type, payment_status, payment_key, paid_at, status, reservation_at, cancel_at, customer_name,
+      `id, order_id, amount, payment_method, payment_type, payment_status, payment_key, paid_at, status, reservation_at, cancel_at, customer_name,
        hospital_id,
        product:products (title),
        hospital:hospitals (id, name)`
@@ -57,6 +58,9 @@ export async function GET() {
     return {
       id: `PAY-${String(r.id).slice(0, 8).toUpperCase()}`,
       reservationId: r.id,
+      orderId: r.order_id ?? '',
+      // 취소 한도에 막혀 앱이 이어서 환불하고 있는 결제
+      refundRetried: isRefundRetried(r),
       customer: r.customer_name ?? '환자',
       product: r.product?.title ?? '-',
       hospital: r.hospital?.name ?? '-',

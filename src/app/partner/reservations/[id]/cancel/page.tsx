@@ -191,7 +191,7 @@ export default function PartnerReservationCancelPage() {
             }
             : current
           );
-          showToast('예약을 취소하고 고객에게 알렸어요.');
+          showToast(payload.refundPending ? '예약을 취소했어요. 고객 환불은 마이닥이 이어서 처리해요.' : '예약을 취소하고 고객에게 알렸어요.');
           router.replace(`/partner/reservations/${params.id}`);
         } catch (error) {
           // fetch 가 끊기면 TypeError 로 영어 문구가 온다

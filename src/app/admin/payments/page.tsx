@@ -1,12 +1,14 @@
 'use client';
 
-import { useEffect, useState, useMemo, useSyncExternalStore } from 'react';
+import { Suspense, useEffect, useState, useMemo, useSyncExternalStore } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Download, CreditCard, AlertTriangle } from 'lucide-react';
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell, BarChart, Bar, LineChart, Line,
 } from 'recharts';
 import { useStore } from '@/store';
+import { REFUND_PENDING_ADMIN, refundLeftGuide } from '@/lib/refund-guide';
 import {
   PageHeader, SectionCard, StatRow, FilterChips, SearchInput, PillButton, StatusBadge, EmptyState,
   AdminListCard, Toolbar, Count, TableFoot, LoadingRows, AdminModal, SecondaryCTA,
@@ -18,6 +20,8 @@ type PaymentMethod = '카카오페이' | '토스' | '카드' | '계좌이체' | 
 interface Payment {
   id: string;
   reservationId: string;
+  orderId: string;
+  refundRetried: boolean;
   customer: string;
   product: string;
   hospital: string;
@@ -95,7 +99,21 @@ const FILTER_TABS: { value: 'all' | PaymentStatus; label: string }[] = [
   { value: '취소', label: '취소' },
 ];
 
+/** 알림에서 온 주소(?q=결제번호)면 그 결제만 보이게 검색해 둔다 */
 export default function AdminPaymentsPage() {
+  return (
+    <Suspense fallback={null}>
+      <PaymentsFromLink />
+    </Suspense>
+  );
+}
+
+function PaymentsFromLink() {
+  const query = useSearchParams().get('q') ?? '';
+  return <PaymentsView key={query} initialQuery={query} />;
+}
+
+function PaymentsView({ initialQuery }: { initialQuery: string }) {
   const showAlert = useStore((s) => s.showAlert);
   const showConfirm = useStore((s) => s.showConfirm);
   const mounted = useMounted();
@@ -108,7 +126,7 @@ export default function AdminPaymentsPage() {
   const [heatmap, setHeatmap] = useState<number[][]>(() => Array.from({ length: 7 }, () => Array(24).fill(0)));
   const [apiSummary, setApiSummary] = useState<{ totalRevenue: number; netRevenue: number; refundedRevenue: number; totalFee: number } | null>(null);
 
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [statusFilter, setStatusFilter] = useState<'all' | PaymentStatus>('all');
   const [detailPayment, setDetailPayment] = useState<Payment | null>(null);
   const [refundBusy, setRefundBusy] = useState<string | null>(null);
@@ -172,13 +190,19 @@ export default function AdminPaymentsPage() {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ status: 'cancelled', cancelReason: '관리자 환불 처리' }),
           });
+          const data = await res.json().catch(() => ({}));
+          const show = (after: Partial<Payment>) => {
+            setPayments((prev) => prev.map((x) => (x.id === p.id ? { ...x, ...after } : x)));
+            if (detailPayment?.id === p.id) setDetailPayment({ ...p, ...after });
+          };
           if (!res.ok) {
-            const data = await res.json().catch(() => ({}));
-            showAlert(data?.error ?? '환불 처리 실패');
+            // 예약은 이미 취소됐고 환불만 남은 결제
+            if (data?.code === 'REFUND_LIMIT') show({ status: '환불필요' });
+            showAlert('환불하지 못했어요', data?.error ?? '잠시 후 다시 시도해 주세요.');
             return;
           }
-          setPayments((prev) => prev.map((x) => (x.id === p.id ? { ...x, status: '환불' as PaymentStatus } : x)));
-          if (detailPayment?.id === p.id) setDetailPayment({ ...p, status: '환불' });
+          show(data?.refundPending ? { status: '환불필요', refundRetried: true } : { status: '환불', refundRetried: false });
+          if (data?.refundPending) showAlert(REFUND_PENDING_ADMIN.title, REFUND_PENDING_ADMIN.message);
         } finally {
           setRefundBusy(null);
         }
@@ -444,6 +468,7 @@ export default function AdminPaymentsPage() {
           {[
             ['결제번호', detailPayment.id],
             ['예약 ID', detailPayment.reservationId],
+            ['토스 주문번호', detailPayment.orderId || '-'],
             ['고객명', detailPayment.customer],
             ['상품', detailPayment.product],
             ['병원', detailPayment.hospital],
@@ -455,6 +480,11 @@ export default function AdminPaymentsPage() {
           ].map(([k, v]) => (
             <div key={k} className="adm-kv"><span>{k}</span><span>{v}</span></div>
           ))}
+          {detailPayment.status === '환불필요' && (
+            <p className="mt-3 break-keep rounded-[12px] bg-[#FFF4E6] px-4 py-3 text-[14px] leading-[1.6] text-[#8A5300]">
+              {refundLeftGuide(detailPayment.refundRetried)}
+            </p>
+          )}
         </AdminModal>
       )}
     </div>

@@ -4,6 +4,7 @@ import { broadcastReservationChange } from '@/lib/realtime/server';
 import { createAdminClient } from '@/lib/supabase/server';
 import { fetchTossPayment } from '@/lib/toss-server';
 import { matchValue, settleApprovedPayment } from '@/lib/payment-settle';
+import { notifyRefundDone } from '@/lib/refund-retry';
 
 export const dynamic = 'force-dynamic';
 
@@ -50,6 +51,8 @@ export async function POST(req: NextRequest) {
   if (payment.status === 'DONE') {
     const result = await settleApprovedPayment(admin, reservation, payment);
     if (result === 'error') return NextResponse.json({ error: '예약 갱신 실패' }, { status: 503 });
+    // 취소된 예약에 남아 있던 환불을 여기서 끝냈으면 약속한 대로 알린다
+    if (result === 'refunded' && reservation.status === 'cancelled' && reservation.payment_status === 'paid') await notifyRefundDone(reservation);
     if (result === 'already') return NextResponse.json({ ok: true, unchanged: payment.status });
     after(async () => { await flushNativePush().catch(() => {}); });
 
@@ -101,6 +104,9 @@ export async function POST(req: NextRequest) {
           : '결제가 취소되어 예약이 취소되었어요.',
         link: `/reservations/${reservation.id}`,
       });
+    } else if (reservation.payment_status === 'paid') {
+      // 취소된 예약에 남아 있던 환불이 끝났다
+      await notifyRefundDone(reservation);
     }
   } else {
     return NextResponse.json({ ok: true, unchanged: payment.status ?? null });

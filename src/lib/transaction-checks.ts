@@ -1,6 +1,8 @@
 import type { createAdminClient } from './supabase/server';
 import { fetchTossPayment, isPaymentFor } from './toss-server';
 import { recordAccess } from './private-documents';
+import { broadcastReservationChange } from '@/lib/realtime/server';
+import { notifyRefundDone } from './refund-retry';
 type Admin = Awaited<ReturnType<typeof createAdminClient>>;
 
 export async function expireCoupons(admin: Admin) {
@@ -18,7 +20,7 @@ export async function expireCoupons(admin: Admin) {
 export async function checkRefunds(admin: Admin) {
   const { data, error } = await admin
     .from('reservations')
-    .select('id,order_id,amount,payment_key')
+    .select('id,user_id,hospital_id,order_id,amount,payment_key')
     .eq('status', 'cancelled')
     .eq('payment_status', 'paid')
     .gt('amount', 0)
@@ -48,7 +50,10 @@ export async function checkRefunds(admin: Admin) {
       .eq('amount', row.amount)
       .select('id')
       .maybeSingle();
-    if (!result.error && result.data) confirmed++;
+    if (result.error || !result.data) continue;
+    confirmed++;
+    await notifyRefundDone(row);
+    await broadcastReservationChange({ event: 'UPDATE', reservationId: row.id, hospitalId: row.hospital_id, userId: row.user_id });
   }
   const pending = (data?.length ?? 0) - confirmed;
   if (pending) console.warn('[payments] 관리자 환불 대조 필요', { pending });

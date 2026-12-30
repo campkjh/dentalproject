@@ -12,6 +12,8 @@ import { createAdminClient, createClient } from '@/lib/supabase/server';
 // 병원 대표 또는 병원장이 수락한 소속 의사만 — 가입 신청(pending)만 한 계정은 고객 연락처를 볼 수 없다
 import { canManageHospital } from '@/lib/owned-hospital';
 import { cancelTossPayment, fetchTossPayment, isApproved, isPaymentFor } from '@/lib/toss-server';
+import { TOSS_DEPOSIT_GUIDE, cancelledMessage } from '@/lib/refund-guide';
+import { PARTIAL_REASON, isRefundLimit, notifyRefundBlocked, notifyRefundDone } from '@/lib/refund-retry';
 import { matchValue, settleApprovedPayment } from '@/lib/payment-settle';
 import { unpaidBlockReason } from '@/lib/payment-state';
 import { customerCancelBlockReason } from '@/lib/reservation-cancel';
@@ -320,7 +322,9 @@ export async function PATCH(
   patch.updated_at = new Date().toISOString();
 
   // 결제된(또는 가상계좌 발급된) 예약을 취소하면 토스 결제도 함께 취소한다.
-  // 토스 취소가 실패하면 예약도 취소하지 않는다(돈은 받고 예약만 취소되는 상황 방지).
+  // 토스 취소가 실패하면 예약도 취소하지 않는다(돈은 받고 예약만 취소되는 상황 방지). 취소 한도가 모자란 것만 예외다.
+  let refundPending = false;
+  let blockedReason: string | undefined;
   let charged = reservation.payment_status === 'paid' ? 'paid' : reservation.payment_status === 'waiting_deposit' ? 'waiting' : null;
   let chargedKey: string | null = reservation.payment_key;
   let chargedMethod: string | null = reservation.payment_method;
@@ -362,10 +366,24 @@ export async function PATCH(
       chargedKey,
       (patch.cancel_reason as string | undefined) ?? '예약 취소'
     );
-    if (!cancel.ok) {
-      return NextResponse.json({ error: `결제 취소에 실패했어요: ${cancel.message}` }, { status: 400 });
+    if (cancel.ok) {
+      patch.payment_status = 'canceled';
+    } else {
+      console.warn('[payments] 결제 취소 실패:', cancel.code, { reservationId: id });
+      if (charged !== 'paid' || !isRefundLimit(cancel.code)) {
+        return NextResponse.json({ error: `결제 취소에 실패했어요: ${cancel.message}` }, { status: 400 });
+      }
+      if (reservation.status === 'cancelled') {
+        return NextResponse.json({ code: 'REFUND_LIMIT', error: `예약은 이미 취소됐고 환불만 남았어요. 토스 취소 한도가 부족해요. ${TOSS_DEPOSIT_GUIDE}` }, { status: 409 });
+      }
+      // 한도가 풀릴 때까지 취소까지 막지는 않는다. 예약은 취소하고 받은 돈이 남았다고 적으면(환불필요) 정기 작업이 이어서 환불한다
+      refundPending = true;
+      if (cancel.partial) blockedReason = PARTIAL_REASON;
+      if (reservation.payment_status !== 'paid') {
+        patch.payment_status = 'paid';
+        if (chargedMethod) patch.payment_method = chargedMethod;
+      }
     }
-    patch.payment_status = 'canceled';
   }
 
   // 돈을 이미 돌려줬으면 그 사실을 반드시 남기고, 그 밖의 상태 변경은 읽은 뒤 바뀌지 않았을 때만 저장한다
@@ -379,8 +397,10 @@ export async function PATCH(
   );
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
   if (guarded && !changed) {
-    const { data: latest } = await admin.from('reservations').select('status').eq('id', id).maybeSingle();
-    if (nextStatus === 'cancelled' && latest?.status === 'cancelled') return NextResponse.json({ ok: true });
+    const { data: latest } = await admin.from('reservations').select('status, payment_status').eq('id', id).maybeSingle();
+    if (nextStatus === 'cancelled' && latest?.status === 'cancelled') {
+      return NextResponse.json({ ok: true, ...(latest.payment_status === 'paid' && reservation.amount ? { refundPending: true } : {}) });
+    }
     return NextResponse.json({ error: '방금 예약이나 결제 상태가 바뀌었어요. 새로고침한 뒤 다시 시도해 주세요.' }, { status: 409 });
   }
 
@@ -390,8 +410,13 @@ export async function PATCH(
     .eq('id', reservation.hospital_id)
     .maybeSingle();
 
+  if (refundPending) {
+    await notifyRefundBlocked(admin, { id, order_id: reservation.order_id, amount: reservation.amount, hospitalName: hospitalRow?.name }, blockedReason);
+  }
+
   if (nextStatus && nextStatus === reservation.status) {
-    // 상태가 그대로면 같은 알림을 다시 보내지 않는다
+    // 상태가 그대로면 같은 알림을 다시 보내지 않는다. 취소된 뒤 남아 있던 환불을 끝낸 것이면 그것만 알린다
+    if (refunded) await notifyRefundDone(reservation);
   } else if (nextStatus) {
     if (reservation.user_id) {
       const hospitalName = hospitalRow?.name ?? '병원';
@@ -411,7 +436,7 @@ export async function PATCH(
         user_id: reservation.user_id,
         type: typeMap[nextStatus] ?? 'info',
         title: titleMap[nextStatus] ?? '예약 상태가 변경되었습니다',
-        content: `${hospitalName}의 예약 상태가 변경되었습니다.${patch.cancel_reason ? '\n\n사유: ' + patch.cancel_reason : ''}`,
+        content: `${hospitalName}의 예약 상태가 변경되었습니다.${patch.cancel_reason ? '\n\n사유: ' + patch.cancel_reason : ''}${refundPending ? '\n\n' + cancelledMessage(true) : ''}`,
         link: `/reservations/${id}`,
       });
     }
@@ -462,5 +487,7 @@ export async function PATCH(
     ? await getScheduleHistoryForReservation(admin, id)
     : undefined;
 
-  return NextResponse.json({ ok: true, scheduleHistory, skippedColumns });
+  // 이미 취소된 예약을 한 번 더 취소한 것이면, 환불이 아직 남아 있다는 사실도 그대로 알려 준다
+  const stillOwed = nextStatus === 'cancelled' && !refunded && reservation.status === 'cancelled' && reservation.payment_status === 'paid' && Boolean(reservation.amount);
+  return NextResponse.json({ ok: true, ...(refundPending || stillOwed ? { refundPending: true } : {}), scheduleHistory, skippedColumns });
 }

@@ -5,6 +5,7 @@ import {
   reconcileCancelledPayments,
 } from '@/lib/db/reservation-status';
 import { DOC_BUCKET } from '@/lib/document-policy';
+import { retryBlockedRefunds } from '@/lib/refund-retry';
 import { checkRefunds, expireCoupons } from '@/lib/transaction-checks';
 import { createAdminClient } from '@/lib/supabase/server';
 
@@ -30,8 +31,11 @@ export async function GET(req: NextRequest) {
     .filter((d) => Date.parse(d.updated_at ?? '') < Date.now() - 86400000)
     .map((d) => 'drafts/' + d.name);
   if (stale.length) await store.remove(stale);
+  // 남은 환불을 다시 요청한 뒤 바로 아래에서 토스의 실제 상태를 확인해 예약에 적는다
+  const retried = await retryBlockedRefunds(admin);
   const [refundChecks, expired] = await Promise.all([checkRefunds(admin), expireCoupons(admin)]);
   return NextResponse.json({
+    retried,
     refundChecks,
     expired,
     ok: true,
