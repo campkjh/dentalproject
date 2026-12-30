@@ -1,3 +1,4 @@
+import { adminGuard } from '@/lib/admin-security';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse, type NextRequest } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
@@ -15,6 +16,9 @@ async function requireAdmin() {
 }
 
 export async function GET() {
+  const denied = await adminGuard('terms', 'GET');
+  if (denied) return denied;
+
   const check = await requireAdmin();
   if (check.error) return check.error;
   const result = await readTermsFromBlob();
@@ -22,6 +26,9 @@ export async function GET() {
 }
 
 export async function PUT(req: NextRequest) {
+  const denied = await adminGuard('terms', 'PUT');
+  if (denied) return denied;
+
   const check = await requireAdmin();
   if (check.error) return check.error;
 

@@ -8,6 +8,7 @@ import {
 import { cancelExpiredPendingReservations, completePastConfirmedReservations } from '@/lib/db/reservation-status';
 import { normalizeProductImageUrl } from '@/lib/images';
 import { broadcastReservationChange } from '@/lib/realtime/server';
+import { verifiedSession, auditEvent, denial } from '@/lib/admin-security';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
 // 병원 대표 또는 병원장이 수락한 소속 의사만 — 가입 신청(pending)만 한 계정은 고객 연락처를 볼 수 없다
 import { canManageHospital } from '@/lib/owned-hospital';
@@ -194,7 +195,8 @@ export async function PATCH(
   const isPatientOwner = reservation.user_id === user.id;
   const isHospitalManager = await canManageHospital(admin, user.id, reservation.hospital_id);
   const { data: profile } = await admin.from('profiles').select('is_admin').eq('id', user.id).maybeSingle();
-  const isPlatformAdmin = Boolean(profile?.is_admin);
+  const isPlatformAdmin = Boolean(profile?.is_admin && await verifiedSession(sb,user.id));
+  if (isPlatformAdmin && !await auditEvent(admin,user.id,'reservation.change',id)) return denial(503);
 
   if (!isPatientOwner && !isHospitalManager && !isPlatformAdmin) {
     return NextResponse.json({ error: '예약을 변경할 권한이 없습니다.' }, { status: 403 });

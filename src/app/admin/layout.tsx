@@ -1,5 +1,6 @@
 'use client';
 
+import { AdminSecurity, SecurityAlerts } from '@/components/admin/AdminSecurity';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -231,7 +232,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   );
 
   return (
-    <div className="admin-shell adm-shell">
+    <AdminSecurity key={authUser?.id}><div className="admin-shell adm-shell">
       <aside className="adm-side">
         <div className="adm-side-top">{brand}</div>
         <div className="adm-side-scroll">{sidebarBody()}</div>
@@ -289,7 +290,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               {/* 화면 버튼 자리 — PageHeader(right)가 포털로 채운다. 화면이 바뀔 때 비워지게 key */}
               <div id="adm-head-act" className="adm-head-act" key={`act-${pathname}`} />
             </div>
-            <div className="adm-content" key={pathname}>{children}</div>
+            <div className="adm-content" key={pathname}><SecurityAlerts/>{children}</div>
           </div>
         </main>
       </div>
@@ -308,6 +309,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </aside>
         </div>
       )}
-    </div>
+    </div></AdminSecurity>
   );
 }

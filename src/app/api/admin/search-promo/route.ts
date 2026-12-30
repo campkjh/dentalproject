@@ -1,3 +1,4 @@
+import { adminGuard } from '@/lib/admin-security';
 import { NextResponse, type NextRequest } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import {
@@ -21,6 +22,9 @@ async function requireAdmin() {
 }
 
 export async function GET() {
+  const denied = await adminGuard('search-promo', 'GET');
+  if (denied) return denied;
+
   const adminCheck = await requireAdmin();
   if (adminCheck.error) return adminCheck.error;
 
@@ -41,6 +45,9 @@ export async function GET() {
 }
 
 export async function PUT(req: NextRequest) {
+  const denied = await adminGuard('search-promo', 'PUT');
+  if (denied) return denied;
+
   const adminCheck = await requireAdmin();
   if (adminCheck.error) return adminCheck.error;
 

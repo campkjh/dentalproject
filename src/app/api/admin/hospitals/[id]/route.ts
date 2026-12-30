@@ -1,3 +1,4 @@
+import { adminGuard } from '@/lib/admin-security';
 import { writeNotifications } from '@/lib/push/delivery';
 import { revalidatePath } from 'next/cache';
 import { NextResponse, type NextRequest } from 'next/server';
@@ -19,6 +20,9 @@ export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const denied = await adminGuard('hospitals/[id]', 'PATCH');
+  if (denied) return denied;
+
   const { isAdmin } = await requireAdmin();
   if (!isAdmin) return NextResponse.json({ error: '관리자 권한이 필요합니다.' }, { status: 403 });
 

@@ -1,3 +1,4 @@
+import { adminGuard } from '@/lib/admin-security';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse, type NextRequest } from 'next/server';
 import { revalidatePath } from 'next/cache';
@@ -15,6 +16,9 @@ async function requireAdmin() {
 }
 
 export async function GET() {
+  const denied = await adminGuard('categories', 'GET');
+  if (denied) return denied;
+
   const check = await requireAdmin();
   if (check.error) return check.error;
 
@@ -29,6 +33,9 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const denied = await adminGuard('categories', 'POST');
+  if (denied) return denied;
+
   const check = await requireAdmin();
   if (check.error) return check.error;
 
@@ -56,6 +63,9 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
+  const denied = await adminGuard('categories', 'PATCH');
+  if (denied) return denied;
+
   const check = await requireAdmin();
   if (check.error) return check.error;
 
@@ -88,6 +98,9 @@ export async function PATCH(req: NextRequest) {
 // 노출 순서 한꺼번에 바꾸기(261101, 목록 끌어서 놓기) — body.order = 위에서부터 카테고리 id.
 // sort_order 를 10, 20, 30… 으로 다시 매기고 바뀐 행만 고친다. 목록에 없는 id(그새 추가된 것)는 원래 순서대로 맨 뒤.
 export async function PUT(req: NextRequest) {
+  const denied = await adminGuard('categories', 'PUT');
+  if (denied) return denied;
+
   const check = await requireAdmin();
   if (check.error) return check.error;
 
@@ -130,6 +143,9 @@ export async function PUT(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
+  const denied = await adminGuard('categories', 'DELETE');
+  if (denied) return denied;
+
   const check = await requireAdmin();
   if (check.error) return check.error;
 

@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { verifiedSession, auditEvent } from '@/lib/admin-security';
 import { documentLink } from '@/lib/document-policy';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
 
@@ -26,6 +27,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
       ? admin.from('hospitals').select('owner_id').eq('id', doctor.hospital_id).maybeSingle()
       : Promise.resolve({ data: null as { owner_id: string | null } | null }),
   ]);
+  if (profile?.is_admin && !await verifiedSession(sb,user.id)) return NextResponse.json({error:'인증 필요'},{status:403});
   const allowed = Boolean(profile?.is_admin) || Boolean(hospital?.owner_id && hospital.owner_id === user.id);
   if (!allowed) return NextResponse.json({ error: '해당 의사를 찾을 수 없습니다.' }, { status: 404 });
 
@@ -39,6 +41,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     return NextResponse.json({ error: '서류를 불러오지 못했습니다.' }, { status: 500 });
   }
 
+  if (!await auditEvent(admin,user.id,'doctor.list',id)) return NextResponse.json({error:'기록 실패'},{status:503});
   const documents = ((data ?? []) as DoctorDocumentRow[])
     .map(row => ({ kind: row.kind, url: documentLink('doctor',id,row.url) })).filter(row => row.url);
   return NextResponse.json({ documents }, { headers: { 'Cache-Control': 'private, no-store' } });

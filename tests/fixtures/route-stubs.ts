@@ -47,6 +47,7 @@ function from(table: string) {
       columns = columnsOf(list);
       return query;
     },
+    insert: async () => ({ error: null }),
     limit: () => query,
     order: () => query,
     lt: (column: string, value: string) => where((row) => String(row[column] ?? '') < value),
@@ -71,7 +72,7 @@ function from(table: string) {
 
 const client = {
   from,
-  auth: { getUser: async () => ({ data: { user: { id: state.user } } }) },
+  auth: { getClaims: async () => ({data:{claims:{sub:state.user,aal:'aal2',session_id:'test-session'}}}), getUser: async () => ({ data: { user: { id: state.user } } }) },
   storage: { from: () => ({ upload: async () => ({ error: null }), list: async () => ({ data: [] }), remove: async () => ({}) }) },
   rpc: async () => {
     state.reviews += 1;

@@ -1,3 +1,4 @@
+import { adminGuard } from '@/lib/admin-security';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse, type NextRequest } from 'next/server';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
@@ -14,6 +15,9 @@ async function requireAdmin() {
 }
 
 export async function GET() {
+  const denied = await adminGuard('reviews', 'GET');
+  if (denied) return denied;
+
   const check = await requireAdmin();
   if (check.error) return check.error;
 
@@ -48,6 +52,9 @@ export async function GET() {
 }
 
 export async function PATCH(req: NextRequest) {
+  const denied = await adminGuard('reviews', 'PATCH');
+  if (denied) return denied;
+
   const check = await requireAdmin();
   if (check.error) return check.error;
 
@@ -70,6 +77,9 @@ export async function PATCH(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
+  const denied = await adminGuard('reviews', 'DELETE');
+  if (denied) return denied;
+
   const check = await requireAdmin();
   if (check.error) return check.error;
 

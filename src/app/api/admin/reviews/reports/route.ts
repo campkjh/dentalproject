@@ -1,3 +1,4 @@
+import { adminGuard } from '@/lib/admin-security';
 import { NextResponse } from 'next/server';
 import { createAdminClient,createClient } from '@/lib/supabase/server';
 async function authorize(){
@@ -8,6 +9,9 @@ async function authorize(){
  return {user};
 }
 export async function GET(){
+  const denied = await adminGuard('reviews/reports', 'GET');
+  if (denied) return denied;
+
  const check=await authorize();if(check.error)return check.error;
  const admin=await createAdminClient();
  const {data,error}=await admin.from('review_reports').select('id,review_id,reason,status,created_at,review:reviews(content,hidden),reporter:profiles!review_reports_reporter_id_fkey(name)').order('created_at',{ascending:false}).limit(100);
@@ -15,6 +19,9 @@ export async function GET(){
  return NextResponse.json({reports:data??[]},{headers:{'Cache-Control':'private, no-store'}});
 }
 export async function PATCH(request:Request){
+  const denied = await adminGuard('reviews/reports', 'PATCH');
+  if (denied) return denied;
+
  const check=await authorize();if(check.error)return check.error;
  const body=await request.json().catch(()=>null);
  if(typeof body?.id!=='string'||!['resolved','rejected'].includes(body?.status))return NextResponse.json({error:'신고 처리 정보를 확인해 주세요.'},{status:400});

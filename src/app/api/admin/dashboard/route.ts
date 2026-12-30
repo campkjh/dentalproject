@@ -1,3 +1,4 @@
+import { adminGuard } from '@/lib/admin-security';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from 'next/server';
 import { categoryLabel } from '@/lib/category-code';
@@ -7,6 +8,9 @@ import { createAdminClient, createClient } from '@/lib/supabase/server';
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: Request) {
+  const denied = await adminGuard('dashboard', 'GET');
+  if (denied) return denied;
+
   const url = new URL(req.url);
   const period = (url.searchParams.get('period') ?? 'month') as 'today' | 'week' | 'month';
   const sb = await createClient();

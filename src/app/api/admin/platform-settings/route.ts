@@ -1,3 +1,4 @@
+import { adminGuard } from '@/lib/admin-security';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse, type NextRequest } from 'next/server';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
@@ -29,6 +30,9 @@ const DEFAULT_FEE_POLICY = {
 };
 
 export async function GET() {
+  const denied = await adminGuard('platform-settings', 'GET');
+  if (denied) return denied;
+
   const check = await requireAdmin();
   if (check.error) return check.error;
 
@@ -56,6 +60,9 @@ export async function GET() {
 }
 
 export async function PUT(req: NextRequest) {
+  const denied = await adminGuard('platform-settings', 'PUT');
+  if (denied) return denied;
+
   const check = await requireAdmin();
   if (check.error) return check.error;
 

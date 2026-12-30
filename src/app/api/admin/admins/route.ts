@@ -1,3 +1,4 @@
+import { adminGuard, isOwner } from '@/lib/admin-security';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { recordAccess } from '@/lib/private-documents';
 import { NextResponse, type NextRequest } from 'next/server';
@@ -15,6 +16,9 @@ async function requireAdmin() {
 }
 
 export async function GET() {
+  const denied = await adminGuard('admins', 'GET');
+  if (denied) return denied;
+
   const check = await requireAdmin();
   if (check.error) return check.error;
 
@@ -36,6 +40,7 @@ export async function GET() {
 
   const admins = (profiles ?? []).map((p: any) => ({
     id: p.id,
+    owner: p.id === check.user.id,
     name: p.name ?? '(미입력)',
     email: emailMap.get(p.id)?.email ?? '',
     phone: p.phone ?? '',
@@ -47,6 +52,9 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const denied = await adminGuard('admins', 'POST');
+  if (denied) return denied;
+
   const check = await requireAdmin();
   if (check.error) return check.error;
 
@@ -58,8 +66,9 @@ export async function POST(req: NextRequest) {
   if (!userId) return NextResponse.json({ error: '회원 ID가 필요합니다.' }, { status: 400 });
 
   const admin = await createAdminClient();
+  if (await isOwner(admin,userId)) return NextResponse.json({error:'총관리자는 변경할 수 없습니다.'},{status:403});
   if (!await recordAccess(admin,check.user.id,'admin.request.'+body.action,userId)) return NextResponse.json({error:'감사 기록 저장 실패'},{status:503});
-  const { error } = await admin.from('profiles').update({ is_admin: grant }).eq('id', userId).select('id').single();
+  const { error } = await admin.rpc('change_admin_membership',{p_actor:check.user.id,p_target:userId,p_grant:grant});
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
   await recordAccess(admin,check.user.id,'admin.completed.'+body.action,userId);
   return NextResponse.json({ ok: true });

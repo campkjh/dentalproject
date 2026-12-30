@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { OwnerContext } from '@/components/admin/AdminSecurity';
+import { useContext, useEffect, useState } from 'react';
 import { AlertCircle, ShieldCheck, Users, ChevronRight } from 'lucide-react';
 import { siteConfig } from '@/lib/site-config';
 import { useStore } from '@/store';
@@ -8,6 +9,7 @@ import { Dropdown } from '@/components/admin/Dropdown';
 import { PageHeader, SectionCard, PillButton, EmptyState, LoadingRows, AdminModal } from '@/components/admin/ui';
 
 type AdminRow = {
+  owner: boolean;
   id: string;
   name: string;
   email: string;
@@ -47,6 +49,7 @@ function FieldRow({ label, children }: { label: string; children: React.ReactNod
 }
 
 export default function AdminSettingsPage() {
+  const owner = useContext(OwnerContext);
   const showAlert = useStore((s) => s.showAlert);
   const showConfirm = useStore((s) => s.showConfirm);
   const [admins, setAdmins] = useState<AdminRow[]>([]);
@@ -115,7 +118,7 @@ export default function AdminSettingsPage() {
   };
 
   useEffect(() => {
-    void load();
+    if (owner) void load();
     void loadPolicy();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -170,7 +173,7 @@ export default function AdminSettingsPage() {
   return (
     <div className="adm-stack max-w-[920px]">
       <PageHeader
-        right={
+        right={owner &&
           <button type="button" className="adm-btn primary" onClick={() => setShowGrant(true)}>
             <ShieldCheck size={16} /> 관리자 권한 부여
           </button>
@@ -190,7 +193,7 @@ export default function AdminSettingsPage() {
       </SectionCard>
 
       {/* ---------- 관리자 계정 ---------- */}
-      <SectionCard
+      {owner && <SectionCard
         title="관리자 계정"
         sub={loading ? undefined : `${admins.length}명`}
       >
@@ -223,14 +226,14 @@ export default function AdminSettingsPage() {
                   <span className="adm-cell dim">{a.phone || '-'}</span>
                   <span className="adm-cell dim">{formatDate(a.last_sign_in_at)}</span>
                   <div className="adm-actions">
-                    <PillButton tone="red" onClick={() => handleRevoke(a)}>해제</PillButton>
+                    {a.owner ? <strong>총관리자</strong> : <PillButton tone="red" onClick={() => handleRevoke(a)}>해제</PillButton>}
                   </div>
                 </div>
               ))}
             </div>
           </div>
         )}
-      </SectionCard>
+      </SectionCard>}
 
       {/* ---------- 수수료 / 정산 정책 ---------- */}
       <SectionCard

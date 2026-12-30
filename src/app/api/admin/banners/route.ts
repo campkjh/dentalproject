@@ -1,3 +1,4 @@
+import { adminGuard } from '@/lib/admin-security';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { randomUUID } from 'node:crypto';
 import { NextResponse, type NextRequest } from 'next/server';
@@ -153,6 +154,9 @@ async function blobDELETE(id: string) {
 }
 
 export async function GET() {
+  const denied = await adminGuard('banners', 'GET');
+  if (denied) return denied;
+
   const adminCheck = await requireAdmin();
   if (adminCheck.error) return adminCheck.error;
 
@@ -172,6 +176,9 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const denied = await adminGuard('banners', 'POST');
+  if (denied) return denied;
+
   const adminCheck = await requireAdmin();
   if (adminCheck.error) return adminCheck.error;
 
@@ -192,6 +199,9 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
+  const denied = await adminGuard('banners', 'PATCH');
+  if (denied) return denied;
+
   const adminCheck = await requireAdmin();
   if (adminCheck.error) return adminCheck.error;
 
@@ -224,6 +234,9 @@ export async function PATCH(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
+  const denied = await adminGuard('banners', 'DELETE');
+  if (denied) return denied;
+
   const adminCheck = await requireAdmin();
   if (adminCheck.error) return adminCheck.error;
 

@@ -1,3 +1,4 @@
+import { adminGuard } from '@/lib/admin-security';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse, type NextRequest } from 'next/server';
 import { documentLink } from '@/lib/document-policy';
@@ -16,6 +17,9 @@ async function requireAdmin() {
 }
 
 export async function GET() {
+  const denied = await adminGuard('hospitals', 'GET');
+  if (denied) return denied;
+
   const { isAdmin } = await requireAdmin();
   if (!isAdmin) return NextResponse.json({ error: '관리자 권한이 필요합니다.' }, { status: 403 });
 
@@ -40,6 +44,9 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const denied = await adminGuard('hospitals', 'POST');
+  if (denied) return denied;
+
   const { isAdmin } = await requireAdmin();
   if (!isAdmin) return NextResponse.json({ error: '관리자 권한이 필요합니다.' }, { status: 403 });
 
