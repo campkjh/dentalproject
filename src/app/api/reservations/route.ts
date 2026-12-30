@@ -7,6 +7,7 @@ import { broadcastReservationChange } from '@/lib/realtime/server';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
 import { identityRequiredResponse } from '@/lib/identity';
 import { isHospitalVisitAvailable, parseHospitalSchedule } from '@/lib/hospital-schedule';
+import { hideOwnReservations, reservationHideInput } from '@/lib/db/reservation-hide';
 
 export const dynamic = 'force-dynamic';
 
@@ -76,4 +77,19 @@ export async function POST(req: NextRequest) {
   });
 
   return NextResponse.json(data);
+}
+
+/** 예약내역에서 지우기 — 목록에서 감추기만 하고 예약·결제 기록은 남긴다 */
+export async function DELETE(req: NextRequest) {
+  const sb = await createClient();
+  const { data: { user } } = await sb.auth.getUser();
+  if (!user) return NextResponse.json({ error: '로그인이 필요합니다.' }, { status: 401 });
+  const input = reservationHideInput.safeParse(await req.json().catch(() => null));
+  if (!input.success) return NextResponse.json({ error: '삭제할 예약을 확인해주세요.' }, { status: 400 });
+  const { data, error } = await hideOwnReservations(await createAdminClient(), user.id, input.data.ids);
+  if (error) {
+    console.error('[reservations] 예약내역 삭제 실패', { code: error.code });
+    return NextResponse.json({ error: '예약내역을 삭제하지 못했어요.' }, { status: 500 });
+  }
+  return NextResponse.json({ ok: true, hiddenIds: (data ?? []).map((row: { id: string }) => row.id) }, { headers: { 'Cache-Control': 'no-store' } });
 }
