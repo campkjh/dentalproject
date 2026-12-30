@@ -5,7 +5,9 @@ import { VIEW_COOKIE } from '@/lib/view-cookie';
 
 export async function updateSession(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl;
-  if (process.env.VERCEL_ENV === 'preview' && !process.env.SUPABASE_SERVICE_ROLE_KEY && pathname.startsWith('/api/')) {
+  const isolated = process.env.VERCEL_ENV === 'preview' || process.env.NODE_ENV === 'development' ||
+    (!process.env.VERCEL_ENV && !process.env.NEXT_PUBLIC_SUPABASE_URL);
+  if (isolated && pathname.startsWith('/api/')) {
     const { previewResponse } = await import('../preview-api');
     return previewResponse(request) ?? NextResponse.json({error:'미리보기에서는 이용할 수 없습니다.'},{status:403});
   }
@@ -22,10 +24,6 @@ export async function updateSession(request: NextRequest) {
     !process.env.NEXT_PUBLIC_SUPABASE_URL ||
     !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   ) {
-    if (process.env.NODE_ENV === 'development' && request.nextUrl.pathname.startsWith('/api/')) {
-      const { previewResponse } = await import('../preview-api');
-      return previewResponse(request) ?? supabaseResponse;
-    }
     return supabaseResponse;
   }
 
