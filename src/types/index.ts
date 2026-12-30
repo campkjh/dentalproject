@@ -133,6 +133,8 @@ export interface Reservation {
   /** 방문 일시(ISO) — 취소할 수 있는 날인지 계산할 때 쓴다 */
   visitAt?: string;
   reservationDate: string;
+  /** 취소한 시각(ISO) */
+  cancelAt?: string;
   cancelDate?: string;
   amount: number;
   customerName: string;

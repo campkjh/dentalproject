@@ -28,6 +28,7 @@ import { resolveProductImageUrl } from '@/lib/images';
 import { formatWhen } from '@/lib/reservation-format';
 import { haptic } from '@/lib/haptics';
 import { isAppPayment } from '@/lib/payment-state';
+import { cancelledMessage } from '@/lib/refund-guide';
 import { customerCancelState } from '@/lib/reservation-cancel';
 import { hideBlockReason, isListedReservation } from '@/lib/reservation-hide';
 
@@ -301,9 +302,9 @@ export default function ReservationsPage() {
       async () => {
         // 결제 취소까지 몇 초 걸리므로 처리 중임을 바로 알린다
         showToast('예약을 취소하고 있어요…');
-        const { error } = await updateReservationStatus(id, 'cancelled');
+        const { error, refundPending } = await updateReservationStatus(id, 'cancelled');
         if (error) showAlert('예약을 취소하지 못했어요', error);
-        else showAlert('예약이 취소되었습니다', '앱에서 결제한 금액은 결제수단에 따라 영업일 기준 3~5일 안에 환불돼요.');
+        else showAlert('예약이 취소되었습니다', cancelledMessage(refundPending));
       },
       { confirmText: '예약 취소', cancelText: '닫기' }
     );

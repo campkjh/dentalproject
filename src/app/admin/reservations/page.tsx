@@ -10,6 +10,7 @@ import {
 } from '@/components/admin/ui';
 import { AdminDatePop } from '@/components/admin/AdminDatePop';
 import { isAppPayment } from '@/lib/payment-state';
+import { REFUND_PENDING_ADMIN } from '@/lib/refund-guide';
 
 type ReservationStatus = 'pending' | 'confirmed' | 'completed' | 'cancelled';
 
@@ -58,6 +59,7 @@ export default function AdminReservationsPage() {
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
 
+  const showAlert = useStore((s) => s.showAlert);
   const [modal, setModal] = useState<{ type: 'confirm' | 'cancel'; reservation: Reservation } | null>(null);
   const [detailReservation, setDetailReservation] = useState<Reservation | null>(null);
   const [actionBusy, setActionBusy] = useState(false);
@@ -105,8 +107,10 @@ export default function AdminReservationsPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: nextStatus }),
       });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
+      const data = await res.json().catch(() => ({}));
+      // 이미 취소됐고 환불만 남은 예약 — 취소된 것으로 바꾸고 남은 일을 알려 준다
+      const onlyRefundLeft = data?.code === 'REFUND_LIMIT';
+      if (!res.ok && !onlyRefundLeft) {
         setActionError(data?.error ?? '처리에 실패했습니다.');
         return;
       }
@@ -114,6 +118,8 @@ export default function AdminReservationsPage() {
         prev.map((r) => (r.id === modal.reservation.id ? { ...r, status: nextStatus as ReservationStatus } : r))
       );
       setModal(null);
+      if (onlyRefundLeft) showAlert(REFUND_PENDING_ADMIN.title, data.error);
+      else if (data?.refundPending) showAlert(REFUND_PENDING_ADMIN.title, REFUND_PENDING_ADMIN.message);
     } finally {
       setActionBusy(false);
     }

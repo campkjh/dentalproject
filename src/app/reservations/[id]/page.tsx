@@ -16,6 +16,7 @@ import { useStore } from '@/store';
 import { Reservation } from '@/types';
 import { resolveHospitalImageUrl, resolveProductImageUrl } from '@/lib/images';
 import { isAppPayment } from '@/lib/payment-state';
+import { cancelledMessage, isRefundRetried } from '@/lib/refund-guide';
 import { CANCEL_POLICY } from '@/lib/cancel-policy';
 import { customerCancelState } from '@/lib/reservation-cancel';
 
@@ -108,13 +109,15 @@ export default function ReservationDetailPage() {
         // 결제 취소까지 몇 초 걸리므로 처리 중임을 바로 알린다
         showToast('예약을 취소하고 있어요…');
         setCancelling(true);
-        const { error } = await updateReservationStatus(r.id, 'cancelled');
+        const { error, refundPending } = await updateReservationStatus(r.id, 'cancelled');
         if (error) {
           setCancelling(false);
           showAlert('예약을 취소하지 못했어요', error);
           return;
         }
-        showAlert('예약이 취소되었습니다', '앱에서 결제한 금액은 결제수단에 따라 영업일 기준 3~5일 안에 환불돼요.', {
+        // 환불이 남았으면 알림창을 바깥을 눌러 닫아도 '환불을 진행하고 있어요'가 보이게
+        if (refundPending) setCancelling(false);
+        showAlert('예약이 취소되었습니다', cancelledMessage(refundPending), {
           onConfirm: () => router.push('/reservations'),
         });
       },
@@ -177,7 +180,9 @@ export default function ReservationDetailPage() {
         </div>
 
         {!cancelling && r.status === 'cancelled' && r.amount > 0 && (paid || r.paymentStatus === 'waiting_deposit') && (
-          <p className="mt-3 font-semibold text-[#B42336]">예약은 취소됐지만 결제 취소가 확인되지 않았어요. 고객센터로 문의해 주세요.</p>
+          isRefundRetried({ status: r.status, payment_status: r.paymentStatus, payment_method: r.paymentMethod, cancel_at: r.cancelAt })
+            ? <p className="mt-3 break-keep font-semibold text-[#4E5968]">환불을 진행하고 있어요. 끝나면 알림을 보내 드려요.</p>
+            : <p className="mt-3 font-semibold text-[#B42336]">예약은 취소됐지만 결제 취소가 확인되지 않았어요. 고객센터로 문의해 주세요.</p>
         )}
         <div className="mt-3">
           <InfoRows
