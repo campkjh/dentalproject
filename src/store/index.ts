@@ -4,6 +4,7 @@ import { User, Reservation, Product, Post, Comment, Review, Hospital, Notificati
 import { pickCustomerProfileAvatarBySeed } from '@/lib/customer-profile-avatars';
 import { resolveHospitalImageUrl, resolveProductImageUrl } from '@/lib/images';
 import { haptic, toneOfMessage } from '@/lib/haptics';
+import { holdAppUpdate } from '@/lib/app-update';
 import { normalizeCategory } from '@/lib/api/normalize';
 import {
   products as mockProducts,
@@ -464,6 +465,7 @@ export const useStore = create<AppState>((set, get) => ({
     const rollback = () => previous && set((state) => ({ reservations: state.reservations.map((r) => (r === optimistic ? previous : r)) }));
     if (optimistic) set({ reservations: get().reservations.map((r) => (r === previous ? optimistic : r)) });
     if (!/^[0-9a-f]{8}-/.test(id)) return {};
+    holdAppUpdate(30_000); // 환불까지 몇 초 걸린다 — 결과를 알려 주기 전에 화면이 새로고침되지 않게
     try {
       const res = await fetch(`/api/reservations/${id}`, {
         method: 'PATCH',

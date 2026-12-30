@@ -8,6 +8,7 @@ import AppInteractions from './AppInteractions';
 import IdentityGate from '@/components/auth/IdentityGate';
 import SheetDragClose from './SheetDragClose';
 import NativePushBridge from '@/components/notifications/NativePushBridge';
+import AppUpdater from './AppUpdater';
 
 export default function Providers({ children }: { children?: React.ReactNode }) {
   return (
@@ -20,6 +21,7 @@ export default function Providers({ children }: { children?: React.ReactNode }) 
       <NativePushBridge />
       <IdentityGate />
       <SheetDragClose />
+      <AppUpdater />
     </SessionProvider>
   );
 }

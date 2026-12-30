@@ -548,6 +548,7 @@ export default function ProductDetailPage() {
                     <button
                       key={o.id}
                       type="button"
+                      data-unsaved-choice="" // 고른 옵션이 새로고침으로 첫 옵션으로 돌아가지 않게(AppUpdater)
                       onClick={() => { if (!on) haptic('selection'); setOptionId(o.id); }}
                       className={`flex w-full items-center gap-3.5 rounded-[16px] px-4 py-4 text-left transition-colors ${on ? 'bg-primary-light' : 'bg-white active:bg-[#F9FAFB]'}`}
                     >
