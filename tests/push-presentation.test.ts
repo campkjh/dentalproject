@@ -22,6 +22,7 @@ test('각 알림은 상담·예약·리뷰·결제·병원·원장 등 올바른
     ['새 상담 메시지가 도착했습니다', '/partner/chat?roomId=r', '상담'],
     ['예약이 접수되었습니다', '/reservations/r', '예약'],
     ['새 예약이 들어왔습니다', '/hospital/appointments', '예약'],
+    ['새 예약이 들어왔습니다', '/partner/reservations/r', '예약'],
     ['예약 스케줄이 변경되었습니다', '/partner/reservations/r', '예약'],
     ['후기 작성 완료', '/mypage/points', '리뷰'],
     ['새 후기가 등록되었습니다', '/hospital/manage', '리뷰'],
