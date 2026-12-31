@@ -8,7 +8,7 @@ export async function getCommunityViewer(sb: SupabaseClient): Promise<CommunityV
   if (!user) return { id: null, doctor: false };
   const { data } = await sb.from('profiles').select('is_doctor, is_admin').eq('id', user.id).maybeSingle();
   const claims = data?.is_admin ? (await sb.auth.getClaims()).data?.claims : null;
-  return { id: user.id, doctor: Boolean(data?.is_doctor || (claims?.sub === user.id && claims.aal === 'aal2')) };
+  return { id: user.id, doctor: Boolean(data?.is_doctor || (claims?.sub === user.id && (claims.aal === 'aal1' || claims.aal === 'aal2'))) };
 }
 
 /** is_secret 칸이 아직 DB 에 없을 때(0019 미적용) 나는 오류인지 */

@@ -8,7 +8,7 @@ export async function verifiedSession(sb: Client, userId: string) {
   const claims = data?.claims;
   return !error &&
     claims?.sub === userId &&
-    claims.aal === 'aal2' &&
+    (claims.aal === 'aal1' || claims.aal === 'aal2') &&
     typeof claims.session_id === 'string' &&
     claims.session_id
     ? claims.session_id
@@ -30,7 +30,7 @@ export function denial(status: number) {
           ? '로그인이 필요합니다.'
           : status === 503
             ? '보안 상태를 확인할 수 없습니다.'
-            : '관리자 권한과 2단계 인증을 확인해 주세요.',
+            : '관리자 권한과 로그인 상태을 확인해 주세요.',
     },
     { status, headers: { 'Cache-Control': 'private, no-store' } },
   );
@@ -46,7 +46,7 @@ export async function adminGuard(resource: string, method: string) {
   if (!profile?.is_admin) return denial(403);
   const admin = await createAdminClient();
   if (!(await verifiedSession(sb, user.id))) {
-    await auditEvent(admin, user.id, 'mfa.denied', resource);
+    await auditEvent(admin, user.id, 'access.denied', resource);
     return denial(403);
   }
   if ((resource === 'admins' || (resource === 'users' && method !== 'GET')) && !(await isOwner(admin, user.id))) {

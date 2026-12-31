@@ -47,7 +47,7 @@ export async function GET(request: Request) {
   const admin = await createAdminClient();
   const { data: profile } = await admin.from('profiles').select('is_admin').eq('id', user.id).maybeSingle();
   if (profile?.is_admin && !await verifiedSession(sb,user.id)) {
-    await auditEvent(admin,user.id,'mfa.denied','document');
+    await auditEvent(admin,user.id,'access.denied','document');
     return deny(403);
   }
   let paths: unknown[] = [];

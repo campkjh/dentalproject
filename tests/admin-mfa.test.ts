@@ -20,9 +20,13 @@ test('all admin route handlers authorize before their first operation', () => {
     }
   }
 });
-test('requires matching verified user, second factor and session', async () => {
+test('accepts a standard authenticated admin session while rejecting invalid claims', async () => {
   for (const [sub, aal, sid, error, expected] of [
-    ['a', 'aal1', 'session', null, null],
+    ['a', 'aal1', 'session', null, 'session'],
+    ['a', null, 'session', null, null],
+    ['b', 'aal1', 'session', null, null],
+    ['a', 'aal1', '', null, null],
+    ['a', 'aal1', 'session', true, null],
     ['b', 'aal2', 'session', null, null],
     ['a', 'aal2', '', null, null],
     ['a', 'aal2', 'session', true, null],
